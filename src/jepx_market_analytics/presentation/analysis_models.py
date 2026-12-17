@@ -251,6 +251,8 @@ class PathRiskDashboardOverview(StrictAnalysisModel):
     factor_count: int = Field(gt=0, le=48)
     estimates: tuple[PathRiskEstimate, ...]
     rolling_backtest: tuple[PathRiskBacktestMetric, ...]
+    evaluation_period: tuple[date, date] | None = None
+    simulations_per_origin: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def validate_estimates(self) -> Self:

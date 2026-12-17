@@ -1,7 +1,7 @@
 # JEPX Market Analytics
 
 This independent study forecasts all 48 half-hourly prices in Japan’s day-ahead electricity market. In a [retrospective Tokyo comparison](docs/results/price-forecast-rolling-v1.md) from 29 September 2025 to 23 September 2026, three models achieved lower mean absolute error than a baseline that reused the previous day’s price for each interval.
-In a [separate backtest](docs/results/path-risk-v3.md), daily increases in purchase costs exceeded the Ornstein–Uhlenbeck model’s 95% threshold on 74 of 368 days (20.11% versus the expected 5%). [Japanese dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Data sources and terms](docs/sources/data-sources.md)
+In a [separate v3 backtest](docs/results/path-risk-v3.md), daily purchase cost increases exceeded the Ornstein–Uhlenbeck model’s 95% threshold on 74 of 368 days (20.11% versus 5% expected). These historical results do not establish future performance or constitute trading advice. [Japanese dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Data sources and terms](docs/sources/data-sources.md)
 
 JEPX一日前市場の翌日48コマの価格を、過去の市場価格や約定量からどこまで予測できるかを調べます。もう1つの問いは、毎コマ1 MWhずつ買うと仮定したとき、前日と比べて購入費がどれだけ増えうるかです。公式データの取得からDuckDBへの保存、予測、リスク計測、図表の生成までをローカルで実行できます。
 
@@ -17,7 +17,7 @@ Python 3.13、[uv](https://docs.astral.sh/uv/)、makeを使用します。`make 
 
 ### 同梱の分析結果を見る
 
-[分析ダッシュボードをブラウザーで開く](https://suzukit577.github.io/jepx-market-analytics-public/)。同梱した結果を表示します。
+[分析ダッシュボードをブラウザーで開く](https://suzukit577.github.io/jepx-market-analytics-public/)。翌日価格曲線と日次VaRは[コマ間の相関を反映したv3](docs/results/path-risk-v3.md)を表示します。
 
 次の手順で`docs/results/`の固定結果からダッシュボードを生成し、`site/index.html`をブラウザーで開きます。市場データの取得やモデルの再学習は不要です。
 

@@ -12,7 +12,9 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 body { margin: 0; background: var(--paper); line-height: 1.75; }
 a { color: inherit; }
 button { font: inherit; }
@@ -41,7 +43,14 @@ main { max-width: 1000px; margin: 0 auto; }
 .report-header { padding: 3rem clamp(1.25rem, 5vw, 3rem) 2.5rem; border-bottom: 1px solid var(--line); }
 .report-label { margin: 0 0 .55rem; color: var(--muted); font-size: .72rem; }
 h1 { max-width: 760px; margin: 0; font-size: clamp(1.75rem, 3.2vw, 2.35rem); font-weight: 400; line-height: 1.35; letter-spacing: .005em; }
-.report-lead { max-width: 800px; margin: 1.15rem 0 2rem; color: var(--muted); font-size: .9rem; }
+.report-lead { max-width: 800px; margin: 1rem 0 .5rem; font-size: .95rem; }
+.report-lead a { color: var(--accent); text-underline-offset: .18em; }
+.report-notice { margin: 0 0 1.5rem; color: var(--muted); font-size: .82rem; }
+#daily-risk { scroll-margin-top: 1.5rem; }
+.daily-risk-table td, .daily-risk-table thead th:not(:first-child) { text-align: right; }
+.daily-risk-table span { white-space: nowrap; }
+.daily-risk-table span + span { display: inline-block; min-width: 5em; font-weight: 500; color: var(--accent); }
+.table-wrap + .result-statement { margin-top: .85rem; }
 .report-meta { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .report-meta div { padding: .75rem 1rem .75rem 0; }
 dt { color: var(--muted); font-size: .7rem; }
@@ -130,17 +139,29 @@ footer p + p { margin-top: .3rem; }
 
 @media (max-width: 620px) {
   .site-header { min-height: 52px; }
-  .report-header { padding-top: 2.75rem; }
-  h1 { font-size: 1.85rem; }
-  .report-meta, .summary-grid { grid-template-columns: 1fr; }
-  .report-meta div, .summary-grid div, .summary-grid div + div { padding: .7rem 0; border-left: 0; border-bottom: 1px solid var(--line); }
-  .report-meta div:last-child, .summary-grid div:last-child { border-bottom: 0; }
+  nav { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); }
+  .report-header { padding-block: 1.5rem; }
+  h1 { font-size: clamp(1.25rem, 6.35vw, 1.8rem); text-wrap: balance; }
+  .report-meta { gap: 0 .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-meta div { padding: .55rem 0; }
+  .report-meta dd { font-size: .75rem; }
+  .daily-risk-table th, .daily-risk-table td { padding: .55rem .25rem; vertical-align: middle; }
+  .daily-risk-table span { display: block; }
+  .summary-grid { grid-template-columns: 1fr; }
+  .summary-grid div, .summary-grid div + div { padding: .7rem 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .summary-grid div:last-child { border-bottom: 0; }
   .section-heading { grid-template-columns: 30px 1fr; }
   .subheading { display: block; }
   .subheading p { margin-top: .45rem; }
   .method-grid { grid-template-columns: 1fr; }
   .method-grid div:nth-child(even) { padding-left: 0; border-left: 0; }
   .plot-scroll .plotly-chart-area { width: 680px; }
+}
+
+@media (max-width: 375px) {
+  .report-meta { grid-template-columns: 1fr; }
+  .report-meta div { display: grid; grid-template-columns: 7rem 1fr; align-items: baseline; }
+  .report-meta dd { margin: 0; }
 }
 
 @media print {

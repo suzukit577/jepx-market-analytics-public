@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -145,6 +146,57 @@ def test_eligibility_table_is_read_from_canonical_document() -> None:
     }
 
 
+def test_dashboard_uses_v3_for_estimates_and_daily_backtests(tmp_path: Path) -> None:
+    raw = RESULT.with_name("path-risk-v3.json").read_bytes()
+    source = json.loads(raw)
+    output = build_dashboard(RESULT, ELIGIBILITY, tmp_path / "site", AREA_COMPARISON)
+    html = (output / "index.html").read_text(encoding="utf-8")
+    data, _ = json.JSONDecoder().raw_decode(html.split("window.__DASHBOARD_DATA__ = ", 1)[1])
+    assert data["provenance"]["path_risk_result_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert "公開済みv2" not in "".join(data["limitations"])
+    risk = data["path_risk"]
+    assert risk["estimates"] == source["estimates"]
+    backtest = source["rolling_backtest"]
+    assert (
+        risk["evaluation_period"] == backtest["evaluation_period"] == ["2025-10-01", "2026-10-03"]
+    )
+    assert risk["simulations_per_origin"] == backtest["simulations_per_origin"] == 2000
+    assert len(risk["rolling_backtest"]) == 10
+    for row, original in zip(risk["rolling_backtest"], backtest["summaries"], strict=True):
+        assert row["observations"] == original["observations"] == 368
+        assert (
+            row["pointwise_interval_coverage_rate"]
+            == original["mean_pointwise_interval_coverage_rate"]
+        )
+        assert row["kupiec_p_value"] == original["kupiec"]["p_value"]
+        assert (
+            row["conditional_coverage_p_value"]
+            == original["christoffersen"]["conditional_coverage_p_value"]
+        )
+        for field in (
+            "model",
+            "confidence_level",
+            "exceedances",
+            "exceedance_rate",
+            "mean_pointwise_crps_yen_per_kwh",
+            "mean_energy_score_yen_per_kwh",
+        ):
+            assert row[field] == original[field]
+        if row["model"] == "daily_ou":
+            assert row["exceedances"] == {0.95: 74, 0.99: 30}[row["confidence_level"]]
+
+
+def test_incorrect_path_risk_snapshot_preserves_existing_site(tmp_path: Path) -> None:
+    output = build_dashboard(RESULT, ELIGIBILITY, tmp_path / "site", AREA_COMPARISON)
+    previous = (output / "index.html").read_bytes()
+    copied = tmp_path / RESULT.name
+    copied.write_bytes(RESULT.read_bytes())
+    copied.with_name("path-risk-v3.json").write_bytes(PATH_RISK.read_bytes())
+    with pytest.raises(ValueError, match="path-risk-v3"):
+        build_dashboard(copied, ELIGIBILITY, output, AREA_COMPARISON)
+    assert (output / "index.html").read_bytes() == previous
+
+
 def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> None:
     output = build_dashboard(RESULT, ELIGIBILITY, tmp_path / "site", AREA_COMPARISON)
 
@@ -163,7 +215,10 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     area_js = (output / "area-comparison.js").read_text(encoding="utf-8")
     plotly_js = output / "plotly.min.js"
     assert "__DASHBOARD_PAYLOAD__" not in html
-    assert '"result_id":"dashboard-public-analysis-v2"' in html
+    assert '"result_id":"dashboard-public-analysis-v3"' in html
+    assert 'id="daily-risk-rows"' in html
+    assert 'aria-labelledby="daily-risk" tabindex="0"' in html
+    assert "取引やヘッジを勧めるものでもありません" in html
     assert '"analysis_id":"area-comparison-v1"' in html
     assert '"analysis_id":"fundamental-predictive-value-v1"' in html
     assert "/Users/" not in html
@@ -235,7 +290,7 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
         "全国共通価格だけでは地域別エクスポージャーを十分に表せません",
         "複雑さ自体を採用理由にはできません",
         "1方式を一意な最良モデルとは判定できません",
-        "共同分布と裾の評価には使えません",
+        "コマ間の相関を反映",
         "5方式を校正済み確率予測としては扱いません",
         "相関の強さだけでは予測特徴の採用理由になりません",
     ):

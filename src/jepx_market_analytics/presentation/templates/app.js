@@ -351,6 +351,14 @@ function renderRollingForecast() {
   `).join("");
 }
 
+function rateLabel(row) {
+  return `${decimal.format(row.exceedance_rate * 100)}%`;
+}
+
+function dailyRiskCell(row) {
+  return `<td><span>${row.exceedances}/${row.observations}日</span> <span>${rateLabel(row)}</span></td>`;
+}
+
 function renderPathRisk() {
   const value = data.path_risk;
   document.getElementById("path-risk-rows").innerHTML = value.estimates.map((item) => `
@@ -360,7 +368,14 @@ function renderPathRisk() {
   const minimum = level.reduce((left, right) => left.var_yen <= right.var_yen ? left : right);
   const maximum = level.reduce((left, right) => left.var_yen >= right.var_yen ? left : right);
   const rolling95 = value.rolling_backtest.filter((item) => item.confidence_level === 0.95);
-  const dayVector99 = value.rolling_backtest.find((item) => item.model === "day_vector_bootstrap" && item.confidence_level === 0.99);
+  const ou95 = rolling95.find((row) => row.model === "daily_ou");
+  setText("daily-risk-rate", rateLabel(ou95));
+  setText("daily-risk-period", `${value.evaluation_period.join(" – ")}、各日・各方式${integer.format(value.simulations_per_origin)}本`);
+  setText("path-risk-calibration", `${value.calibration_start} – ${value.calibration_end}で推定、各方式${integer.format(value.estimates[0].simulations)}本`);
+  document.getElementById("daily-risk-rows").innerHTML = rolling95.map((row) => {
+    const row99 = value.rolling_backtest.find((other) => other.model === row.model && other.confidence_level === 0.99);
+    return `<tr><th scope="row">${pathNames[row.model]}</th>${dailyRiskCell(row)}${dailyRiskCell(row99)}</tr>`;
+  }).join("");
   const finding = findingRules.classifyPathRisk(rolling95, 0.95);
   const bestDistribution = rolling95.reduce((left, right) => left.mean_energy_score_yen_per_kwh <= right.mean_energy_score_yen_per_kwh ? left : right);
   const testStatement = finding.allKupiecRejected
@@ -371,10 +386,8 @@ function renderPathRisk() {
     : finding.direction === "narrow"
       ? `全方式の超過率が名目5%を上回り、分布は実績に対して狭い結果でした。`
       : "超過率と名目5%の大小は方式によって異なりました。";
-  const dayVector99Statement = dayVector99 && dayVector99.exceedance_rate <= 0.02
-    ? "日次再標本化の99%超過率は名目値に近い範囲でした。"
-    : "日次再標本化の99%超過率も名目値から離れました。";
-  setText("path-risk-finding", `${level.length}つの生成法は95% VaRを${integer.format(minimum.var_yen)}円から${integer.format(maximum.var_yen)}円まで変え、過程の仮定がリスク量を大きく左右します。公開済みv2では${pathNames[bestDistribution.model]}のEnergy Scoreが最小でしたが、日次OUがコマ間ショック相関を落としていたため、共同分布と裾の評価には使えません。${directionStatement}${testStatement}${dayVector99Statement}5方式を校正済み確率予測としては扱いません。`);
+  setText("path-risk-finding", `日次OUでコマ間の相関を反映し、旧版と同じ${ou95.observations}日を再評価しました。価格曲線の同時分布を評価するEnergy Scoreが最も小さかったのは${pathNames[bestDistribution.model]}です。ただし、日次OUの95% VaRを超えた日は${ou95.exceedances}日（${rateLabel(ou95)}）で、想定の5%を上回りました。大きな損失の頻度を過小評価しています。5方式を校正済み確率予測としては扱いません。`);
+  setText("path-estimate-finding", `固定時点の95% VaRは生成法によって${integer.format(minimum.var_yen)}円から${integer.format(maximum.var_yen)}円まで変わりました。ローリング検証では、${directionStatement}${testStatement}`);
 }
 
 // 利用可否は正本文書から抽出された行を表示し、画面側で判断を上書きしない

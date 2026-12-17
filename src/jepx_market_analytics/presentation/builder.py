@@ -11,6 +11,7 @@ from pathlib import Path
 from plotly.offline import get_plotlyjs  # type: ignore[import-untyped]
 
 from jepx_market_analytics.presentation.area_models import AreaComparisonResult
+from jepx_market_analytics.presentation.dashboard_risk import apply_path_risk_v3
 from jepx_market_analytics.presentation.eligibility import load_eligibility
 from jepx_market_analytics.presentation.fundamental_value_models import (
     FundamentalValueFigureResult,
@@ -75,7 +76,9 @@ def build_dashboard(
     fundamental_value_path: Path = Path("docs/results/fundamental-predictive-value-v1.json"),
 ) -> Path:
     """入力検査後にHTML、CSS、JavaScriptを1つのディレクトリへ出力する"""
-    result = _load_result(result_path)
+    result = apply_path_risk_v3(
+        _load_result(result_path), result_path.with_name("path-risk-v3.json")
+    )
     area_comparison = AreaComparisonResult.model_validate_json(
         area_comparison_path.read_text(encoding="utf-8")
     )

@@ -52,14 +52,14 @@ THE SOFTWARE.
         <p class="report-label">公開市場データによる固定分析</p>
         <h1>JEPX市場の価格構造とリスク</h1>
         <p class="report-lead">
-          一日前市場の公開データを、市場分析、翌日予測、リスク検証の順に示します。
-          需要、発電、気象、燃料は、追加情報を確認する補助分析として分けています。
+          東京の360日間の比較では、3モデルとも前日同コマの価格を使う予測より平均絶対誤差が小さくなりました。購入費の増加を別に検証したところ、日次OUモデルが推定した95% VaRを超えた日の割合は<a href="#daily-risk"><strong id="daily-risk-rate">—</strong>（想定5%）</a>でした。
         </p>
+        <p class="report-notice">過去のデータを使った個人の分析です。将来の予測精度は未検証で、取引やヘッジを勧めるものでもありません。</p>
         <dl class="report-meta">
           <div><dt>全体期間</dt><dd id="period">—</dd></div>
           <div><dt>連系線期間</dt><dd id="interconnector-period">—</dd></div>
           <div><dt>提供元</dt><dd id="providers">—</dd></div>
-          <div><dt>実行日</dt><dd id="executed-on">—</dd></div>
+          <div><dt>市場集計の実行日</dt><dd id="executed-on">—</dd></div>
         </dl>
       </header>
 
@@ -212,7 +212,7 @@ THE SOFTWARE.
           <div><dt>言えること</dt><dd>方式間の記述差と校正状態まで。p値はコマを独立試行とみなす参考値で、採否の形式的根拠にはしない</dd></div>
         </dl>
         <div class="risk-controls" role="group" aria-label="信頼水準">
-          <span>信頼水準</span>
+          <span>コマ別の信頼水準</span>
           <button data-level="0.95" type="button" aria-pressed="false">95%</button>
           <button class="active" data-level="0.99" type="button" aria-pressed="true">99%</button>
         </div>
@@ -237,18 +237,31 @@ THE SOFTWARE.
         </div>
         <p class="result-statement" id="backtest-finding">—</p>
         <div class="subheading">
-          <h3>翌日価格曲線シナリオのモデル比較</h3>
-          <p>各方式100,000本、翌日48コマを同時生成</p>
+          <h3 id="daily-risk">日次VaRの超過率（v3）</h3>
+          <p id="daily-risk-period">—</p>
         </div>
-        <div class="table-wrap comparison-wrap">
+        <p class="table-note">東京で翌日48コマに各1 MWhを購入し、前日と比べた購入費の増加額を損失とします。各日の直前365日を使ってVaRを推定し、実際の損失がその値を超えた日数と割合を示します。</p>
+        <div class="table-wrap" role="region" aria-labelledby="daily-risk" tabindex="0">
+          <table class="comparison-table daily-risk-table" aria-labelledby="daily-risk">
+            <thead><tr><th scope="col">生成法</th><th scope="col">95% VaR<br>想定5%</th><th scope="col">99% VaR<br>想定1%</th></tr></thead>
+            <tbody id="daily-risk-rows"></tbody>
+          </table>
+        </div>
+        <p class="result-statement" id="path-risk-finding">—</p>
+        <div class="subheading">
+          <h3 id="path-estimates">翌日価格曲線シナリオのモデル比較（v3）</h3>
+          <p id="path-risk-calibration">—</p>
+        </div>
+        <p class="table-note">以下は全期間で推定した固定時点の金額です。上の検証では日ごとに推定し直しています。</p>
+        <div class="table-wrap comparison-wrap" role="region" aria-labelledby="path-estimates" tabindex="0">
           <table class="comparison-table">
             <thead><tr><th>曲線生成規則</th><th>水準</th><th>平均損失</th><th>VaR</th><th>Expected Shortfall</th></tr></thead>
             <tbody id="path-risk-rows"></tbody>
           </table>
         </div>
-        <p class="result-statement" id="path-risk-finding">—</p>
+        <p class="result-statement" id="path-estimate-finding">—</p>
         <div class="subheading">
-          <h3>99% VaRの条件別超過率</h3>
+          <h3>コマ別99% VaRの条件別超過率</h3>
           <p>市場状態は事後診断にだけ使用</p>
         </div>
         <div class="table-wrap comparison-wrap">
