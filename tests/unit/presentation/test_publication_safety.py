@@ -155,7 +155,9 @@ def test_dashboard_escapes_free_text_at_script_and_html_boundaries() -> None:
     assert "<\\/script><img src=x onerror=" in rendered
 
     app_source = (PRESENTATION_TEMPLATES / "app.js").read_text(encoding="utf-8")
-    assert "data.limitations.map((item) => `<li>${escapeHtml(item)}</li>`)" in app_source
+    assert (
+        "data.limitations.map((item) => `<li>${escapeHtml(sourceLabel(item))}</li>`)" in app_source
+    )
 
 
 def test_artifact_directory_check_distinguishes_public_source_filenames() -> None:

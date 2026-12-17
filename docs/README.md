@@ -1,5 +1,7 @@
 # 文書一覧
 
+[English overview](../README.md) · [Methods](design/methods.md) · [Results](results/findings.md) · [日本語版](ja/README.md)
+
 [リポジトリマップ](overview/repository-map.md)から、各分析で使うデータ、計算方法、結果の保存先をたどれます。分析の区分と適用範囲は[分析の範囲と前提](overview/project.md#プロジェクトの構成)、計算条件を固定したときの数値は`results/`内の各レポートを参照してください。
 
 ## まず読む

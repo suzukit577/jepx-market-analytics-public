@@ -17,6 +17,7 @@ EXPECTED_SECTIONS = {
     "assets",
     "design",
     "guides",
+    "ja",
     "overview",
     "reference",
     "results",
@@ -81,6 +82,21 @@ def test_public_markdown_links_resolve() -> None:
 def test_portfolio_readme_stays_focused() -> None:
     """公開入口を代表結果と再現方法へ絞る"""
     text = (ROOT / "README.md").read_text(encoding="utf-8")
+    required_en = (
+        "## Quick start",
+        "## What you can explore",
+        "## Study design",
+        "## Main results",
+        "## Additional analyses",
+        "## Reproducing the results",
+        "## Software",
+        "## Limitations and next steps",
+    )
+    assert len(text.splitlines()) <= 140
+    assert all(heading in text for heading in required_en)
+    assert "(docs/ja/README.md)" in text
+    text = (DOCS / "ja" / "README.md").read_text(encoding="utf-8")
+    assert "(../../README.md)" in text
     required = (
         "## クイックスタート",
         "## このリポジトリが提供するもの",
@@ -147,7 +163,7 @@ def test_dashboard_analysis_sections_define_reader_contract() -> None:
         )
         if section is None or not all(
             f"<dt>{label}</dt>" in section.group(1)
-            for label in ("目的", "確認すること", "見るもの", "言えること")
+            for label in ("Purpose", "Question", "Measures", "Scope")
         ):
             missing.append(section_id)
     assert not missing, "Missing dashboard reader contract: " + ", ".join(missing)
@@ -156,7 +172,9 @@ def test_dashboard_analysis_sections_define_reader_contract() -> None:
 def test_analysis_overviews_use_the_same_four_questions() -> None:
     """公開入口と設計一覧が個別レポートと同じ読み順を使う"""
     expected_header = "| 目的 | 確認する必要があること | 見るもの | この結果から言えること |"
-    for source in (ROOT / "README.md", DOCS / "design" / "analysis-design.md"):
+    english_header = "| Purpose | Question | Measures | Scope of the conclusion |"
+    assert english_header in (ROOT / "README.md").read_text(encoding="utf-8")
+    for source in (DOCS / "ja" / "README.md", DOCS / "design" / "analysis-design.md"):
         assert expected_header in source.read_text(encoding="utf-8")
 
 

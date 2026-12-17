@@ -85,9 +85,9 @@ function renderAreaOverview() {
           [0.5, "#f7f7f7"],
           [1, plotColors.divergingHigh],
         ],
-        colorbar: { title: { text: "MAE変化率（%）<br>正=低下 / 負=上昇" } },
+        colorbar: { title: { text: "MAE change (%)<br>+ lower / − higher" } },
         text: improvementLabels,
-        hovertemplate: "%{y}<br>%{x}<br>MAE変化率 %{text}<extra></extra>",
+        hovertemplate: "%{y}<br>%{x}<br>MAE change %{text}<extra></extra>",
       },
     ],
     layout,
@@ -103,13 +103,13 @@ function renderAreaOverview() {
   }, {});
   const winnerSummary = Object.entries(winnerCounts)
     .sort((left, right) => right[1] - left[1])
-    .map(([model, count]) => forecastNames[model] + "が" + count + "エリア")
-    .join("、");
+    .map(([model, count]) => forecastNames[model] + " led in " + count + " areas")
+    .join(", ");
 
   setText(
     "area-statement",
-    "最小MAEは" + winnerSummary + "に分かれ、全国一律の最良方式は確認できませんでした。" +
-      "地域ごとに適する表現が異なる可能性はありますが、1つの評価期間だけなのでエリア固有の優位性とはまだ判断しません。",
+    "By mean absolute error, " + winnerSummary + ". No method won nationwide. " +
+      "The most useful representation may vary by area, but one evaluation period cannot establish a persistent advantage.",
   );
 }
 
@@ -122,14 +122,14 @@ function renderAreaDetail(area) {
   const description = areaComparison.descriptions.find(
     (item) => item.area === area,
   );
-  setText("area-detail-title", areaNames[area] + "エリア");
+  setText("area-detail-title", areaNames[area]);
   setText(
     "area-detail-note",
-    "平均 " +
+    "Mean price " +
       decimal.format(description.mean_yen_per_kwh) +
-      "円/kWh、99%分位 " +
+      " JPY/kWh, 99th percentile " +
       decimal.format(description.q99_yen_per_kwh) +
-      "円/kWh、前日同コマ自己相関 " +
+      " JPY/kWh, lag-48 autocorrelation " +
       description.lag_1_day_autocorrelation.toFixed(3),
   );
 

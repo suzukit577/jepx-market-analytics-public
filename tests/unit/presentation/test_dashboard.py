@@ -218,7 +218,7 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert '"result_id":"dashboard-public-analysis-v3"' in html
     assert 'id="daily-risk-rows"' in html
     assert 'aria-labelledby="daily-risk" tabindex="0"' in html
-    assert "取引やヘッジを勧めるものでもありません" in html
+    assert "no trading or hedging advice" in html
     assert '"analysis_id":"area-comparison-v1"' in html
     assert '"analysis_id":"fundamental-predictive-value-v1"' in html
     assert "/Users/" not in html
@@ -227,13 +227,14 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert "https://cdn.plot.ly" not in html
     assert html.index('src="plotly.min.js"') < html.index('src="app.js"')
     assert html.index('src="finding-rules.js"') < html.index('src="app.js"')
-    assert "公開市場データによる固定分析" in html
+    assert '<html lang="en">' in html
+    assert "Historical study of public market data" in html
     assert "PUBLIC MARKET DATA" not in html
-    assert "30分値を月次集約" in html
-    assert "日次MAE = 48コマの絶対誤差の平均" in html
-    assert "Lₜ = 1,000 × (東京価格ₜ − 東京価格ₜ₋₄₈)" in html
-    assert "コマを独立試行とみなす参考値" in html
-    assert "採否の形式的根拠にはしない" in html
+    assert "Monthly averages of half-hour prices" in html
+    assert "Daily MAE averages absolute errors across 48 intervals" in html
+    assert "Lₜ = 1,000 × (Tokyo priceₜ − Tokyo priceₜ₋₄₈)" in html
+    assert "p-values assume independent trials and serve as references only" in html
+    assert "Do not use them to accept or reject a model" in html
     for statement_id in (
         "market-statement",
         "structure-statement",
@@ -246,7 +247,7 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
         "fundamentals-finding",
     ):
         assert f'id="{statement_id}"' in html
-    for label in ("市場分析", "予測検証", "リスク検証", "補助分析", "データ基盤"):
+    for label in ("Market", "Forecasts", "Risk", "Other analyses", "Data sources"):
         assert f">{label}</a>" in html
     ordered_sections = (
         "market",
@@ -274,7 +275,7 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert 'displayModeBar: "hover"' in app_js
     assert "showSendToCloud: false" in app_js
     assert '"sendDataToCloud"' in app_js
-    assert 'yaxis: plotAxis("円/kWh")' in app_js
+    assert 'yaxis: plotAxis("JPY/kWh")' in app_js
     monthly_chart_source = app_js.split("function renderMonthlyChart", 1)[1].split(
         "function renderAreas", 1
     )[0]
@@ -283,19 +284,19 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert "width: plotLineWidths.data" in app_js
     assert "<strong>${value}</strong>" not in app_js
     assert 'class="summary-value"' in app_js
-    assert "改善を支持します" not in app_js
-    assert "過度に保守的でした" not in app_js
-    assert "これらのp値を形式的な採否根拠には使いません" in app_js
+    assert "All comparisons support improvement" not in app_js
+    assert "were overly conservative" not in app_js
+    assert "these p-values cannot settle model selection" in app_js
     for implication in (
-        "全国共通価格だけでは地域別エクスポージャーを十分に表せません",
-        "複雑さ自体を採用理由にはできません",
-        "1方式を一意な最良モデルとは判定できません",
-        "コマ間の相関を反映",
-        "5方式を校正済み確率予測としては扱いません",
-        "相関の強さだけでは予測特徴の採用理由になりません",
+        "The system price alone misses this regional variation",
+        "More complex models and extra public data did not consistently improve",
+        "It cannot rank the fitted models against each other",
+        "included cross-interval correlations",
+        "None of the five methods should be treated as calibrated",
+        "Correlation alone establishes neither causality nor next-day predictive value",
     ):
         assert implication in app_js
-    assert "全国一律の最良方式は確認できませんでした" in area_js
+    assert "No method won nationwide" in area_js
     assert "--paper: #fff" in styles
     assert "font-weight: 400" in styles
     assert 'font-family: "Hiragino Sans"' in styles
@@ -306,10 +307,10 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert 'type: "heatmap"' in area_js
     assert 'type: "heatmap"' in app_js
     assert "zmid: 0" in area_js
-    assert "正=低下 / 負=上昇" in area_js
+    assert "+ lower / − higher" in area_js
     assert "plotColors.divergingLow" in area_js
-    assert "全遅行実績＋派生" in app_js
-    assert "改善を支持した組合せ" in app_js
+    assert "Lagged + derived" in app_js
+    assert "supported an improvement" in app_js
     assert "Permission is hereby granted, free of charge" in html
     assert plotly_js.stat().st_size > 1_000_000
 

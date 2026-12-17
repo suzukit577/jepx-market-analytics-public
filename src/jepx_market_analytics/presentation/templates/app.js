@@ -1,16 +1,16 @@
 "use strict";
 
 const data = window.__DASHBOARD_DATA__;
-const integer = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
-const decimal = new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const percent = new Intl.NumberFormat("ja-JP", { style: "percent", maximumFractionDigits: 1 });
-const areaNames = { hokkaido: "北海道", tohoku: "東北", tokyo: "東京", chubu: "中部", hokuriku: "北陸", kansai: "関西", chugoku: "中国", shikoku: "四国", kyushu: "九州" };
-const methodNames = { historical: "ヒストリカル", ewma_filtered_historical: "EWMAフィルタード・ヒストリカル", season_time_historical: "季節・時間帯別ヒストリカル", variance_covariance: "分散共分散", gaussian_monte_carlo: "正規モンテカルロ" };
+const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const areaNames = { hokkaido: "Hokkaido", tohoku: "Tohoku", tokyo: "Tokyo", chubu: "Chubu", hokuriku: "Hokuriku", kansai: "Kansai", chugoku: "Chugoku", shikoku: "Shikoku", kyushu: "Kyushu" };
+const methodNames = { historical: "Historical", ewma_filtered_historical: "EWMA-filtered historical", season_time_historical: "Season and time", variance_covariance: "Variance–covariance", gaussian_monte_carlo: "Gaussian Monte Carlo" };
 const backtestMethodOrder = ["historical", "ewma_filtered_historical", "season_time_historical", "variance_covariance", "gaussian_monte_carlo"];
-const conditionMethodNames = { historical: "無条件", ewma_filtered_historical: "EWMA", season_time_historical: "季節・時間帯別" };
-const forecastNames = { ridge: "Ridge", lightgbm: "LightGBM", mlp: "全結合NN", naive_previous_day: "前日同コマ", naive_previous_week: "前週同コマ", naive_seasonal_median: "曜日・コマ中央値" };
-const pathNames = { day_vector_bootstrap: "乗法再標本化", day_vector_bootstrap_additive: "加法再標本化", filtered_day_vector_bootstrap: "EWMA再標本化", factor_gaussian: "因子正規", daily_ou: "日次OU" };
-const factorNames = { demand: "需要", temperature: "気温", wind_speed: "風速", solar_radiation: "日射量", gas_generation: "ガス火力", coal_generation: "石炭火力", oil_generation: "石油火力", nuclear_generation: "原子力", hydro_generation: "水力", wind_generation: "風力", solar_generation: "太陽光", coal_import: "石炭輸入単価", crude_oil_import: "原油輸入単価", lng_import: "LNG輸入単価" };
+const conditionMethodNames = { historical: "Unconditional", ewma_filtered_historical: "EWMA", season_time_historical: "Season and interval" };
+const forecastNames = { ridge: "Ridge", lightgbm: "LightGBM", mlp: "MLP", naive_previous_day: "Previous day", naive_previous_week: "Previous week", naive_seasonal_median: "Weekday median by interval" };
+const pathNames = { day_vector_bootstrap: "Multiplicative bootstrap", day_vector_bootstrap_additive: "Additive bootstrap", filtered_day_vector_bootstrap: "EWMA bootstrap", factor_gaussian: "Gaussian factors", daily_ou: "Daily OU" };
+const factorNames = { demand: "Demand", temperature: "Temperature", wind_speed: "Wind speed", solar_radiation: "Solar radiation", gas_generation: "Gas", coal_generation: "Coal", oil_generation: "Oil", nuclear_generation: "Nuclear", hydro_generation: "Hydro", wind_generation: "Wind", solar_generation: "Solar PV", coal_import: "Coal import price", crude_oil_import: "Crude oil import price", lng_import: "LNG import price" };
 const decisionClasses = { 採用: "adopt", 採用予定: "plan", 条件付き: "conditional", 保留: "hold", 個別審査: "review", 対象外: "exclude" };
 const plotly = window.Plotly;
 if (!plotly) throw new Error("Plotly bundle was not loaded.");
@@ -78,27 +78,112 @@ function setText(id, value) {
   document.getElementById(id).textContent = value;
 }
 
+// 固定結果と出典表の原文を保ち、未訳の項目は原文のまま表示する
+const sourceLabels = new Map([
+  ["JEPX・OCCTOの公表データ、気象庁ホームページ（https://www.data.jma.go.jp/risk/obsdl/）の観測データ、『貿易統計』（財務省）を加工して作成。貿易統計の取得経路：政府統計の総合窓口(e-Stat)（https://www.e-stat.go.jp/）", "Adapted from data published by JEPX and OCCTO, observations from the Japan Meteorological Agency (https://www.data.jma.go.jp/risk/obsdl/), and Trade Statistics of Japan from the Ministry of Finance, accessed through e-Stat (https://www.e-stat.go.jp/)."],
+  ["市場概況と連系線比較は事後分析である。リスクバックテストは過去365日だけで推定するが、事業者固有の損益予測ではない。", "The market and interconnector analyses are retrospective. The risk backtest uses the preceding 365 days for estimation and does not forecast any specific operator’s profit or loss."],
+  ["連系線の全体率は境界と30分コマの組を等しく重み付けした記述統計であり、因果効果を示さない。", "The aggregate interconnector rates give equal weight to each boundary and half-hour pair. They cannot establish causality."],
+  ["混雑は計画潮流がマージン控除後の利用可能容量の99%以上となる分析上の定義であり、公式な市場分断判定ではない。", "This study defines congestion as scheduled flow of at least 99% of capacity after deducting the margin. This is not an official determination of market splitting."],
+  ["VaRとExpected Shortfallは東京エリア1 MWh購入の単位エクスポージャーであり、実在事業者の損益を表さない。", "VaR and expected shortfall assume a 1 MWh purchase in Tokyo. They do not measure any actual operator’s profit or loss."],
+  ["需要・気象・発電・燃料との相関は同時点の記述値であり、因果効果または翌日予測力を示さない。", "Contemporaneous correlations with demand, weather, generation and fuel prices do not establish causality or predictive value for the following day."],
+  ["翌日価格曲線のv3は、日次OUでコマ間の変動の相関を反映し、同じ368日を再評価した。将来の予測精度は未検証であり、全期間の検定で棄却されなかった方式にも季節別の偏りがある。", "Version 3 models correlated changes across intervals in the daily OU process and reuses the same 368 evaluation days. Future performance remains untested. Seasonal biases persist even for methods the full-period test did not reject."],
+  ["北海道・東北間", "Hokkaido–Tohoku"],
+  ["東北・東京間", "Tohoku–Tokyo"],
+  ["東京・中部間", "Tokyo–Chubu"],
+  ["中部・関西間", "Chubu–Kansai"],
+  ["中部・北陸間", "Chubu–Hokuriku"],
+  ["北陸・関西間", "Hokuriku–Kansai"],
+  ["関西・中国間", "Kansai–Chugoku"],
+  ["関西・四国間", "Kansai–Shikoku"],
+  ["中国・四国間", "Chugoku–Shikoku"],
+  ["中国・九州間", "Chugoku–Kyushu"],
+  ["北陸フェンス", "Hokuriku fence"],
+  ["中部フェンス", "Chubu fence"],
+  ["関西フェンス", "Kansai fence"],
+  ["JEPX一日前市場", "JEPX day-ahead market"],
+  ["採用", "Included"],
+  ["公式年度CSVを取得可能", "Official annual CSV files available"],
+  ["出所表示を条件に可能", "Allowed with attribution"],
+  ["JEPX価格感応度", "JEPX price sensitivity"],
+  ["JEPXと同じ条件で可能", "Same conditions as JEPX"],
+  ["JEPX入札カーブ", "JEPX bid curves"],
+  ["公式日別CSVを低頻度取得", "Infrequent downloads of official daily CSV files"],
+  ["JEPX時間前市場", "JEPX intraday market"],
+  ["JEPX先渡・間接送電権等", "JEPX forwards, indirect transmission rights and related instruments"],
+  ["JEPX HJKS", "JEPX HJKS"],
+  ["公開フォームから取得可能", "Available through a public form"],
+  ["インバランス料金", "Imbalance charges"],
+  ["保留", "On hold"],
+  ["公式Web APIと月次CSVあり", "Official web API and monthly CSV files"],
+  ["規約に加工結果の公開条件が明示されていない", "Terms do not specify whether processed results may be published"],
+  ["需給調整市場", "Balancing market"],
+  ["自動的大量取得には事前承諾が必要", "Automated bulk downloads require prior consent"],
+  ["非商用は出典・加工表示を条件に可能", "Noncommercial use with attribution and notice of modifications"],
+  ["電力先物", "Electricity futures"],
+  ["対象外", "Excluded"],
+  ["無償の再現可能な履歴取得経路なし", "No free, reproducible way to retrieve historical data"],
+  ["契約条件の確認が必要", "Check the contract terms"],
+  ["OCCTO連系線潮流実績・運用容量", "OCCTO interconnector flows and operating capacity"],
+  ["公式一括画面から月次取得", "Monthly downloads from the official bulk download page"],
+  ["出典と加工表示を条件に可能", "Allowed with attribution and notice of modifications"],
+  ["OCCTOエリア需要実績", "OCCTO actual area demand"],
+  ["OCCTOユニット別発電実績", "OCCTO actual generation by unit"],
+  ["公式検索・CSV出力を月次で低頻度利用", "Infrequent monthly use of official search and CSV export"],
+  ["OCCTO需給見通し・広域予備率", "OCCTO supply and demand outlook and cross-regional reserve margin"],
+  ["公式一括画面から期間別または現在断面を取得", "Period or current snapshot from the official bulk download page"],
+  ["OCCTO地内基幹線・系統作業・故障・出力抑制・容量計画", "OCCTO regional trunk lines, outages, faults, curtailment and capacity plans"],
+  ["公式一括画面から低頻度取得", "Infrequent downloads from the official bulk download page"],
+  ["気象庁観測値", "JMA observations"],
+  ["10代表官署を年単位取得", "Annual downloads for ten representative stations"],
+  ["公共データ利用規約に基づき可能", "Allowed under the Public Data License"],
+  ["気象庁府県天気予報", "JMA prefectural forecasts"],
+  ["10代表区域の公式JSONを低頻度取得", "Infrequent retrieval of official JSON for ten representative regions"],
+  ["資源エネルギー庁統計", "Agency for Natural Resources and Energy statistics"],
+  ["条件付き", "Conditional"],
+  ["配布ファイル単位で確認する", "Check each file"],
+  ["原則として公共データ利用規約に基づき可能", "Generally allowed under the Public Data License"],
+  ["資源エネルギー庁 発電用LNG在庫", "Agency for Natural Resources and Energy LNG stocks for power generation"],
+  ["公式画面が自動取得を拒否するため未自動化", "Manual only. The official site blocks automation."],
+  ["公共データ利用規約と個別資料を確認", "Check the Public Data License and each document"],
+  ["財務省貿易統計", "Ministry of Finance trade statistics"],
+  ["e-Statの公式年次CSVを低頻度取得", "Infrequent downloads of official annual CSV files from e-Stat"],
+  ["日本銀行為替統計", "Bank of Japan exchange rates"],
+  ["公式の時系列データあり", "Official time series available"],
+  ["無断改変禁止と加工分析の関係が不明確", "It is unclear how the ban on unauthorized changes applies to analysis"],
+  ["一般送配電事業者の公開値", "Public figures from transmission and distribution operators"],
+  ["個別審査", "Case-by-case review"],
+  ["事業者ごとに異なる", "Varies by operator"],
+  ["各社の条件が異なる", "Each operator has its own terms"],
+  ["東京エリア需給", "Tokyo area supply and demand"],
+  ["東京電力PGの月次ZIPを取得可能", "Monthly ZIP files available from TEPCO Power Grid"],
+  ["私的利用を超える利用に事前承諾を要する", "Use beyond private purposes requires prior consent"],
+]);
+
+function sourceLabel(value) {
+  return sourceLabels.get(value) ?? value;
+}
+
 function renderMetadata() {
   setText("period", `${data.period.start} – ${data.period.end}`);
   setText("interconnector-period", `${data.interconnector.period.start} – ${data.interconnector.period.end}`);
   setText("providers", data.providers.join(" / "));
   setText("executed-on", data.executed_on);
-  setText("attribution", `出典：${data.attribution}。`);
-  document.getElementById("limitations").innerHTML = data.limitations.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  setText("attribution", `Source: ${sourceLabel(data.attribution)}`);
+  document.getElementById("limitations").innerHTML = data.limitations.map((item) => `<li>${escapeHtml(sourceLabel(item))}</li>`).join("");
 }
 
 function renderKpis() {
   const market = data.market;
   const items = [
-    ["平均システムプライス", decimal.format(market.mean_system_price_yen_per_kwh), "円/kWh"],
-    ["最高システムプライス", decimal.format(market.max_system_price_yen_per_kwh), "円/kWh"],
-    ["平均約定量", integer.format(market.mean_matched_mwh), "MWh / コマ"],
-    ["エリア差発生率", percent.format(market.any_area_basis_rate), `${integer.format(market.intervals)}コマ`],
+    ["Mean system price", decimal.format(market.mean_system_price_yen_per_kwh), "JPY/kWh"],
+    ["Peak system price", decimal.format(market.max_system_price_yen_per_kwh), "JPY/kWh"],
+    ["Mean matched volume", integer.format(market.mean_matched_mwh), "MWh / interval"],
+    ["Area price divergence", percent.format(market.any_area_basis_rate), `${integer.format(market.intervals)} intervals`],
   ];
   document.getElementById("market-kpis").innerHTML = items.map(([label, value, unit]) => `
-    <div><dt>${label}</dt><dd><span class="summary-value">${value}</span><small>${unit}</small></dd></div>
+    <div><dt>${label}</dt><dd><span class="summary-value">${value}</span> <small>${unit}</small></dd></div>
   `).join("");
-  setText("market-statement", `少なくとも1エリアの価格がシステムプライスと異なるコマは全体の${percent.format(market.any_area_basis_rate)}を占め、全国共通価格だけでは地域別エクスポージャーを十分に表せません。ただし、この値は公式な市場分断率または連系線混雑率ではありません。`);
+  setText("market-statement", `At least one area price differed from the system price in ${percent.format(market.any_area_basis_rate)} of intervals. The system price alone misses this regional variation. This measure is neither an official market-splitting rate nor an interconnector congestion rate.`);
 }
 
 // 固定結果だけを渡し、表示時に提供元や分析APIへ接続しない
@@ -109,7 +194,7 @@ function renderMonthlyChart() {
     showlegend: false,
     hovermode: "x unified",
     xaxis: plotAxis("", { type: "date", showgrid: false, tickformat: "%Y-%m" }),
-    yaxis: plotAxis("円/kWh"),
+    yaxis: plotAxis("JPY/kWh"),
   };
   plotly.newPlot("monthly-chart", [{
     x: points.map((point) => point.month),
@@ -117,7 +202,7 @@ function renderMonthlyChart() {
     type: "scatter",
     mode: "lines",
     line: { color: plotColors.primary, width: plotLineWidths.data },
-    hovertemplate: "%{x|%Y-%m}<br>%{y:.2f} 円/kWh<extra></extra>",
+    hovertemplate: "%{x|%Y-%m}<br>%{y:.2f} JPY/kWh<extra></extra>",
   }], layout, plotConfig);
 }
 
@@ -127,7 +212,7 @@ function renderAreas() {
     ...plotLayout(360),
     margin: { l: 58, r: 18, t: 8, b: 42 },
     showlegend: false,
-    xaxis: plotAxis("円/kWh", { rangemode: "tozero" }),
+    xaxis: plotAxis("JPY/kWh", { rangemode: "tozero" }),
     yaxis: plotAxis("", { autorange: "reversed", showgrid: false }),
   };
   plotly.newPlot("area-bars", [{
@@ -136,21 +221,21 @@ function renderAreas() {
     type: "bar",
     orientation: "h",
     marker: { color: plotColors.primary },
-    hovertemplate: "%{y}<br>%{x:.2f} 円/kWh<extra></extra>",
+    hovertemplate: "%{y}<br>%{x:.2f} JPY/kWh<extra></extra>",
   }], layout, plotConfig);
 }
 
 function renderInterconnector() {
   const value = data.interconnector;
-  setText("structure-statement", `容量を確認できたコマでは、連系線が混雑したときに価格分離が大幅に多く、連系線状態は地域価格差を整理する重要な記述軸です（混雑時${percent.format(value.congested_price_separation_rate)}、非混雑時${percent.format(value.uncongested_price_separation_rate)}）。ただし同時点比較であり、混雑が価格差を生む因果効果は識別していません。`);
-  setText("structure-note", `${integer.format(value.analysis_eligible_rows)}行のうち${integer.format(value.congestion_classified_rows)}行で混雑状態を分類。容量0の${integer.format(value.capacity_unavailable_rows)}行は「容量判定不能」として混雑・非混雑率から除外しています。複数エリア側の価格が一致しない${integer.format(value.ambiguous_boundary_price_rows)}行は境界価格を計算していません。`);
+  setText("structure-statement", `Where capacity was known, prices separated more often under congestion (${percent.format(value.congested_price_separation_rate)}) than outside it (${percent.format(value.uncongested_price_separation_rate)}). These simultaneous observations cannot establish whether congestion caused the price differences.`);
+  setText("structure-note", `${integer.format(value.analysis_eligible_rows)} eligible rows, of which ${integer.format(value.congestion_classified_rows)} could be classified. We excluded ${integer.format(value.capacity_unavailable_rows)} zero-capacity rows from the congestion comparison. We also omitted boundary prices for ${integer.format(value.ambiguous_boundary_price_rows)} rows where prices differed within the group of areas on one side.`);
   const states = [
-    ["混雑", value.congested_price_separation_rate, value.mean_abs_spread_when_congested_yen_per_kwh, value.mean_sensitivity_when_congested_yen_per_kwh],
-    ["非混雑", value.uncongested_price_separation_rate, value.mean_abs_spread_when_uncongested_yen_per_kwh, value.mean_sensitivity_when_uncongested_yen_per_kwh],
+    ["Congested", value.congested_price_separation_rate, value.mean_abs_spread_when_congested_yen_per_kwh, value.mean_sensitivity_when_congested_yen_per_kwh],
+    ["Uncongested", value.uncongested_price_separation_rate, value.mean_abs_spread_when_uncongested_yen_per_kwh, value.mean_sensitivity_when_uncongested_yen_per_kwh],
   ];
-  document.getElementById("state-comparison").innerHTML = states.map(([label, rate, spread, sensitivity]) => `<tr><th>${label}</th><td>${percent.format(rate)}</td><td>${decimal.format(spread)} 円/kWh</td><td>${decimal.format(sensitivity)} 円/kWh</td></tr>`).join("");
+  document.getElementById("state-comparison").innerHTML = states.map(([label, rate, spread, sensitivity]) => `<tr><th>${label}</th><td>${percent.format(rate)}</td><td>${decimal.format(spread)} JPY/kWh</td><td>${decimal.format(sensitivity)} JPY/kWh</td></tr>`).join("");
   document.getElementById("boundary-rows").innerHTML = value.boundaries.map((point) => `
-    <tr><td>${escapeHtml(point.interconnector_code)}</td><td>${escapeHtml(point.boundary_label)}</td><td>${point.boundary_kind === "fence" ? "フェンス" : "連系線"}</td><td>${integer.format(point.analysis_eligible_rows)}</td><td>${integer.format(point.capacity_unavailable_rows)}</td><td>${percent.format(point.mean_planned_utilization)}</td><td>${percent.format(point.congestion_rate)}</td><td>${percent.format(point.price_separation_rate)}</td><td>${decimal.format(point.mean_abs_directional_spread_yen_per_kwh)}</td></tr>
+    <tr><td>${escapeHtml(point.interconnector_code)}</td><td>${escapeHtml(sourceLabel(point.boundary_label))}</td><td>${point.boundary_kind === "fence" ? "Fence" : "Interconnector"}</td><td>${integer.format(point.analysis_eligible_rows)}</td><td>${integer.format(point.capacity_unavailable_rows)}</td><td>${percent.format(point.mean_planned_utilization)}</td><td>${percent.format(point.congestion_rate)}</td><td>${percent.format(point.price_separation_rate)}</td><td>${decimal.format(point.mean_abs_directional_spread_yen_per_kwh)}</td></tr>
   `).join("");
 }
 
@@ -163,7 +248,7 @@ function renderRisk(level) {
     ...plotLayout(330),
     barmode: "group",
     margin: { l: labelMargin, r: 20, t: 8, b: 48 },
-    xaxis: plotAxis("円", { rangemode: "tozero", tickformat: ",d" }),
+    xaxis: plotAxis("JPY", { rangemode: "tozero", tickformat: ",d" }),
     yaxis: plotAxis("", { autorange: "reversed", showgrid: false }),
     legend: { orientation: "h", x: 0, y: 1.12 },
   };
@@ -175,7 +260,7 @@ function renderRisk(level) {
       type: "bar",
       orientation: "h",
       marker: { color: plotColors.primary },
-      hovertemplate: "%{y}<br>VaR %{x:,.0f} 円<extra></extra>",
+      hovertemplate: "%{y}<br>VaR %{x:,.0f} JPY<extra></extra>",
     },
     {
       name: "Expected Shortfall",
@@ -184,16 +269,16 @@ function renderRisk(level) {
       type: "bar",
       orientation: "h",
       marker: { color: plotColors.secondary },
-      hovertemplate: "%{y}<br>Expected Shortfall %{x:,.0f} 円<extra></extra>",
+      hovertemplate: "%{y}<br>Expected shortfall %{x:,.0f} JPY<extra></extra>",
     },
   ], layout, plotConfig);
   const historical = estimates.find((item) => item.method === "historical");
   const gaussian = estimates.find((item) => item.method === "variance_covariance");
   const varDifference = Math.round((historical.var_yen / gaussian.var_yen - 1) * 100);
   const esDifference = Math.round((historical.expected_shortfall_yen / gaussian.expected_shortfall_yen - 1) * 100);
-  const varDirection = varDifference >= 0 ? "大きく" : "小さく";
-  const esDirection = esDifference >= 0 ? "大きく" : "小さく";
-  setText("risk-finding", `同じ損失標本でも、分布仮定によって裾リスクの見え方は変わります。ヒストリカル法は分散共分散法より、${Math.round(level * 100)}% VaRを${Math.abs(varDifference)}%${varDirection}、Expected Shortfallを${Math.abs(esDifference)}%${esDirection}見積もりました。単一のVaR水準だけで妥当性を判断せず、未知期間での校正を確認する必要があります。`);
+  const varDirection = varDifference >= 0 ? " higher" : " lower";
+  const esDirection = esDifference >= 0 ? " higher" : " lower";
+  setText("risk-finding", `The same losses give different tail estimates under different assumptions. Relative to the variance–covariance method, the historical estimate of ${Math.round(level * 100)}% VaR was ${Math.abs(varDifference)}%${varDirection} and expected shortfall was ${Math.abs(esDifference)}%${esDirection}. Calibration needs testing on unseen periods at more than one threshold.`);
 }
 
 function formatPValue(value) {
@@ -212,8 +297,8 @@ function renderBacktest() {
       <td>${percent.format(item.kupiec.observed_rate)}</td>
       <td>${formatPValue(item.kupiec.p_value)}</td>
       <td>${percent.format(item.multi_interval_exceedance_share)}</td>
-      <td>${integer.format(item.max_exceedance_episode_length_intervals)}コマ</td>
-      <td>${integer.format(item.mean_es_residual_yen)} 円</td>
+      <td>${integer.format(item.max_exceedance_episode_length_intervals)} intervals</td>
+      <td>${integer.format(item.mean_es_residual_yen)}  JPY</td>
     </tr>
   `).join("");
   const filtered = methods.find((item) => item.method === "ewma_filtered_historical");
@@ -223,10 +308,10 @@ function renderBacktest() {
   const repeatRate = transitions.exceedance_to_exceedance / exceedanceTransitions;
   const finding = findingRules.classifyBacktest(data.backtest.methods, 0.99);
   const rejectionSummary = finding.allFrequencyRejected && finding.allIndependenceRejected
-    ? "コマを独立試行とみなす参考p値は全方式で5%未満でした。"
-    : "独立試行仮定の参考p値は方式ごとに異なりました。";
-  const closestStatement = `${methodNames[finding.closestMethod]}の観測超過率${percent.format(finding.closestObservedRate)}が名目1%に最も近い結果でした。`;
-  setText("backtest-finding", `99% VaRでは${rejectionSummary}${closestStatement}EWMA方式で超過後に次も超過した割合は${percent.format(repeatRate)}です。同日48コマで同じ閾値を共有し超過も連続するため、これらのp値を形式的な採否根拠には使いません。`);
+    ? "Assuming independent intervals, all methods gave p-values below 5%. "
+    : "The reference p-values under the independence assumption varied by method. ";
+  const closestStatement = `${methodNames[finding.closestMethod]} came closest to the nominal 1% with an observed exceedance rate of ${percent.format(finding.closestObservedRate)}. `;
+  setText("backtest-finding", `99% VaR. ${rejectionSummary}${closestStatement}With EWMA, the interval following an exceedance also exceeded the threshold ${percent.format(repeatRate)} of the time. Each day shares one threshold across 48 intervals and exceedances cluster, so these p-values cannot settle model selection.`);
   const comparedMethods = new Set(["historical", "season_time_historical", "ewma_filtered_historical"]);
   const selected = data.backtest.conditions.filter((item) => comparedMethods.has(item.method) && item.confidence_level === 0.99 && (
     (item.dimension === "season" && item.group === "spring") ||
@@ -234,10 +319,10 @@ function renderBacktest() {
     item.dimension === "exposure_boundary_congestion"
   ));
   const labels = {
-    "season:spring": "春季",
-    "time_block:12-18": "12–18時",
-    "exposure_boundary_congestion:congested": "東京隣接境界・混雑",
-    "exposure_boundary_congestion:uncongested": "東京隣接境界・非混雑",
+    "season:spring": "Spring",
+    "time_block:12-18": "12:00–18:00",
+    "exposure_boundary_congestion:congested": "Tokyo boundary, congested",
+    "exposure_boundary_congestion:uncongested": "Tokyo boundary, uncongested",
   };
   const conditionOrder = Object.keys(labels);
   selected.sort((left, right) => {
@@ -248,7 +333,7 @@ function renderBacktest() {
   });
   document.getElementById("backtest-condition-rows").innerHTML = selected.map((item) => {
     const method = conditionMethodNames[item.method];
-    return `<tr><th>${method}・${labels[`${item.dimension}:${item.group}`]}</th><td>${integer.format(item.observations)}</td><td>${integer.format(item.exceedances)}</td><td>${percent.format(item.observed_rate)}</td></tr>`;
+    return `<tr><th>${method} · ${labels[`${item.dimension}:${item.group}`]}</th><td>${integer.format(item.observations)}</td><td>${integer.format(item.exceedances)}</td><td>${percent.format(item.observed_rate)}</td></tr>`;
   }).join("");
 }
 
@@ -257,41 +342,41 @@ function renderFundamentals() {
   const selected = value.correlations.filter((item) => item.price_measure === "daily_mean" || item.price_measure === "monthly_mean");
   const valid = selected.filter((item) => item.status === "ok");
   const items = [
-    ["日次観測", integer.format(value.daily_observations), "日"],
-    ["燃料の完全月", integer.format(value.complete_fuel_months), "か月"],
-    ["日次要因", integer.format(selected.filter((item) => item.frequency === "daily").length), "系列"],
-    ["月次燃料要因", integer.format(selected.filter((item) => item.frequency === "monthly").length), "系列"],
+    ["Daily observations", integer.format(value.daily_observations), " days"],
+    ["Complete fuel months", integer.format(value.complete_fuel_months), " months"],
+    ["Daily factors", integer.format(selected.filter((item) => item.frequency === "daily").length), " series"],
+    ["Monthly fuel factors", integer.format(selected.filter((item) => item.frequency === "monthly").length), " series"],
   ];
   document.getElementById("fundamentals-kpis").innerHTML = items.map(([label, number, unit]) => `
-    <div><dt>${label}</dt><dd><span class="summary-value">${number}</span><small>${unit}</small></dd></div>
+    <div><dt>${label}</dt><dd><span class="summary-value">${number}</span> <small>${unit}</small></dd></div>
   `).join("");
   document.getElementById("fundamentals-rows").innerHTML = selected.map((item) => `
-    <tr><th>${item.frequency === "daily" ? "日次" : "月次"}</th><td>${item.frequency === "daily" ? "日平均" : "月平均"}</td><td>${factorNames[item.factor]}</td><td>${integer.format(item.observation_count)}</td><td>${item.pearson_correlation === null ? "観測不足" : decimal.format(item.pearson_correlation)}</td></tr>
+    <tr><th>${item.frequency === "daily" ? "Daily" : "Monthly"}</th><td>${item.frequency === "daily" ? "Daily mean" : "Monthly mean"}</td><td>${factorNames[item.factor]}</td><td>${integer.format(item.observation_count)}</td><td>${item.pearson_correlation === null ? "Too few observations" : decimal.format(item.pearson_correlation)}</td></tr>
   `).join("");
   const strongest = valid.reduce((left, right) => Math.abs(left.pearson_correlation) >= Math.abs(right.pearson_correlation) ? left : right);
   const comparisons = data.fundamental_value.paired_feature_comparisons.filter((item) => item.candidate_deployable);
   const improved = comparisons.filter((item) => item.inference_result === "improvement_supported").length;
   const degraded = comparisons.filter((item) => item.inference_result === "degradation_supported").length;
   const inconclusive = comparisons.filter((item) => item.inference_result === "inconclusive").length;
-  setText("fundamentals-finding", `最も強い同時相関は${factorNames[strongest.factor]}の${decimal.format(strongest.pearson_correlation)}ですが、相関は因果効果や翌日予測力を表しません。相関の強さだけでは予測特徴の採用理由になりません。予測可能な特徴群と3モデルの18比較では、改善を支持した組合せは${integer.format(improved)}件、悪化を支持した組合せは${integer.format(degraded)}件、区別できなかった組合せは${integer.format(inconclusive)}件でした。全遅行実績と派生特徴は3モデルで悪化し、需要・気象の一部は将来の予報入力で再検証する候補として残ります。`);
+  setText("fundamentals-finding", `The strongest contemporaneous correlation was for ${factorNames[strongest.factor]} at ${decimal.format(strongest.pearson_correlation)}. Correlation alone establishes neither causality nor next-day predictive value. Across 18 comparisons of eligible feature sets and three models, ${integer.format(improved)} supported an improvement, ${integer.format(degraded)} supported a deterioration and ${integer.format(inconclusive)} were inconclusive. Adding all lagged observations and derived features hurt all three models. Some demand and weather inputs warrant another test using forecasts available before delivery.`);
 }
 
 function renderFundamentalValue() {
   const value = data.fundamental_value;
   const modelOrder = ["ridge", "lightgbm", "mlp"];
   const recipeOrder = ["weekly_proxy", "demand", "weather", "generation", "all_raw", "all_derived", "oracle_all"];
-  const recipeNames = { weekly_proxy: "前週実績proxy", demand: "需要", weather: "気象", generation: "発電", all_raw: "全遅行実績", all_derived: "全遅行実績＋派生", oracle_all: "同日実績（非運用）" };
+  const recipeNames = { weekly_proxy: "Prior week proxy", demand: "Demand", weather: "Weather", generation: "Generation", all_raw: "All lagged values", all_derived: "Lagged + derived", oracle_all: "Same day (diagnostic)" };
   const indexed = new Map(value.paired_feature_comparisons.map((item) => [`${item.candidate_recipe}:${item.model_name}`, item]));
   const changes = recipeOrder.map((recipe) => modelOrder.map((model) => indexed.get(`${recipe}:${model}`).relative_mae_change_percent));
   const hover = recipeOrder.map((recipe) => modelOrder.map((model) => {
     const item = indexed.get(`${recipe}:${model}`);
-    const result = item.inference_result === "improvement_supported" ? "改善を支持" : item.inference_result === "degradation_supported" ? "悪化を支持" : "区別できず";
-    return `${recipeNames[recipe]} / ${forecastNames[model]}<br>MAE変化率 ${item.relative_mae_change_percent.toFixed(2)}%<br>MAE差 ${item.mean_candidate_minus_reference.toFixed(3)} 円/kWh<br>95%区間 [${item.confidence_lower.toFixed(3)}, ${item.confidence_upper.toFixed(3)}]<br>${result}`;
+    const result = item.inference_result === "improvement_supported" ? "Improvement" : item.inference_result === "degradation_supported" ? "Deterioration" : "Inconclusive";
+    return `${recipeNames[recipe]} / ${forecastNames[model]}<br>MAE change  ${item.relative_mae_change_percent.toFixed(2)}%<br>MAE difference  ${item.mean_candidate_minus_reference.toFixed(3)}  JPY/kWh<br>95% interval [${item.confidence_lower.toFixed(3)}, ${item.confidence_upper.toFixed(3)}]<br>${result}`;
   }));
   const maximum = Math.max(...changes.flat().map((item) => Math.abs(item)));
   const layout = plotLayout(430);
   layout.margin = { l: 132, r: 44, t: 12, b: 52 };
-  layout.xaxis = plotAxis("モデル", { tickmode: "array", tickvals: modelOrder, ticktext: modelOrder.map((item) => forecastNames[item]) });
+  layout.xaxis = plotAxis("Model", { tickmode: "array", tickvals: modelOrder, ticktext: modelOrder.map((item) => forecastNames[item]) });
   layout.yaxis = plotAxis("", { autorange: "reversed", tickmode: "array", tickvals: recipeOrder, ticktext: recipeOrder.map((item) => recipeNames[item]) });
   plotly.newPlot("fundamental-value-chart", [{
     type: "heatmap",
@@ -304,14 +389,14 @@ function renderFundamentalValue() {
     zmax: maximum,
     zmid: 0,
     colorscale: [[0, plotColors.divergingHigh], [0.5, "#f7f7f7"], [1, plotColors.divergingLow]],
-    colorbar: { title: { text: "MAE変化率（%）", side: "right" }, thickness: 12 },
+    colorbar: { title: { text: "MAE change (%)", side: "right" }, thickness: 12 },
   }], layout, plotConfig);
 }
 
 function forecastParts(name) {
-  if (name.endsWith("_fundamentals")) return [name.replace("_fundamentals", ""), "公開実績lag"];
-  if (name.endsWith("_ph")) return [name.replace("_ph", ""), "PH追加"];
-  return [name, "市場基準"];
+  if (name.endsWith("_fundamentals")) return [name.replace("_fundamentals", ""), "Lagged public data"];
+  if (name.endsWith("_ph")) return [name.replace("_ph", ""), "With PH"];
+  return [name, "Market history"];
 }
 
 function renderForecast() {
@@ -319,8 +404,8 @@ function renderForecast() {
   const minimumMae = value.metrics.reduce((left, right) => left.mae_yen_per_kwh <= right.mae_yen_per_kwh ? left : right);
   const naive = value.metrics.find((item) => item.model_name === "naive_previous_day");
   const relativeDifference = 1 - minimumMae.mae_yen_per_kwh / naive.mae_yen_per_kwh;
-  setText("forecast-statement", `市場履歴には前日同コマ基準を上回る予測信号があり、この固定期間では${forecastNames[forecastParts(minimumMae.model_name)[0]]}がMAEを${percent.format(relativeDifference)}低下させました。一方、モデルの複雑化や公開ファンダメンタルズの追加は一貫した上積みにならず、複雑さ自体を採用理由にはできません。1つの評価期間だけなので一般的なモデル順位とは解釈しません。`);
-  setText("forecast-period-note", `固定表は学習${value.training_start}–${value.training_end}、検証${value.validation_start}–${value.validation_end}、評価${value.evaluation_start}–${value.evaluation_end}の単一起点です。単位は円/kWhです。`);
+  setText("forecast-statement", `On this fixed split, ${forecastNames[forecastParts(minimumMae.model_name)[0]]} reduced mean absolute error (MAE) by ${percent.format(relativeDifference)} relative to the same interval on the previous day. More complex models and extra public data did not consistently improve on simpler choices. One evaluation period cannot establish a general ranking.`);
+  setText("forecast-period-note", `Single forecast origin. Training ${value.training_start}–${value.training_end}, validation ${value.validation_start}–${value.validation_end}, evaluation ${value.evaluation_start}–${value.evaluation_end}. Prices are in JPY/kWh.`);
   document.getElementById("forecast-rows").innerHTML = value.metrics.map((item) => {
     const [model, condition] = forecastParts(item.model_name);
     const coverage = item.central_interval_coverage === null ? "—" : percent.format(item.central_interval_coverage);
@@ -337,15 +422,15 @@ function renderRollingForecast() {
   const finding = findingRules.classifyRollingForecast(rows, learnedComparisons);
   const bestCounts = rows
     .filter((item) => learnedModels.has(item.model_name) && item.best_origin_count > 0)
-    .map((item) => `${forecastNames[item.model_name]} ${integer.format(item.best_origin_count)}回`)
-    .join("、");
+    .map((item) => `${forecastNames[item.model_name]} (${integer.format(item.best_origin_count)})`)
+    .join(", ");
   const signalStatement = finding.allImproveBaseline
-    ? "3つの学習モデルはいずれも、前日同コマ基準に対する日次MAE差の個別95%区間が0を下回りました。"
-    : "学習モデルの改善は評価期間を通じて一貫しませんでした。";
+    ? "For each of the three fitted models, the individual 95% interval for the daily MAE difference from the previous-day baseline lay below zero. "
+    : "Improvements varied across evaluation periods. ";
   const winnerStatement = finding.uniqueBestModel === null
-    ? `最小MAEは${bestCounts}に分かれ、1方式を一意な最良モデルとは判定できません。`
-    : `${forecastNames[finding.uniqueBestModel]}が全評価起点で最小MAEでした。`;
-  setText("rolling-forecast-statement", `${signalStatement}${winnerStatement}区間は各モデル対基準の個別比較であり、モデル間の優劣検定ではありません。候補集合と再学習手順を既に見た期間へ適用した探索的な再分析です。`);
+    ? `Number of periods with the lowest MAE by model: ${bestCounts}. No single model won across all origins. `
+    : `${forecastNames[finding.uniqueBestModel]} had the lowest MAE at every origin. `;
+  setText("rolling-forecast-statement", `${signalStatement}${winnerStatement}Each interval compares one model with the baseline. It cannot rank the fitted models against each other. This exploratory reanalysis uses a period already examined when choosing candidates and retraining procedures.`);
   document.getElementById("rolling-forecast-rows").innerHTML = rows.map((item) => `
     <tr><th>${forecastNames[item.model_name]}</th><td>${decimal.format(item.mean_mae_yen_per_kwh)}</td><td>${decimal.format(item.minimum_mae_yen_per_kwh)}–${decimal.format(item.maximum_mae_yen_per_kwh)}</td><td>${decimal.format(item.mean_rank)}</td><td>${integer.format(item.best_origin_count)} / ${integer.format(item.origin_count)}</td></tr>
   `).join("");
@@ -356,13 +441,13 @@ function rateLabel(row) {
 }
 
 function dailyRiskCell(row) {
-  return `<td><span>${row.exceedances}/${row.observations}日</span> <span>${rateLabel(row)}</span></td>`;
+  return `<td><span>${row.exceedances}/${row.observations} days</span> <span>${rateLabel(row)}</span></td>`;
 }
 
 function renderPathRisk() {
   const value = data.path_risk;
   document.getElementById("path-risk-rows").innerHTML = value.estimates.map((item) => `
-    <tr><th>${pathNames[item.model]}</th><td>${Math.round(item.confidence_level * 100)}%</td><td>${integer.format(item.mean_loss_yen)} 円</td><td>${integer.format(item.var_yen)} 円</td><td>${integer.format(item.expected_shortfall_yen)} 円</td></tr>
+    <tr><th>${pathNames[item.model]}</th><td>${Math.round(item.confidence_level * 100)}%</td><td>${integer.format(item.mean_loss_yen)}  JPY</td><td>${integer.format(item.var_yen)}  JPY</td><td>${integer.format(item.expected_shortfall_yen)}  JPY</td></tr>
   `).join("");
   const level = value.estimates.filter((item) => item.confidence_level === 0.95);
   const minimum = level.reduce((left, right) => left.var_yen <= right.var_yen ? left : right);
@@ -370,8 +455,8 @@ function renderPathRisk() {
   const rolling95 = value.rolling_backtest.filter((item) => item.confidence_level === 0.95);
   const ou95 = rolling95.find((row) => row.model === "daily_ou");
   setText("daily-risk-rate", rateLabel(ou95));
-  setText("daily-risk-period", `${value.evaluation_period.join(" – ")}、各日・各方式${integer.format(value.simulations_per_origin)}本`);
-  setText("path-risk-calibration", `${value.calibration_start} – ${value.calibration_end}で推定、各方式${integer.format(value.estimates[0].simulations)}本`);
+  setText("daily-risk-period", `${value.evaluation_period.join(" – ")}, simulations per day and method: ${integer.format(value.simulations_per_origin)} simulations`);
+  setText("path-risk-calibration", `${value.calibration_start} – ${value.calibration_end}, ${integer.format(value.estimates[0].simulations)} simulations per method`);
   document.getElementById("daily-risk-rows").innerHTML = rolling95.map((row) => {
     const row99 = value.rolling_backtest.find((other) => other.model === row.model && other.confidence_level === 0.99);
     return `<tr><th scope="row">${pathNames[row.model]}</th>${dailyRiskCell(row)}${dailyRiskCell(row99)}</tr>`;
@@ -379,23 +464,23 @@ function renderPathRisk() {
   const finding = findingRules.classifyPathRisk(rolling95, 0.95);
   const bestDistribution = rolling95.reduce((left, right) => left.mean_energy_score_yen_per_kwh <= right.mean_energy_score_yen_per_kwh ? left : right);
   const testStatement = finding.allKupiecRejected
-    ? `${rolling95.length}方式すべてで想定確率との一致を棄却しました。`
-    : "方式別の検定結果には差がありました。";
+    ? `${rolling95.length} methods rejected the nominal exceedance probability.`
+    : "Test results differed across methods.";
   const directionStatement = finding.direction === "broad"
-    ? `超過率は最大でも${percent.format(finding.maximumRate)}と名目5%を下回り、分布は実績に対して広い結果でした。`
+    ? `The highest observed exceedance rate was ${percent.format(finding.maximumRate)}, below the nominal 5%. The simulated distributions were too wide for the observed losses.`
     : finding.direction === "narrow"
-      ? `全方式の超過率が名目5%を上回り、分布は実績に対して狭い結果でした。`
-      : "超過率と名目5%の大小は方式によって異なりました。";
-  setText("path-risk-finding", `日次OUでコマ間の相関を反映し、旧版と同じ${ou95.observations}日を再評価しました。価格曲線の同時分布を評価するEnergy Scoreが最も小さかったのは${pathNames[bestDistribution.model]}です。ただし、日次OUの95% VaRを超えた日は${ou95.exceedances}日（${rateLabel(ou95)}）で、想定の5%を上回りました。大きな損失の頻度を過小評価しています。5方式を校正済み確率予測としては扱いません。`);
-  setText("path-estimate-finding", `固定時点の95% VaRは生成法によって${integer.format(minimum.var_yen)}円から${integer.format(maximum.var_yen)}円まで変わりました。ローリング検証では、${directionStatement}${testStatement}`);
+      ? `All rates exceeded the nominal 5%. The simulated distributions were too narrow for the observed losses.`
+      : "Some exceedance rates were above the nominal 5% and others below.";
+  setText("path-risk-finding", `We included cross-interval correlations in daily OU and re-evaluated the same ${ou95.observations} days as before. The best energy score for the joint distribution of the price curve came from ${pathNames[bestDistribution.model]}. Daily losses exceeded the daily OU 95% VaR on ${ou95.exceedances} days (${rateLabel(ou95)}), above the expected 5%. The model underestimated how often large losses occurred. None of the five methods should be treated as calibrated.`);
+  setText("path-estimate-finding", `At a fixed origin, the 95% VaR ranged from JPY ${integer.format(minimum.var_yen)} to JPY ${integer.format(maximum.var_yen)} across methods. ${directionStatement} ${testStatement}`);
 }
 
 // 利用可否は正本文書から抽出された行を表示し、画面側で判断を上書きしない
 function renderEligibility() {
   const counts = data.eligibility.reduce((result, item) => ({ ...result, [item.decision]: (result[item.decision] || 0) + 1 }), {});
-  document.getElementById("data-summary").innerHTML = Object.entries(counts).map(([decision, count]) => `<span>${escapeHtml(decision)} <strong>${count}</strong></span>`).join("");
+  document.getElementById("data-summary").innerHTML = Object.entries(counts).map(([decision, count]) => `<span>${escapeHtml(sourceLabel(decision))} <strong>${count}</strong></span>`).join("");
   document.getElementById("eligibility-rows").innerHTML = data.eligibility.map((item) => `
-    <tr><td>${escapeHtml(item.dataset)}</td><td>${item.category === "market" ? "市場" : "ファンダメンタルズ"}</td><td>${escapeHtml(item.automation)}</td><td>${escapeHtml(item.publication)}</td><td><span class="decision decision-${decisionClasses[item.decision]}">${escapeHtml(item.decision)}</span></td></tr>
+    <tr><td>${escapeHtml(sourceLabel(item.dataset))}</td><td>${item.category === "market" ? "Market" : "Fundamentals"}</td><td>${escapeHtml(sourceLabel(item.automation))}</td><td>${escapeHtml(sourceLabel(item.publication))}</td><td><span class="decision decision-${decisionClasses[item.decision]}">${escapeHtml(sourceLabel(item.decision))}</span></td></tr>
   `).join("");
 }
 
