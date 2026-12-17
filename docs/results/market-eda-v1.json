@@ -1,0 +1,374 @@
+{
+  "analysis_id": "market-eda-v1",
+  "database_fingerprint": "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6",
+  "target_area": "tokyo",
+  "delivery_period": [
+    "2023-04-01",
+    "2026-10-03"
+  ],
+  "day_count": 1282,
+  "interval_count": 61536,
+  "spike_threshold_yen_per_kwh": 32.01,
+  "spike_interval_count": 620,
+  "spike_episode_count": 228,
+  "maximum_spike_episode_intervals": 16,
+  "autocorrelation": {
+    "raw_lag_1_interval": 0.9482433261669877,
+    "raw_lag_1_day": 0.7324661105540442,
+    "raw_lag_1_week": 0.6517640804298714,
+    "slot_adjusted_lag_1_interval": 0.9444014487141587,
+    "slot_adjusted_lag_1_day": 0.6855362558994579,
+    "slot_adjusted_lag_1_week": 0.5899978261530398
+  },
+  "distribution": [
+    {
+      "series": "target_price_yen_per_kwh",
+      "observation_count": 61536,
+      "mean": 13.891609139365576,
+      "standard_deviation": 5.425876622331078,
+      "minimum": 0.01,
+      "q01": 0.01,
+      "q05": 7.94,
+      "median": 12.84,
+      "q95": 23.2,
+      "q99": 32.01,
+      "maximum": 64.28,
+      "skewness": 1.32253094081043
+    },
+    {
+      "series": "system_price_yen_per_kwh",
+      "observation_count": 61536,
+      "mean": 12.134430577223089,
+      "standard_deviation": 5.161660513738871,
+      "minimum": 0.01,
+      "q01": 0.01,
+      "q05": 3.0,
+      "median": 11.49,
+      "q95": 20.61,
+      "q99": 29.80300000000003,
+      "maximum": 52.94,
+      "skewness": 0.7596386946626511
+    },
+    {
+      "series": "area_basis_yen_per_kwh",
+      "observation_count": 61536,
+      "mean": 1.7571785621424858,
+      "standard_deviation": 2.727101820006049,
+      "minimum": -19.28,
+      "q01": -2.16,
+      "q05": -0.17999999999999972,
+      "median": 0.9499999999999993,
+      "q95": 7.15,
+      "q99": 11.946500000000015,
+      "maximum": 41.78,
+      "skewness": 2.7580972647912034
+    },
+    {
+      "series": "matched_mwh",
+      "observation_count": 61536,
+      "mean": 16363.606176059542,
+      "standard_deviation": 4044.4287949569402,
+      "minimum": 8253.0,
+      "q01": 10320.44,
+      "q05": 11377.0875,
+      "median": 15489.975,
+      "q95": 23945.5875,
+      "q99": 29895.38500000001,
+      "maximum": 38741.3,
+      "skewness": 1.2601499567806147
+    }
+  ],
+  "observed_day_price": {
+    "selection_rule": "analysis_period_last_complete_day",
+    "rows": [
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 1,
+        "target_price_yen_per_kwh": 25.57,
+        "system_price_yen_per_kwh": 21.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 2,
+        "target_price_yen_per_kwh": 25.01,
+        "system_price_yen_per_kwh": 20.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 3,
+        "target_price_yen_per_kwh": 24.36,
+        "system_price_yen_per_kwh": 18.5
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 4,
+        "target_price_yen_per_kwh": 23.66,
+        "system_price_yen_per_kwh": 19.77
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 5,
+        "target_price_yen_per_kwh": 23.07,
+        "system_price_yen_per_kwh": 19.1
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 6,
+        "target_price_yen_per_kwh": 23.66,
+        "system_price_yen_per_kwh": 19.88
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 7,
+        "target_price_yen_per_kwh": 23.66,
+        "system_price_yen_per_kwh": 19.82
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 8,
+        "target_price_yen_per_kwh": 24.38,
+        "system_price_yen_per_kwh": 20.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 9,
+        "target_price_yen_per_kwh": 24.38,
+        "system_price_yen_per_kwh": 20.88
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 10,
+        "target_price_yen_per_kwh": 24.81,
+        "system_price_yen_per_kwh": 21.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 11,
+        "target_price_yen_per_kwh": 24.39,
+        "system_price_yen_per_kwh": 22.1
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 12,
+        "target_price_yen_per_kwh": 23.66,
+        "system_price_yen_per_kwh": 21.75
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 13,
+        "target_price_yen_per_kwh": 22.22,
+        "system_price_yen_per_kwh": 20.72
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 14,
+        "target_price_yen_per_kwh": 18.13,
+        "system_price_yen_per_kwh": 12.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 15,
+        "target_price_yen_per_kwh": 15.3,
+        "system_price_yen_per_kwh": 9.33
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 16,
+        "target_price_yen_per_kwh": 9.03,
+        "system_price_yen_per_kwh": 3.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 17,
+        "target_price_yen_per_kwh": 1.02,
+        "system_price_yen_per_kwh": 1.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 18,
+        "target_price_yen_per_kwh": 1.0,
+        "system_price_yen_per_kwh": 0.04
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 19,
+        "target_price_yen_per_kwh": 0.74,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 20,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 21,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 22,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 23,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 24,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 25,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 26,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 27,
+        "target_price_yen_per_kwh": 0.01,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 28,
+        "target_price_yen_per_kwh": 0.04,
+        "system_price_yen_per_kwh": 0.01
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 29,
+        "target_price_yen_per_kwh": 2.9,
+        "system_price_yen_per_kwh": 0.02
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 30,
+        "target_price_yen_per_kwh": 7.83,
+        "system_price_yen_per_kwh": 0.1
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 31,
+        "target_price_yen_per_kwh": 4.92,
+        "system_price_yen_per_kwh": 0.5
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 32,
+        "target_price_yen_per_kwh": 18.13,
+        "system_price_yen_per_kwh": 10.1
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 33,
+        "target_price_yen_per_kwh": 22.13,
+        "system_price_yen_per_kwh": 10.15
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 34,
+        "target_price_yen_per_kwh": 25.49,
+        "system_price_yen_per_kwh": 17.43
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 35,
+        "target_price_yen_per_kwh": 25.51,
+        "system_price_yen_per_kwh": 19.95
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 36,
+        "target_price_yen_per_kwh": 25.86,
+        "system_price_yen_per_kwh": 21.57
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 37,
+        "target_price_yen_per_kwh": 26.1,
+        "system_price_yen_per_kwh": 21.57
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 38,
+        "target_price_yen_per_kwh": 26.1,
+        "system_price_yen_per_kwh": 21.72
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 39,
+        "target_price_yen_per_kwh": 25.51,
+        "system_price_yen_per_kwh": 20.99
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 40,
+        "target_price_yen_per_kwh": 24.65,
+        "system_price_yen_per_kwh": 19.94
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 41,
+        "target_price_yen_per_kwh": 24.0,
+        "system_price_yen_per_kwh": 19.18
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 42,
+        "target_price_yen_per_kwh": 23.29,
+        "system_price_yen_per_kwh": 17.49
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 43,
+        "target_price_yen_per_kwh": 22.73,
+        "system_price_yen_per_kwh": 17.49
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 44,
+        "target_price_yen_per_kwh": 22.73,
+        "system_price_yen_per_kwh": 17.49
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 45,
+        "target_price_yen_per_kwh": 23.31,
+        "system_price_yen_per_kwh": 18.83
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 46,
+        "target_price_yen_per_kwh": 24.12,
+        "system_price_yen_per_kwh": 17.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 47,
+        "target_price_yen_per_kwh": 25.02,
+        "system_price_yen_per_kwh": 18.0
+      },
+      {
+        "delivery_date": "2026-10-03",
+        "slot": 48,
+        "target_price_yen_per_kwh": 24.28,
+        "system_price_yen_per_kwh": 16.4
+      }
+    ]
+  }
+}

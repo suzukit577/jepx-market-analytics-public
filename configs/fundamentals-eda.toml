@@ -1,0 +1,10 @@
+# 公開ファンダメンタルズと東京エリア価格の記述的な関係を確認する。
+analysis_id = "fundamentals-eda-v1"
+database = "../data/fundamentals-warehouse/market.duckdb"
+database_fingerprint = "d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe"
+target_area = "tokyo"
+delivery_start = "2024-04-01"
+delivery_end = "2026-10-03"
+
+[output]
+run_dir = "../artifacts"

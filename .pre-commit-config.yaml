@@ -1,0 +1,80 @@
+minimum_pre_commit_version: "4.0.0"
+default_install_hook_types:
+  - pre-commit
+  - pre-push
+
+repos:
+  - repo: local
+    hooks:
+      # lock済み環境を使い、localとCIで同じtool versionを実行する。
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked ruff check .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --locked ruff format --check .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: mypy
+        name: mypy
+        entry: uv run --locked mypy
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: sql-style
+        name: SQL style contract
+        entry: uv run --locked pytest tests/unit/warehouse/test_sql_style.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: documentation-structure
+        name: Documentation structure
+        entry: make validate-docs
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: python-documentation-language
+        name: Python documentation language
+        entry: make validate-code-language
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: bandit
+        name: Python security scan
+        entry: make security-static
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: full-quality-gate
+        name: Full quality gate
+        entry: make check
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: validate-config
+        name: Configuration validation
+        entry: make validate-config
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

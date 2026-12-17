@@ -1,0 +1,39 @@
+# 各受渡日の直前365日だけを使い、東京エリア1 MWh購入のVaRを検証する。
+analysis_id = "risk-backtest-v1"
+jepx_source_config = "sources/jepx-20261003.toml"
+source_config_sha256 = "019e8946dc6ae740b13d47cc6c73c9904f098096823559de6882706b8b2856bb"
+basis_tolerance_yen_per_kwh = 0.000001
+
+[window]
+delivery_start = "2023-04-01"
+delivery_end = "2026-10-03"
+lag_intervals = 48
+estimation_window_days = 365
+evaluation_start = "2024-04-01"
+evaluation_end = "2026-10-03"
+
+[exposure]
+name = "tokyo_purchase_1_mwh"
+factor_ids = ["system_price", "tokyo_basis"]
+weights_mwh = [1.0, 1.0]
+
+[methods]
+confidence_levels = [0.95, 0.99]
+monte_carlo_simulations = 100000
+random_seed = 20261004
+
+[conditional_historical]
+time_block_hours = 6
+
+[filtered_historical]
+# 同一評価期間で半減期を最適化せず、月単位の状態変化を表す30日に固定する。
+half_life_days = 30.0
+initialization_days = 30
+
+[output]
+run_dir = "../artifacts"
+
+[market_state]
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+interconnector_codes = ["02", "03"]

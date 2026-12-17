@@ -1,0 +1,10 @@
+# 公開市場データの分布、季節性、依存、エリア相関を確認する条件を固定する。
+analysis_id = "market-eda-v1"
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+target_area = "tokyo"
+delivery_start = "2023-04-01"
+delivery_end = "2026-10-03"
+
+[output]
+run_dir = "../artifacts"

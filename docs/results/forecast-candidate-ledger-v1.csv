@@ -1,0 +1,13 @@
+comparison_version,evaluated_period,candidate_model,mean_mae_yen_per_kwh,best_origin_count,first_recorded_reference,current_primary_comparison,status
+pre_refit_gbdt_comparison,2025-09-29/2026-09-23,naive_previous_day,3.0578298611111108,0,299384e,false,retrospective
+pre_refit_gbdt_comparison,2025-09-29/2026-09-23,naive_previous_week,3.4444768518518516,0,299384e,false,retrospective
+pre_refit_gbdt_comparison,2025-09-29/2026-09-23,naive_seasonal_median,5.199005787037037,0,299384e,false,retrospective
+pre_refit_gbdt_comparison,2025-09-29/2026-09-23,ridge,2.5217684003862546,1,299384e,false,retrospective
+pre_refit_gbdt_comparison,2025-09-29/2026-09-23,lightgbm,2.5393439968245453,0,299384e,false,retrospective
+pre_refit_gbdt_comparison,2025-09-29/2026-09-23,catboost,2.537865447730222,3,299384e,false,retrospective
+shared_preprocessing_refit,2025-09-29/2026-09-23,naive_previous_day,3.0578298611111108,0,working-tree-2026-10-11,true,retrospective
+shared_preprocessing_refit,2025-09-29/2026-09-23,naive_previous_week,3.4444768518518516,0,working-tree-2026-10-11,true,retrospective
+shared_preprocessing_refit,2025-09-29/2026-09-23,naive_seasonal_median,5.14308275462963,0,working-tree-2026-10-11,true,retrospective
+shared_preprocessing_refit,2025-09-29/2026-09-23,ridge,2.5099326020839827,0,working-tree-2026-10-11,true,retrospective
+shared_preprocessing_refit,2025-09-29/2026-09-23,lightgbm,2.554537443513965,1,working-tree-2026-10-11,true,retrospective
+shared_preprocessing_refit,2025-09-29/2026-09-23,mlp,2.4780580811680997,3,working-tree-2026-10-11,true,retrospective

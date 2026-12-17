@@ -1,0 +1,38 @@
+# 日次曲線、予測特徴、レジーム、市場構造を同じ公開市場データで比較する。
+analysis_id = "market-topology-v1"
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+
+[window]
+delivery_start = "2023-04-01"
+delivery_end = "2026-10-03"
+target_area = "tokyo"
+
+[daily_curve]
+normalization = "zscore"
+distance = "bottleneck"
+top_k = 5
+query_dates = ["2023-06-04", "2024-01-15", "2026-04-28"]
+
+[forecast]
+cross_validation_splits = 5
+spike_quantile = 0.95
+bootstrap_confidence_level = 0.95
+bootstrap_block_length_days = 7
+bootstrap_resamples = 2000
+bootstrap_random_seed = 577
+
+[regime]
+window_days = 14
+embedding_dimension = 4
+delay_slots = 4
+subsample_stride = 4
+normalization = "zscore"
+event_dates = ["2026-04-28"]
+
+[market_structure]
+frequency = "month"
+preprocessing = "raw"
+
+[output]
+run_dir = "../artifacts"

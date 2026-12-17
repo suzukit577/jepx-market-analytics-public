@@ -1,0 +1,171 @@
+{
+  "analysis_id": "market-topology-v1",
+  "database_fingerprint": "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6",
+  "target_area": "tokyo",
+  "delivery_period": [
+    "2023-04-01",
+    "2026-10-03"
+  ],
+  "complete_day_count": 1282,
+  "skipped_dates": [],
+  "daily_curve": {
+    "normalization": "zscore",
+    "distance": "bottleneck",
+    "feature_names": [
+      "valley_count",
+      "valley_total_persistence",
+      "valley_max_persistence",
+      "valley_persistence_entropy",
+      "peak_count",
+      "peak_total_persistence",
+      "peak_max_persistence",
+      "peak_persistence_entropy"
+    ],
+    "query_count": 3
+  },
+  "forecast_ablation": {
+    "daily_max_regression": {
+      "base": {
+        "mae_yen_per_kwh": 3.266952916573225,
+        "rmse_yen_per_kwh": 4.763291898579439
+      },
+      "base_plus_curve_statistics": {
+        "mae_yen_per_kwh": 3.43501866122059,
+        "rmse_yen_per_kwh": 4.940739672875521
+      },
+      "base_plus_daily_curve_ph": {
+        "mae_yen_per_kwh": 3.595978683310169,
+        "rmse_yen_per_kwh": 5.065246395190371
+      },
+      "base_plus_curve_statistics_and_ph": {
+        "mae_yen_per_kwh": 3.740728534130163,
+        "rmse_yen_per_kwh": 5.234650086714003
+      }
+    },
+    "spike_classification": {
+      "base": {
+        "roc_auc": 0.8216974641148349,
+        "average_precision": 0.49575293055109204,
+        "brier_score": 0.09960423416455305
+      },
+      "base_plus_curve_statistics": {
+        "roc_auc": 0.7930334793667061,
+        "average_precision": 0.4061182981828864,
+        "brier_score": 0.11102473779822508
+      },
+      "base_plus_daily_curve_ph": {
+        "roc_auc": 0.7991561228987857,
+        "average_precision": 0.4174741841632783,
+        "brier_score": 0.1423032098266691
+      },
+      "base_plus_curve_statistics_and_ph": {
+        "roc_auc": 0.7772037218073337,
+        "average_precision": 0.4045455584671024,
+        "brier_score": 0.14681543087664334
+      }
+    }
+  },
+  "forecast_incremental_ph_test": [
+    {
+      "task": "daily_max_regression",
+      "loss_name": "absolute_error",
+      "reference_feature_set": "base_plus_curve_statistics",
+      "candidate_feature_set": "base_plus_curve_statistics_and_ph",
+      "evaluation_days": 1045,
+      "reference_mean_loss": 3.435018661220591,
+      "candidate_mean_loss": 3.740728534130163,
+      "mean_candidate_minus_reference": 0.305709872909572,
+      "confidence_lower": 0.1912609771149833,
+      "confidence_upper": 0.44461826696443146,
+      "confidence_level": 0.95,
+      "block_length_days": 7,
+      "bootstrap_resamples": 2000,
+      "random_seed": 577
+    },
+    {
+      "task": "spike_classification",
+      "loss_name": "brier_score",
+      "reference_feature_set": "base_plus_curve_statistics",
+      "candidate_feature_set": "base_plus_curve_statistics_and_ph",
+      "evaluation_days": 1045,
+      "reference_mean_loss": 0.11102473779822508,
+      "candidate_mean_loss": 0.1468154308766433,
+      "mean_candidate_minus_reference": 0.035790693078418215,
+      "confidence_lower": 0.020536531181879546,
+      "confidence_upper": 0.05346559481036185,
+      "confidence_level": 0.95,
+      "block_length_days": 7,
+      "bootstrap_resamples": 2000,
+      "random_seed": 577
+    }
+  ],
+  "regime": {
+    "normalization": "zscore",
+    "indicator_days": 1269,
+    "event_diagnostics": [
+      {
+        "event_date": "2026-04-28",
+        "h1_max_persistence": 0.5899137258529663,
+        "previous_7d_mean_h1_max_persistence": 0.49333482129233225
+      }
+    ],
+    "largest_h1_dates": [
+      {
+        "window_end": "2024-02-19",
+        "point_count": 165,
+        "h1_component_count": 50,
+        "h1_total_persistence": 5.501510187983513,
+        "h1_max_persistence": 2.2315402030944824,
+        "h1_persistence_entropy": 0.6741645319406644
+      },
+      {
+        "window_end": "2024-06-21",
+        "point_count": 165,
+        "h1_component_count": 48,
+        "h1_total_persistence": 6.274699494242668,
+        "h1_max_persistence": 1.702775001525879,
+        "h1_persistence_entropy": 0.7344074176758459
+      },
+      {
+        "window_end": "2024-06-20",
+        "point_count": 165,
+        "h1_component_count": 44,
+        "h1_total_persistence": 6.211014419794083,
+        "h1_max_persistence": 1.7001025676727295,
+        "h1_persistence_entropy": 0.7425781718549744
+      },
+      {
+        "window_end": "2023-06-12",
+        "point_count": 165,
+        "h1_component_count": 53,
+        "h1_total_persistence": 5.212626725435257,
+        "h1_max_persistence": 1.682560682296753,
+        "h1_persistence_entropy": 0.7727152650713938
+      },
+      {
+        "window_end": "2023-04-17",
+        "point_count": 165,
+        "h1_component_count": 35,
+        "h1_total_persistence": 3.874333679676056,
+        "h1_max_persistence": 1.6814759969711304,
+        "h1_persistence_entropy": 0.6733760189454571
+      }
+    ]
+  },
+  "market_structure": {
+    "preprocessing": "raw",
+    "month_count": 43,
+    "complete_valid_month_count": 42,
+    "maximum_last_merge": {
+      "period_start": "2023-11-01",
+      "observation_count": 1440,
+      "complete_period": true,
+      "valid": true,
+      "constant_areas": "",
+      "mean_pairwise_correlation": 0.657689114954016,
+      "last_merge_distance": 0.5748385841108342,
+      "most_isolated_area": "tokyo",
+      "most_isolated_nearest_distance": 0.2808023392950266
+    }
+  }
+}

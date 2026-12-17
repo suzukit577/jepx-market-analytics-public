@@ -1,0 +1,2780 @@
+{
+  "schema_version": 6,
+  "result_id": "dashboard-public-analysis-v2",
+  "executed_on": "2026-10-11",
+  "attribution": "JEPX・OCCTOの公表データ、気象庁ホームページ（https://www.data.jma.go.jp/risk/obsdl/）の観測データ、『貿易統計』（財務省）を加工して作成。貿易統計の取得経路：政府統計の総合窓口(e-Stat)（https://www.e-stat.go.jp/）",
+  "period": {
+    "start": "2023-04-01",
+    "end": "2026-10-03"
+  },
+  "market": {
+    "intervals": 61536,
+    "mean_system_price_yen_per_kwh": 12.134430577223089,
+    "min_system_price_yen_per_kwh": 0.01,
+    "max_system_price_yen_per_kwh": 52.94,
+    "mean_matched_mwh": 16363.606176059542,
+    "any_area_basis_rate": 0.9422939417576703,
+    "monthly": [
+      {
+        "month": "2023-04-01",
+        "mean_system_price_yen_per_kwh": 8.555395833333334,
+        "mean_matched_mwh": 13637.410208333333,
+        "any_area_basis_rate": 0.70625
+      },
+      {
+        "month": "2023-05-01",
+        "mean_system_price_yen_per_kwh": 8.654986559139784,
+        "mean_matched_mwh": 12770.741935483871,
+        "any_area_basis_rate": 0.8884408602150538
+      },
+      {
+        "month": "2023-06-01",
+        "mean_system_price_yen_per_kwh": 8.47975,
+        "mean_matched_mwh": 14288.521770833335,
+        "any_area_basis_rate": 0.9736111111111111
+      },
+      {
+        "month": "2023-07-01",
+        "mean_system_price_yen_per_kwh": 10.134872311827957,
+        "mean_matched_mwh": 19090.487836021504,
+        "any_area_basis_rate": 0.9831989247311828
+      },
+      {
+        "month": "2023-08-01",
+        "mean_system_price_yen_per_kwh": 11.680974462365592,
+        "mean_matched_mwh": 19864.46670026882,
+        "any_area_basis_rate": 0.9623655913978495
+      },
+      {
+        "month": "2023-09-01",
+        "mean_system_price_yen_per_kwh": 13.389972222222221,
+        "mean_matched_mwh": 17964.701527777775,
+        "any_area_basis_rate": 0.9666666666666667
+      },
+      {
+        "month": "2023-10-01",
+        "mean_system_price_yen_per_kwh": 11.238682795698924,
+        "mean_matched_mwh": 12122.217909946237,
+        "any_area_basis_rate": 0.9643817204301075
+      },
+      {
+        "month": "2023-11-01",
+        "mean_system_price_yen_per_kwh": 14.197500000000002,
+        "mean_matched_mwh": 12681.18670138889,
+        "any_area_basis_rate": 0.9409722222222222
+      },
+      {
+        "month": "2023-12-01",
+        "mean_system_price_yen_per_kwh": 12.400853494623657,
+        "mean_matched_mwh": 14000.698319892474,
+        "any_area_basis_rate": 0.7883064516129032
+      },
+      {
+        "month": "2024-01-01",
+        "mean_system_price_yen_per_kwh": 10.118588709677418,
+        "mean_matched_mwh": 14206.779469086023,
+        "any_area_basis_rate": 0.8245967741935484
+      },
+      {
+        "month": "2024-02-01",
+        "mean_system_price_yen_per_kwh": 9.358728448275862,
+        "mean_matched_mwh": 14354.16382902299,
+        "any_area_basis_rate": 0.9295977011494253
+      },
+      {
+        "month": "2024-03-01",
+        "mean_system_price_yen_per_kwh": 10.662647849462365,
+        "mean_matched_mwh": 13568.153998655913,
+        "any_area_basis_rate": 0.8373655913978495
+      },
+      {
+        "month": "2024-04-01",
+        "mean_system_price_yen_per_kwh": 9.438770833333333,
+        "mean_matched_mwh": 12830.18829861111,
+        "any_area_basis_rate": 0.8826388888888889
+      },
+      {
+        "month": "2024-05-01",
+        "mean_system_price_yen_per_kwh": 9.623897849462367,
+        "mean_matched_mwh": 13093.821001344088,
+        "any_area_basis_rate": 0.8541666666666666
+      },
+      {
+        "month": "2024-06-01",
+        "mean_system_price_yen_per_kwh": 10.917194444444444,
+        "mean_matched_mwh": 13387.134618055557,
+        "any_area_basis_rate": 0.9388888888888889
+      },
+      {
+        "month": "2024-07-01",
+        "mean_system_price_yen_per_kwh": 14.146512096774195,
+        "mean_matched_mwh": 15890.717708333334,
+        "any_area_basis_rate": 0.9670698924731183
+      },
+      {
+        "month": "2024-08-01",
+        "mean_system_price_yen_per_kwh": 14.476754032258064,
+        "mean_matched_mwh": 16355.992607526881,
+        "any_area_basis_rate": 0.9495967741935484
+      },
+      {
+        "month": "2024-09-01",
+        "mean_system_price_yen_per_kwh": 13.957118055555556,
+        "mean_matched_mwh": 15577.863368055556,
+        "any_area_basis_rate": 0.9493055555555555
+      },
+      {
+        "month": "2024-10-01",
+        "mean_system_price_yen_per_kwh": 12.682258064516132,
+        "mean_matched_mwh": 13675.731586021506,
+        "any_area_basis_rate": 0.9979838709677419
+      },
+      {
+        "month": "2024-11-01",
+        "mean_system_price_yen_per_kwh": 12.415055555555556,
+        "mean_matched_mwh": 14337.484270833334,
+        "any_area_basis_rate": 0.9958333333333333
+      },
+      {
+        "month": "2024-12-01",
+        "mean_system_price_yen_per_kwh": 12.255100806451614,
+        "mean_matched_mwh": 16417.32745295699,
+        "any_area_basis_rate": 0.9939516129032258
+      },
+      {
+        "month": "2025-01-01",
+        "mean_system_price_yen_per_kwh": 12.432049731182795,
+        "mean_matched_mwh": 16892.12311827957,
+        "any_area_basis_rate": 0.9879032258064516
+      },
+      {
+        "month": "2025-02-01",
+        "mean_system_price_yen_per_kwh": 13.936465773809525,
+        "mean_matched_mwh": 17328.654464285715,
+        "any_area_basis_rate": 0.9508928571428571
+      },
+      {
+        "month": "2025-03-01",
+        "mean_system_price_yen_per_kwh": 11.310194892473119,
+        "mean_matched_mwh": 16285.542439516128,
+        "any_area_basis_rate": 0.9361559139784946
+      },
+      {
+        "month": "2025-04-01",
+        "mean_system_price_yen_per_kwh": 9.824319444444445,
+        "mean_matched_mwh": 14434.374618055557,
+        "any_area_basis_rate": 0.9291666666666667
+      },
+      {
+        "month": "2025-05-01",
+        "mean_system_price_yen_per_kwh": 8.921465053763441,
+        "mean_matched_mwh": 14026.56374327957,
+        "any_area_basis_rate": 0.9307795698924731
+      },
+      {
+        "month": "2025-06-01",
+        "mean_system_price_yen_per_kwh": 10.868069444444444,
+        "mean_matched_mwh": 15481.790833333334,
+        "any_area_basis_rate": 0.9798611111111111
+      },
+      {
+        "month": "2025-07-01",
+        "mean_system_price_yen_per_kwh": 12.747883064516127,
+        "mean_matched_mwh": 18283.14801747312,
+        "any_area_basis_rate": 0.9307795698924731
+      },
+      {
+        "month": "2025-08-01",
+        "mean_system_price_yen_per_kwh": 11.983702956989248,
+        "mean_matched_mwh": 18023.787264784947,
+        "any_area_basis_rate": 0.9818548387096774
+      },
+      {
+        "month": "2025-09-01",
+        "mean_system_price_yen_per_kwh": 11.622305555555554,
+        "mean_matched_mwh": 17192.323680555557,
+        "any_area_basis_rate": 0.9729166666666667
+      },
+      {
+        "month": "2025-10-01",
+        "mean_system_price_yen_per_kwh": 11.665504032258063,
+        "mean_matched_mwh": 14972.354637096774,
+        "any_area_basis_rate": 0.956989247311828
+      },
+      {
+        "month": "2025-11-01",
+        "mean_system_price_yen_per_kwh": 10.548354166666668,
+        "mean_matched_mwh": 15054.331666666667,
+        "any_area_basis_rate": 0.9701388888888889
+      },
+      {
+        "month": "2025-12-01",
+        "mean_system_price_yen_per_kwh": 10.579381720430106,
+        "mean_matched_mwh": 16142.017069892472,
+        "any_area_basis_rate": 0.9408602150537635
+      },
+      {
+        "month": "2026-01-01",
+        "mean_system_price_yen_per_kwh": 11.269018817204303,
+        "mean_matched_mwh": 17126.700907258066,
+        "any_area_basis_rate": 0.9684139784946236
+      },
+      {
+        "month": "2026-02-01",
+        "mean_system_price_yen_per_kwh": 10.453683035714286,
+        "mean_matched_mwh": 17198.68433779762,
+        "any_area_basis_rate": 0.9494047619047619
+      },
+      {
+        "month": "2026-03-01",
+        "mean_system_price_yen_per_kwh": 12.120114247311827,
+        "mean_matched_mwh": 16975.97251344086,
+        "any_area_basis_rate": 0.980510752688172
+      },
+      {
+        "month": "2026-04-01",
+        "mean_system_price_yen_per_kwh": 14.765256944444445,
+        "mean_matched_mwh": 18845.905034722222,
+        "any_area_basis_rate": 0.9840277777777777
+      },
+      {
+        "month": "2026-05-01",
+        "mean_system_price_yen_per_kwh": 14.056969086021505,
+        "mean_matched_mwh": 18668.397009408603,
+        "any_area_basis_rate": 0.9529569892473119
+      },
+      {
+        "month": "2026-06-01",
+        "mean_system_price_yen_per_kwh": 15.096243055555556,
+        "mean_matched_mwh": 19852.762361111112,
+        "any_area_basis_rate": 1.0
+      },
+      {
+        "month": "2026-07-01",
+        "mean_system_price_yen_per_kwh": 17.909684139784947,
+        "mean_matched_mwh": 25334.108635752687,
+        "any_area_basis_rate": 0.9926075268817204
+      },
+      {
+        "month": "2026-08-01",
+        "mean_system_price_yen_per_kwh": 19.13815188172043,
+        "mean_matched_mwh": 25927.659375,
+        "any_area_basis_rate": 0.9946236559139785
+      },
+      {
+        "month": "2026-09-01",
+        "mean_system_price_yen_per_kwh": 19.119562499999997,
+        "mean_matched_mwh": 22508.69833333333,
+        "any_area_basis_rate": 0.9916666666666667
+      },
+      {
+        "month": "2026-10-01",
+        "mean_system_price_yen_per_kwh": 15.882986111111109,
+        "mean_matched_mwh": 20561.904166666667,
+        "any_area_basis_rate": 0.9513888888888888
+      }
+    ],
+    "areas": [
+      {
+        "area": "hokkaido",
+        "mean_area_price_yen_per_kwh": 12.245477281591263,
+        "mean_basis_yen_per_kwh": 0.11104670436817476,
+        "mean_absolute_basis_yen_per_kwh": 2.284671249349974
+      },
+      {
+        "area": "tohoku",
+        "mean_area_price_yen_per_kwh": 12.400260822932916,
+        "mean_basis_yen_per_kwh": 0.2658302457098284,
+        "mean_absolute_basis_yen_per_kwh": 1.8211646840873634
+      },
+      {
+        "area": "tokyo",
+        "mean_area_price_yen_per_kwh": 13.891609139365576,
+        "mean_basis_yen_per_kwh": 1.7571785621424858,
+        "mean_absolute_basis_yen_per_kwh": 1.9103529641185648
+      },
+      {
+        "area": "chubu",
+        "mean_area_price_yen_per_kwh": 12.880907761310453,
+        "mean_basis_yen_per_kwh": 0.7464771840873635,
+        "mean_absolute_basis_yen_per_kwh": 1.3832891315652625
+      },
+      {
+        "area": "hokuriku",
+        "mean_area_price_yen_per_kwh": 11.56830050702028,
+        "mean_basis_yen_per_kwh": -0.5661300702028081,
+        "mean_absolute_basis_yen_per_kwh": 1.5215259360374414
+      },
+      {
+        "area": "kansai",
+        "mean_area_price_yen_per_kwh": 11.40913709048362,
+        "mean_basis_yen_per_kwh": -0.7252934867394696,
+        "mean_absolute_basis_yen_per_kwh": 1.556103094123765
+      },
+      {
+        "area": "chugoku",
+        "mean_area_price_yen_per_kwh": 11.013465288611544,
+        "mean_basis_yen_per_kwh": -1.1209652886115444,
+        "mean_absolute_basis_yen_per_kwh": 1.648211128445138
+      },
+      {
+        "area": "shikoku",
+        "mean_area_price_yen_per_kwh": 9.882558989859595,
+        "mean_basis_yen_per_kwh": -2.2518715873634942,
+        "mean_absolute_basis_yen_per_kwh": 2.629276358554342
+      },
+      {
+        "area": "kyushu",
+        "mean_area_price_yen_per_kwh": 10.33934331123245,
+        "mean_basis_yen_per_kwh": -1.7950872659906396,
+        "mean_absolute_basis_yen_per_kwh": 2.0861227574102967
+      }
+    ]
+  },
+  "risk": {
+    "factor_observations": 61488,
+    "exposure_name": "tokyo_purchase_1_mwh",
+    "estimates": [
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "var_yen": 5940.000000000001,
+        "expected_shortfall_yen": 10082.985365853658
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "var_yen": 6528.849521280148,
+        "expected_shortfall_yen": 8185.9546634052895
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "var_yen": 6539.072696611902,
+        "expected_shortfall_yen": 8227.873068753659
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "var_yen": 12550.000000000004,
+        "expected_shortfall_yen": 17047.49593495935
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "var_yen": 9231.452871236379,
+        "expected_shortfall_yen": 10575.295943459889
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "var_yen": 9298.907726621273,
+        "expected_shortfall_yen": 10618.605110912496
+      }
+    ]
+  },
+  "provenance": {
+    "source_snapshots": [
+      {
+        "fiscal_year": 2023,
+        "filename": "spot_summary_2023.csv",
+        "sha256": "443b7126f4fb2676e32e840327c8ae8d774046bec23a36823a716787936adf3d",
+        "rows": 17568
+      },
+      {
+        "fiscal_year": 2024,
+        "filename": "spot_summary_2024.csv",
+        "sha256": "b3131192a4de3e43a6e2fd4f11f26aec2129de2764cdd423d937ca1d4389cd07",
+        "rows": 17520
+      },
+      {
+        "fiscal_year": 2025,
+        "filename": "spot_summary_2025.csv",
+        "sha256": "cf95e1aea783ecac2d876244d99c6610506db2bb4ed1c24c5dc887e7c16731d0",
+        "rows": 17520
+      },
+      {
+        "fiscal_year": 2026,
+        "filename": "spot_summary_2026.csv",
+        "sha256": "fbd1f6a42af5e2a9d74a80dee45b36ba8d8c6e24ecac336743badd0958319f4b",
+        "rows": 8928
+      }
+    ],
+    "market_summary_sha256": "5ff3c08f464084c3e2c62a93256341cd3e2703d9db296e08485faf34b1651650",
+    "monthly_summary_sha256": "00cf4745af3031187bdf94e68aa33c9c92190ed6dc68d41384ae777a41ff769e",
+    "area_summary_sha256": "069546dc7480a350e5e4f0518ddb082ff1430101e48223877283f9355c76eab7",
+    "risk_summary_sha256": "bba676ba6d20b8c11662963b1ffdf4668dbe57af4a0ae3b7a1d9eecfa7722555",
+    "risk_config_sha256": "7cf29c376b06970bb4de2b5e09d2e292b09d62d234fbc0c92f8f454e0b77ae56",
+    "interconnector_market_state_summary_sha256": "d658cfb4752fb66cda45a9a2824cc203a9a0256505fcb0112b7c70f62c675587",
+    "interconnector_boundary_summary_sha256": "bd993c63291f76d3c4da738f0333a2a75f2de4f4d638e77580e75724e088be01",
+    "interconnector_mapping_config_sha256": "b5b2fb31036098c2bbc7491d732b611e34052a2f7c37e48e5e8ce531d6e435b4",
+    "risk_backtest_result_sha256": "1131874454799203b1579dbad50f394929d5320180145886e8172aafb3bc9f77",
+    "risk_backtest_config_sha256": "61bebf9ade1a82248b8b9fde68657ad52059d6636f41890d98a037685c6e8711",
+    "forecast_result_sha256": "1b25ca41d760a85385f446b1a380fb1b170d6b07006f461c5158669778e56514",
+    "fundamentals_result_sha256": "b0c651e8c60cb153a8423d4c98b41f4b7cd02b037088b7620245d44c2db1b083",
+    "path_risk_result_sha256": "78d463c38e60b1850f4933cb2cbc44dc4fbc5d688a9ab024b98bb58a5fa8b549",
+    "rolling_forecast_result_sha256": "ab336ad017f4a7e821c906e312353daa790c87b05d5b032dfa5454ea4f8f971a",
+    "rolling_forecast_config_sha256": "9484f093cc33d972bc604c8524dde074c8e1bf314a8ec6a2ea0c13df4ea7c182"
+  },
+  "limitations": [
+    "市場概況と連系線比較は事後分析である。リスクバックテストは過去365日だけで推定するが、事業者固有の損益予測ではない。",
+    "連系線の全体率は境界と30分コマの組を等しく重み付けした記述統計であり、因果効果を示さない。",
+    "混雑は計画潮流がマージン控除後の利用可能容量の99%以上となる分析上の定義であり、公式な市場分断判定ではない。",
+    "VaRとExpected Shortfallは東京エリア1 MWh購入の単位エクスポージャーであり、実在事業者の損益を表さない。",
+    "需要・気象・発電・燃料との相関は同時点の記述値であり、因果効果または翌日予測力を示さない。",
+    "翌日48コマを日次状態として表す公開済みv2では、日次OUがCRPSとEnergy Scoreを最小化したが、コマ間ショック相関を落としていたため共同分布と裾の評価には使えない。日次VaR検定は日単位で実施しているが、加法・EWMA再標本化の非棄却はモデルの正しさを証明しない。"
+  ],
+  "providers": [
+    "JEPX",
+    "OCCTO",
+    "JMA",
+    "MOF-e-Stat"
+  ],
+  "interconnector": {
+    "period": {
+      "start": "2025-04-01",
+      "end": "2026-10-03"
+    },
+    "market_state_rows": 281286,
+    "analysis_eligible_rows": 262584,
+    "ambiguous_boundary_price_rows": 18219,
+    "congestion_classified_rows": 255436,
+    "capacity_unavailable_rows": 7148,
+    "capacity_unavailable_and_price_separated_rows": 3861,
+    "congestion_threshold": 0.99,
+    "congested_price_separation_rate": 0.6845547904611041,
+    "uncongested_price_separation_rate": 0.05986337672239404,
+    "mean_abs_spread_when_congested_yen_per_kwh": 3.385086153945622,
+    "mean_abs_spread_when_uncongested_yen_per_kwh": 0.17142889928727112,
+    "mean_sensitivity_when_congested_yen_per_kwh": 0.6910717787907407,
+    "mean_sensitivity_when_uncongested_yen_per_kwh": 0.6828622638145072,
+    "boundaries": [
+      {
+        "interconnector_code": "01",
+        "boundary_label": "北海道・東北間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26448,
+        "congestion_classified_rows": 26448,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.33064882032667875,
+        "price_separation_rate": 0.3043708408953418,
+        "mean_planned_utilization": 0.6481511518772093,
+        "mean_abs_directional_spread_yen_per_kwh": 1.4857131931166332
+      },
+      {
+        "interconnector_code": "02",
+        "boundary_label": "東北・東京間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26448,
+        "congestion_classified_rows": 26448,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.459656684815487,
+        "price_separation_rate": 0.3558681185722928,
+        "mean_planned_utilization": 0.8988771632254237,
+        "mean_abs_directional_spread_yen_per_kwh": 2.2529200695704743
+      },
+      {
+        "interconnector_code": "03",
+        "boundary_label": "東京・中部間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26448,
+        "congestion_classified_rows": 26448,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.31094978826376285,
+        "price_separation_rate": 0.44037356321839083,
+        "mean_planned_utilization": 0.6910366966051013,
+        "mean_abs_directional_spread_yen_per_kwh": 1.4738945816160633
+      },
+      {
+        "interconnector_code": "04",
+        "boundary_label": "中部・関西間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 16581,
+        "congestion_classified_rows": 15637,
+        "capacity_unavailable_rows": 944,
+        "congestion_rate": 0.49600306964251456,
+        "price_separation_rate": 0.366322899704481,
+        "mean_planned_utilization": 0.8236935200622091,
+        "mean_abs_directional_spread_yen_per_kwh": 0.6586218584127378
+      },
+      {
+        "interconnector_code": "05",
+        "boundary_label": "中部・北陸間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 16581,
+        "congestion_classified_rows": 16513,
+        "capacity_unavailable_rows": 68,
+        "congestion_rate": 0.46115181977835645,
+        "price_separation_rate": 0.2917797479042277,
+        "mean_planned_utilization": 0.57307138967978,
+        "mean_abs_directional_spread_yen_per_kwh": 0.8527754733994553
+      },
+      {
+        "interconnector_code": "06",
+        "boundary_label": "北陸・関西間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 16581,
+        "congestion_classified_rows": 16133,
+        "capacity_unavailable_rows": 448,
+        "congestion_rate": 0.08392735387094774,
+        "price_separation_rate": 0.08015198118328207,
+        "mean_planned_utilization": 0.3386409423277595,
+        "mean_abs_directional_spread_yen_per_kwh": 0.16542286706349207
+      },
+      {
+        "interconnector_code": "07",
+        "boundary_label": "関西・中国間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26249,
+        "congestion_classified_rows": 26249,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.15989180540211057,
+        "price_separation_rate": 0.14236732827917253,
+        "mean_planned_utilization": 0.6584788452407002,
+        "mean_abs_directional_spread_yen_per_kwh": 0.8646954169682626
+      },
+      {
+        "interconnector_code": "08",
+        "boundary_label": "関西・四国間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26448,
+        "congestion_classified_rows": 20760,
+        "capacity_unavailable_rows": 5688,
+        "congestion_rate": 0.9888728323699422,
+        "price_separation_rate": 0.437651240169389,
+        "mean_planned_utilization": 0.9952070376782115,
+        "mean_abs_directional_spread_yen_per_kwh": 2.779333301148976
+      },
+      {
+        "interconnector_code": "09",
+        "boundary_label": "中国・四国間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26448,
+        "congestion_classified_rows": 26448,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.3969298245614035,
+        "price_separation_rate": 0.3695931639443436,
+        "mean_planned_utilization": 0.8003223138345439,
+        "mean_abs_directional_spread_yen_per_kwh": 1.8690158045976928
+      },
+      {
+        "interconnector_code": "10",
+        "boundary_label": "中国・九州間",
+        "boundary_kind": "interconnector",
+        "analysis_eligible_rows": 26448,
+        "congestion_classified_rows": 26448,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.24421506352087113,
+        "price_separation_rate": 0.1829627949183303,
+        "mean_planned_utilization": 0.6732484665337688,
+        "mean_abs_directional_spread_yen_per_kwh": 0.6776678765880179
+      },
+      {
+        "interconnector_code": "11",
+        "boundary_label": "北陸フェンス",
+        "boundary_kind": "fence",
+        "analysis_eligible_rows": 14377,
+        "congestion_classified_rows": 14377,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.008137998191555957,
+        "price_separation_rate": 0.0002086666202963066,
+        "mean_planned_utilization": 0.28374093759379904,
+        "mean_abs_directional_spread_yen_per_kwh": 0.0004208695652173912
+      },
+      {
+        "interconnector_code": "14",
+        "boundary_label": "中部フェンス",
+        "boundary_kind": "fence",
+        "analysis_eligible_rows": 9266,
+        "congestion_classified_rows": 9266,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.5236347938700626,
+        "price_separation_rate": 0.58525793222534,
+        "mean_planned_utilization": 0.8479960945315725,
+        "mean_abs_directional_spread_yen_per_kwh": 3.381598316425641
+      },
+      {
+        "interconnector_code": "15",
+        "boundary_label": "関西フェンス",
+        "boundary_kind": "fence",
+        "analysis_eligible_rows": 4261,
+        "congestion_classified_rows": 4261,
+        "capacity_unavailable_rows": 0,
+        "congestion_rate": 0.0694672612062896,
+        "price_separation_rate": 0.0988030978643511,
+        "mean_planned_utilization": 0.5595082479288195,
+        "mean_abs_directional_spread_yen_per_kwh": 0.5208519126965505
+      }
+    ]
+  },
+  "backtest": {
+    "analysis_id": "risk-backtest-v1",
+    "run_id": "risk-backtest-v1-20261010T121027Z-fc547837",
+    "window": {
+      "delivery_start": "2023-04-01",
+      "delivery_end": "2026-10-03",
+      "lag_intervals": 48,
+      "estimation_window_days": 365,
+      "evaluation_start": "2024-04-01",
+      "evaluation_end": "2026-10-03"
+    },
+    "exposure": {
+      "name": "tokyo_purchase_1_mwh",
+      "factor_ids": [
+        "system_price",
+        "tokyo_basis"
+      ],
+      "weights_mwh": [
+        1.0,
+        1.0
+      ]
+    },
+    "methods": [
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 617,
+        "mean_exceedance_episode_length_intervals": 3.6434359805510534,
+        "max_exceedance_episode_length_intervals": 22,
+        "multi_interval_exceedance_share": 0.8870106761565836,
+        "mean_var_yen": 6219.310907357425,
+        "mean_expected_shortfall_yen": 10008.892891695443,
+        "mean_exceedance_loss_yen": 9925.720640569394,
+        "mean_expected_shortfall_on_exceedance_yen": 10009.245319299025,
+        "mean_es_residual_yen": -83.52467872963098,
+        "mean_excess_over_var_yen": 3733.162261244344,
+        "max_excess_over_var_yen": 36640.432181831085,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 2248,
+          "expected_rate": 0.050000000000000044,
+          "observed_rate": 0.05112809315866084,
+          "likelihood_ratio": 1.1696676637038763,
+          "p_value": 0.2794695371849839
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 41102,
+          "no_exceedance_to_exceedance": 617,
+          "exceedance_to_no_exceedance": 617,
+          "exceedance_to_exceedance": 1631,
+          "independence_likelihood_ratio": 8680.661343857952,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 8681.831011521655,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 648,
+        "mean_exceedance_episode_length_intervals": 3.7962962962962963,
+        "max_exceedance_episode_length_intervals": 27,
+        "multi_interval_exceedance_share": 0.9004065040650406,
+        "mean_var_yen": 5731.610062613878,
+        "mean_expected_shortfall_yen": 7187.484140566831,
+        "mean_exceedance_loss_yen": 10228.174796747968,
+        "mean_expected_shortfall_on_exceedance_yen": 7451.584332401295,
+        "mean_es_residual_yen": 2776.590464346673,
+        "mean_excess_over_var_yen": 4288.378282622608,
+        "max_excess_over_var_yen": 42200.26275194068,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 2460,
+          "expected_rate": 0.050000000000000044,
+          "observed_rate": 0.055949781659388645,
+          "likelihood_ratio": 31.604925428473507,
+          "p_value": 1.889497367082828E-8
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 40859,
+          "no_exceedance_to_exceedance": 648,
+          "exceedance_to_no_exceedance": 648,
+          "exceedance_to_exceedance": 1812,
+          "independence_likelihood_ratio": 9451.746947590927,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 9483.351873019401,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 702,
+        "mean_exceedance_episode_length_intervals": 3.8290598290598292,
+        "max_exceedance_episode_length_intervals": 29,
+        "multi_interval_exceedance_share": 0.9006696428571429,
+        "mean_var_yen": 5365.458515283843,
+        "mean_expected_shortfall_yen": 8825.014979761121,
+        "mean_exceedance_loss_yen": 9866.063988095239,
+        "mean_expected_shortfall_on_exceedance_yen": 9235.240609371602,
+        "mean_es_residual_yen": 630.8233787236368,
+        "mean_excess_over_var_yen": 4365.729166666667,
+        "max_excess_over_var_yen": 43180.0,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 2688,
+          "expected_rate": 0.050000000000000044,
+          "observed_rate": 0.0611353711790393,
+          "likelihood_ratio": 107.50078894828039,
+          "p_value": 3.4576776319379366E-25
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 40577,
+          "no_exceedance_to_exceedance": 702,
+          "exceedance_to_no_exceedance": 702,
+          "exceedance_to_exceedance": 1986,
+          "independence_likelihood_ratio": 10032.805947881476,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 10140.306736829756,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 874,
+        "mean_exceedance_episode_length_intervals": 3.2013729977116703,
+        "max_exceedance_episode_length_intervals": 49,
+        "multi_interval_exceedance_share": 0.8598999285203717,
+        "mean_var_yen": 5141.782205240174,
+        "mean_expected_shortfall_yen": 7514.559247240811,
+        "mean_exceedance_loss_yen": 8370.100071479628,
+        "mean_expected_shortfall_on_exceedance_yen": 7743.876344282884,
+        "mean_es_residual_yen": 626.2237271967442,
+        "mean_excess_over_var_yen": 3212.7734095782703,
+        "max_excess_over_var_yen": 35880.0,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 2798,
+          "expected_rate": 0.050000000000000044,
+          "observed_rate": 0.06363719068413391,
+          "likelihood_ratio": 159.06430180358439,
+          "p_value": 1.811718667615359E-36
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 40295,
+          "no_exceedance_to_exceedance": 874,
+          "exceedance_to_no_exceedance": 874,
+          "exceedance_to_exceedance": 1924,
+          "independence_likelihood_ratio": 8890.165369127293,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 9049.229670930878,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 647,
+        "mean_exceedance_episode_length_intervals": 3.794435857805255,
+        "max_exceedance_episode_length_intervals": 27,
+        "multi_interval_exceedance_share": 0.90020366598778,
+        "mean_var_yen": 5732.60838241905,
+        "mean_expected_shortfall_yen": 7187.743633177571,
+        "mean_exceedance_loss_yen": 10239.771894093687,
+        "mean_expected_shortfall_on_exceedance_yen": 7454.714442144474,
+        "mean_es_residual_yen": 2785.057451949213,
+        "mean_excess_over_var_yen": 4293.842539032296,
+        "max_excess_over_var_yen": 42248.17562138699,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 2455,
+          "expected_rate": 0.050000000000000044,
+          "observed_rate": 0.055836062590975254,
+          "likelihood_ratio": 30.42855569801395,
+          "p_value": 3.463913712418324E-8
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 40865,
+          "no_exceedance_to_exceedance": 647,
+          "exceedance_to_no_exceedance": 647,
+          "exceedance_to_exceedance": 1808,
+          "independence_likelihood_ratio": 9436.72572890406,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 9467.154284602075,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 169,
+        "mean_exceedance_episode_length_intervals": 3.100591715976331,
+        "max_exceedance_episode_length_intervals": 17,
+        "multi_interval_exceedance_share": 0.8587786259541985,
+        "mean_var_yen": 12070.74237915579,
+        "mean_expected_shortfall_yen": 16129.470691762399,
+        "mean_exceedance_loss_yen": 14217.786259541985,
+        "mean_expected_shortfall_on_exceedance_yen": 14402.29518651131,
+        "mean_es_residual_yen": -184.50892696932533,
+        "mean_excess_over_var_yen": 3484.995613329198,
+        "max_excess_over_var_yen": 23682.93949606528,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 524,
+          "expected_rate": 0.010000000000000009,
+          "observed_rate": 0.011917758369723435,
+          "likelihood_ratio": 15.389274819216553,
+          "p_value": 0.00008748343332007137
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 43274,
+          "no_exceedance_to_exceedance": 169,
+          "exceedance_to_no_exceedance": 169,
+          "exceedance_to_exceedance": 355,
+          "independence_likelihood_ratio": 2812.117555379194,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 2827.5068301984106,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 394,
+        "mean_exceedance_episode_length_intervals": 3.6319796954314723,
+        "max_exceedance_episode_length_intervals": 22,
+        "multi_interval_exceedance_share": 0.8909853249475891,
+        "mean_var_yen": 8106.432748869145,
+        "mean_expected_shortfall_yen": 9286.164232759756,
+        "mean_exceedance_loss_yen": 12512.04751921733,
+        "mean_expected_shortfall_on_exceedance_yen": 9593.22574163857,
+        "mean_es_residual_yen": 2918.8217775787616,
+        "mean_excess_over_var_yen": 4135.741549610209,
+        "max_excess_over_var_yen": 39455.42720246486,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 1431,
+          "expected_rate": 0.010000000000000009,
+          "observed_rate": 0.03254639737991266,
+          "likelihood_ratio": 1417.503334856412,
+          "p_value": 3.3031931682684E-310
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 42142,
+          "no_exceedance_to_exceedance": 394,
+          "exceedance_to_no_exceedance": 394,
+          "exceedance_to_exceedance": 1037,
+          "independence_likelihood_ratio": 6459.628438874758,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 7877.13177373117,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 224,
+        "mean_exceedance_episode_length_intervals": 3.1026785714285716,
+        "max_exceedance_episode_length_intervals": 20,
+        "multi_interval_exceedance_share": 0.8546762589928057,
+        "mean_var_yen": 10764.377729257641,
+        "mean_expected_shortfall_yen": 14307.721380011912,
+        "mean_exceedance_loss_yen": 15391.48201438849,
+        "mean_expected_shortfall_on_exceedance_yen": 14922.234221713537,
+        "mean_es_residual_yen": 469.2477926749525,
+        "mean_excess_over_var_yen": 4311.122302158274,
+        "max_excess_over_var_yen": 35460.0,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 695,
+          "expected_rate": 0.010000000000000009,
+          "observed_rate": 0.015806950509461428,
+          "likelihood_ratio": 127.29241521208132,
+          "p_value": 1.603226197742726E-29
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 43048,
+          "no_exceedance_to_exceedance": 224,
+          "exceedance_to_no_exceedance": 224,
+          "exceedance_to_exceedance": 471,
+          "independence_likelihood_ratio": 3464.996967916134,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 3592.2893831282154,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 299,
+        "mean_exceedance_episode_length_intervals": 2.431438127090301,
+        "max_exceedance_episode_length_intervals": 20,
+        "multi_interval_exceedance_share": 0.7909215955983494,
+        "mean_var_yen": 9093.760917030568,
+        "mean_expected_shortfall_yen": 11274.282722145032,
+        "mean_exceedance_loss_yen": 12967.372764786795,
+        "mean_expected_shortfall_on_exceedance_yen": 11630.778208494852,
+        "mean_es_residual_yen": 1336.5945562919424,
+        "mean_excess_over_var_yen": 3769.2297111416783,
+        "max_excess_over_var_yen": 28950.000000000004,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 727,
+          "expected_rate": 0.010000000000000009,
+          "observed_rate": 0.016534752547307133,
+          "likelihood_ratio": 158.44720174432405,
+          "p_value": 2.4713035663675737E-36
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 42941,
+          "no_exceedance_to_exceedance": 299,
+          "exceedance_to_no_exceedance": 299,
+          "exceedance_to_exceedance": 428,
+          "independence_likelihood_ratio": 2851.35953335281,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 3009.806735097134,
+          "conditional_coverage_p_value": 0.0
+        }
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "forecast_days": 916,
+        "observations": 43968,
+        "exceedance_episode_count": 394,
+        "mean_exceedance_episode_length_intervals": 3.6370558375634516,
+        "max_exceedance_episode_length_intervals": 22,
+        "multi_interval_exceedance_share": 0.8911374738311235,
+        "mean_var_yen": 8105.815310191885,
+        "mean_expected_shortfall_yen": 9285.869234454214,
+        "mean_exceedance_loss_yen": 12510.439637124913,
+        "mean_expected_shortfall_on_exceedance_yen": 9590.991875435671,
+        "mean_es_residual_yen": 2919.447761689242,
+        "mean_excess_over_var_yen": 4138.013170686127,
+        "max_excess_over_var_yen": 39457.885505486694,
+        "kupiec": {
+          "observations": 43968,
+          "exceedances": 1433,
+          "expected_rate": 0.010000000000000009,
+          "observed_rate": 0.03259188500727802,
+          "likelihood_ratio": 1422.318699101561,
+          "p_value": 2.968626295824E-311
+        },
+        "christoffersen": {
+          "no_exceedance_to_no_exceedance": 42140,
+          "no_exceedance_to_exceedance": 394,
+          "exceedance_to_no_exceedance": 394,
+          "exceedance_to_exceedance": 1039,
+          "independence_likelihood_ratio": 6471.94357907388,
+          "independence_p_value": 0.0,
+          "conditional_coverage_likelihood_ratio": 7894.262278175441,
+          "conditional_coverage_p_value": 0.0
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 35,
+        "observed_rate": 0.020103388856978748
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 2213,
+        "observed_rate": 0.05240722760319227
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 411,
+        "observed_rate": 0.039825581395348836
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 968,
+        "observed_rate": 0.08231292517006802
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 485,
+        "observed_rate": 0.036609299516908216
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 384,
+        "observed_rate": 0.044444444444444446
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 53,
+        "observed_rate": 0.004821688500727802
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 844,
+        "observed_rate": 0.07678311499272197
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 1062,
+        "observed_rate": 0.09661572052401747
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 289,
+        "observed_rate": 0.02629184861717613
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 31,
+        "observed_rate": 0.017805858701895463
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 2429,
+        "observed_rate": 0.05752243825040851
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 398,
+        "observed_rate": 0.038565891472868215
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 1233,
+        "observed_rate": 0.1048469387755102
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 622,
+        "observed_rate": 0.04695048309178744
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 207,
+        "observed_rate": 0.023958333333333335
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 76,
+        "observed_rate": 0.006914119359534207
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 878,
+        "observed_rate": 0.07987627365356623
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 1178,
+        "observed_rate": 0.10716885007278021
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 328,
+        "observed_rate": 0.029839883551673944
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 34,
+        "observed_rate": 0.019529006318207927
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 2654,
+        "observed_rate": 0.06285078267459208
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 428,
+        "observed_rate": 0.041472868217054266
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 1323,
+        "observed_rate": 0.1125
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 695,
+        "observed_rate": 0.05246074879227053
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 242,
+        "observed_rate": 0.028009259259259258
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 95,
+        "observed_rate": 0.008642649199417759
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 948,
+        "observed_rate": 0.08624454148471616
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 1257,
+        "observed_rate": 0.11435589519650655
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 388,
+        "observed_rate": 0.03529839883551674
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 46,
+        "observed_rate": 0.026421596783457783
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 2752,
+        "observed_rate": 0.06517157269045872
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 617,
+        "observed_rate": 0.05978682170542635
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 841,
+        "observed_rate": 0.07151360544217687
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 894,
+        "observed_rate": 0.06748188405797101
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 446,
+        "observed_rate": 0.05162037037037037
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 677,
+        "observed_rate": 0.06159024745269287
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 651,
+        "observed_rate": 0.05922489082969432
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 711,
+        "observed_rate": 0.06468340611353712
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 759,
+        "observed_rate": 0.06905021834061136
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 31,
+        "observed_rate": 0.017805858701895463
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 2424,
+        "observed_rate": 0.05740403059653776
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 397,
+        "observed_rate": 0.038468992248062016
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 1228,
+        "observed_rate": 0.10442176870748299
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 622,
+        "observed_rate": 0.04695048309178744
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 208,
+        "observed_rate": 0.024074074074074074
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 75,
+        "observed_rate": 0.006823144104803494
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 877,
+        "observed_rate": 0.07978529839883551
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 1176,
+        "observed_rate": 0.10698689956331878
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 327,
+        "observed_rate": 0.02974890829694323
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 9,
+        "observed_rate": 0.005169442848937392
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 515,
+        "observed_rate": 0.012195988348686859
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 74,
+        "observed_rate": 0.007170542635658915
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 286,
+        "observed_rate": 0.024319727891156464
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 75,
+        "observed_rate": 0.005661231884057971
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 89,
+        "observed_rate": 0.010300925925925925
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 10,
+        "observed_rate": 0.0009097525473071324
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 213,
+        "observed_rate": 0.01937772925764192
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 256,
+        "observed_rate": 0.023289665211062592
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 45,
+        "observed_rate": 0.004093886462882096
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 22,
+        "observed_rate": 0.01263641585295807
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 1409,
+        "observed_rate": 0.03336727686077628
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 189,
+        "observed_rate": 0.018313953488372094
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 810,
+        "observed_rate": 0.06887755102040816
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 350,
+        "observed_rate": 0.026419082125603864
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 82,
+        "observed_rate": 0.00949074074074074
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 35,
+        "observed_rate": 0.0031841339155749635
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 540,
+        "observed_rate": 0.04912663755458515
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 704,
+        "observed_rate": 0.06404657933042213
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 152,
+        "observed_rate": 0.013828238719068414
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 9,
+        "observed_rate": 0.005169442848937392
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 686,
+        "observed_rate": 0.01624553011106638
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 82,
+        "observed_rate": 0.007945736434108527
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 472,
+        "observed_rate": 0.04013605442176871
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 118,
+        "observed_rate": 0.008907004830917874
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 23,
+        "observed_rate": 0.002662037037037037
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 10,
+        "observed_rate": 0.0009097525473071324
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 249,
+        "observed_rate": 0.0226528384279476
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 354,
+        "observed_rate": 0.03220524017467249
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 82,
+        "observed_rate": 0.007459970887918486
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 9,
+        "observed_rate": 0.005169442848937392
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 718,
+        "observed_rate": 0.017003339095839155
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 150,
+        "observed_rate": 0.014534883720930232
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 240,
+        "observed_rate": 0.02040816326530612
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 244,
+        "observed_rate": 0.018417874396135264
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 93,
+        "observed_rate": 0.010763888888888889
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 146,
+        "observed_rate": 0.013282387190684133
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 181,
+        "observed_rate": 0.016466521106259097
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 189,
+        "observed_rate": 0.017194323144104802
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 211,
+        "observed_rate": 0.019195778748180493
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "integrated",
+        "observations": 1741,
+        "exceedances": 22,
+        "observed_rate": 0.01263641585295807
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "area_price_separation",
+        "group": "separated",
+        "observations": 42227,
+        "exceedances": 1411,
+        "observed_rate": 0.03341463992232458
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "autumn",
+        "observations": 10320,
+        "exceedances": 188,
+        "observed_rate": 0.01821705426356589
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "spring",
+        "observations": 11760,
+        "exceedances": 812,
+        "observed_rate": 0.06904761904761905
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "summer",
+        "observations": 13248,
+        "exceedances": 351,
+        "observed_rate": 0.026494565217391304
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "season",
+        "group": "winter",
+        "observations": 8640,
+        "exceedances": 82,
+        "observed_rate": 0.00949074074074074
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "00-06",
+        "observations": 10992,
+        "exceedances": 35,
+        "observed_rate": 0.0031841339155749635
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "06-12",
+        "observations": 10992,
+        "exceedances": 541,
+        "observed_rate": 0.049217612809315865
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "12-18",
+        "observations": 10992,
+        "exceedances": 706,
+        "observed_rate": 0.06422852983988356
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "time_block",
+        "group": "18-24",
+        "observations": 10992,
+        "exceedances": 151,
+        "observed_rate": 0.0137372634643377
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 1107,
+        "observed_rate": 0.06906232453677709
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 295,
+        "observed_rate": 0.02831365774066609
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 1335,
+        "observed_rate": 0.08328654314055774
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 305,
+        "observed_rate": 0.029273442748824263
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 1477,
+        "observed_rate": 0.09214548630607025
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 352,
+        "observed_rate": 0.033784432287167675
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 1279,
+        "observed_rate": 0.07979287541331337
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 485,
+        "observed_rate": 0.04654957289567137
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 1332,
+        "observed_rate": 0.08309938236945537
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.95,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 305,
+        "observed_rate": 0.029273442748824263
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 275,
+        "observed_rate": 0.017156404017717886
+      },
+      {
+        "method": "ewma_filtered_historical",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 69,
+        "observed_rate": 0.006622516556291391
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 824,
+        "observed_rate": 0.05140682512945287
+      },
+      {
+        "method": "gaussian_monte_carlo",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 163,
+        "observed_rate": 0.015644495632978213
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 412,
+        "observed_rate": 0.025703412564726434
+      },
+      {
+        "method": "historical",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 72,
+        "observed_rate": 0.006910452058738843
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 371,
+        "observed_rate": 0.02314554869299395
+      },
+      {
+        "method": "season_time_historical",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 142,
+        "observed_rate": 0.01362894711584605
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "congested",
+        "observations": 16029,
+        "exceedances": 827,
+        "observed_rate": 0.05159398590055524
+      },
+      {
+        "method": "variance_covariance",
+        "confidence_level": 0.99,
+        "dimension": "exposure_boundary_congestion",
+        "group": "uncongested",
+        "observations": 10419,
+        "exceedances": 163,
+        "observed_rate": 0.015644495632978213
+      }
+    ]
+  },
+  "forecast": {
+    "training_start": "2024-05-01",
+    "training_end": "2025-03-31",
+    "validation_start": "2025-04-01",
+    "validation_end": "2025-09-30",
+    "evaluation_start": "2025-10-01",
+    "evaluation_end": "2026-10-03",
+    "evaluation_intervals": 17664,
+    "metrics": [
+      {
+        "model_name": "ridge_ph",
+        "uses_topology": true,
+        "mae_yen_per_kwh": 2.6052413975413704,
+        "rmse_yen_per_kwh": 4.260357323090768,
+        "spike_mae_yen_per_kwh": 6.4696945545011575,
+        "mean_pinball_loss": null,
+        "central_interval_coverage": null,
+        "central_interval_mean_width_yen_per_kwh": null,
+        "quantile_crossing_rate": null,
+        "fit_seconds": 0.02843666449189186
+      },
+      {
+        "model_name": "ridge",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 2.6132621050900617,
+        "rmse_yen_per_kwh": 4.268749865862537,
+        "spike_mae_yen_per_kwh": 6.5399533693291545,
+        "mean_pinball_loss": null,
+        "central_interval_coverage": null,
+        "central_interval_mean_width_yen_per_kwh": null,
+        "quantile_crossing_rate": null,
+        "fit_seconds": 0.011313538998365402
+      },
+      {
+        "model_name": "lightgbm_ph",
+        "uses_topology": true,
+        "mae_yen_per_kwh": 2.6358630971345294,
+        "rmse_yen_per_kwh": 4.305454229472984,
+        "spike_mae_yen_per_kwh": 6.7084939777096775,
+        "mean_pinball_loss": 0.9728860912531049,
+        "central_interval_coverage": 0.6869338768115942,
+        "central_interval_mean_width_yen_per_kwh": 6.616417885994238,
+        "quantile_crossing_rate": 0.007586050724637681,
+        "fit_seconds": 9.674521502107382
+      },
+      {
+        "model_name": "lightgbm",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 2.660026374508434,
+        "rmse_yen_per_kwh": 4.319691316207798,
+        "spike_mae_yen_per_kwh": 6.785270935953422,
+        "mean_pinball_loss": 0.9976647838148406,
+        "central_interval_coverage": 0.7103147644927537,
+        "central_interval_mean_width_yen_per_kwh": 6.977161726622082,
+        "quantile_crossing_rate": 0.000792572463768116,
+        "fit_seconds": 12.27736908197403
+      },
+      {
+        "model_name": "mlp",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 2.716216661961804,
+        "rmse_yen_per_kwh": 4.5237520896536,
+        "spike_mae_yen_per_kwh": 7.6909983639444395,
+        "mean_pinball_loss": 0.9118756633819632,
+        "central_interval_coverage": 0.770889945652174,
+        "central_interval_mean_width_yen_per_kwh": 7.4623812051241325,
+        "quantile_crossing_rate": 0.0,
+        "fit_seconds": 5.5457921251654625
+      },
+      {
+        "model_name": "mlp_fundamentals",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 2.7650994587590323,
+        "rmse_yen_per_kwh": 4.558115916983994,
+        "spike_mae_yen_per_kwh": 7.76222573518167,
+        "mean_pinball_loss": 0.921927432470565,
+        "central_interval_coverage": 0.7953464673913043,
+        "central_interval_mean_width_yen_per_kwh": 8.473304409532146,
+        "quantile_crossing_rate": 0.0,
+        "fit_seconds": 3.5028323754668236
+      },
+      {
+        "model_name": "lightgbm_fundamentals",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 2.9525949270681284,
+        "rmse_yen_per_kwh": 4.782268779178114,
+        "spike_mae_yen_per_kwh": 9.046386532581518,
+        "mean_pinball_loss": 1.1125884411829245,
+        "central_interval_coverage": 0.6144701086956522,
+        "central_interval_mean_width_yen_per_kwh": 6.104703183952649,
+        "quantile_crossing_rate": 0.009510869565217392,
+        "fit_seconds": 11.020653583109379
+      },
+      {
+        "model_name": "ridge_fundamentals",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 3.0546115021848137,
+        "rmse_yen_per_kwh": 4.8030266103123616,
+        "spike_mae_yen_per_kwh": 8.471501497905473,
+        "mean_pinball_loss": null,
+        "central_interval_coverage": null,
+        "central_interval_mean_width_yen_per_kwh": null,
+        "quantile_crossing_rate": null,
+        "fit_seconds": 0.024282753467559814
+      },
+      {
+        "model_name": "naive_previous_day",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 3.1100339673913044,
+        "rmse_yen_per_kwh": 5.387479062595921,
+        "spike_mae_yen_per_kwh": 6.639013185878349,
+        "mean_pinball_loss": null,
+        "central_interval_coverage": null,
+        "central_interval_mean_width_yen_per_kwh": null,
+        "quantile_crossing_rate": null,
+        "fit_seconds": 0.0
+      },
+      {
+        "model_name": "naive_previous_week",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 3.5208242753623185,
+        "rmse_yen_per_kwh": 5.722763021367553,
+        "spike_mae_yen_per_kwh": 7.537073585708209,
+        "mean_pinball_loss": null,
+        "central_interval_coverage": null,
+        "central_interval_mean_width_yen_per_kwh": null,
+        "quantile_crossing_rate": null,
+        "fit_seconds": 0.0
+      },
+      {
+        "model_name": "naive_seasonal_median",
+        "uses_topology": false,
+        "mae_yen_per_kwh": 5.24803470335145,
+        "rmse_yen_per_kwh": 7.291744584955062,
+        "spike_mae_yen_per_kwh": 14.82228626116546,
+        "mean_pinball_loss": null,
+        "central_interval_coverage": null,
+        "central_interval_mean_width_yen_per_kwh": null,
+        "quantile_crossing_rate": null,
+        "fit_seconds": 0.0
+      }
+    ]
+  },
+  "fundamentals": {
+    "period_start": "2024-04-01",
+    "period_end": "2026-10-03",
+    "daily_observations": 916,
+    "complete_fuel_months": 29,
+    "correlations": [
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "demand",
+        "observation_count": 916,
+        "pearson_correlation": 0.23681088507527723,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "temperature",
+        "observation_count": 916,
+        "pearson_correlation": 0.28933852716493197,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "wind_speed",
+        "observation_count": 916,
+        "pearson_correlation": -0.01669770749232281,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "solar_radiation",
+        "observation_count": 916,
+        "pearson_correlation": -0.06784479201025637,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "gas_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.21444489504548392,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "coal_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.17510874725033293,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "oil_generation",
+        "observation_count": 913,
+        "pearson_correlation": -0.05667081409736223,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "nuclear_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.6661022212063248,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "hydro_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.2583217786511237,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "wind_generation",
+        "observation_count": 0,
+        "pearson_correlation": null,
+        "status": "insufficient_observations"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_mean",
+        "factor": "solar_generation",
+        "observation_count": 0,
+        "pearson_correlation": null,
+        "status": "insufficient_observations"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "demand",
+        "observation_count": 916,
+        "pearson_correlation": 0.12007534169609042,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "temperature",
+        "observation_count": 916,
+        "pearson_correlation": 0.30760360213366794,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "wind_speed",
+        "observation_count": 916,
+        "pearson_correlation": 0.04932252363574126,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "solar_radiation",
+        "observation_count": 916,
+        "pearson_correlation": 0.13705086187025164,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "gas_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.10939720088511427,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "coal_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.003407958774869076,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "oil_generation",
+        "observation_count": 913,
+        "pearson_correlation": -0.1628205715407914,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "nuclear_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.6612431428507256,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "hydro_generation",
+        "observation_count": 916,
+        "pearson_correlation": 0.3145835499495674,
+        "status": "ok"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "wind_generation",
+        "observation_count": 0,
+        "pearson_correlation": null,
+        "status": "insufficient_observations"
+      },
+      {
+        "frequency": "daily",
+        "price_measure": "daily_max",
+        "factor": "solar_generation",
+        "observation_count": 0,
+        "pearson_correlation": null,
+        "status": "insufficient_observations"
+      },
+      {
+        "frequency": "monthly",
+        "price_measure": "monthly_mean",
+        "factor": "coal_import",
+        "observation_count": 29,
+        "pearson_correlation": 0.33361098018088076,
+        "status": "ok"
+      },
+      {
+        "frequency": "monthly",
+        "price_measure": "monthly_mean",
+        "factor": "crude_oil_import",
+        "observation_count": 29,
+        "pearson_correlation": 0.806410199189398,
+        "status": "ok"
+      },
+      {
+        "frequency": "monthly",
+        "price_measure": "monthly_mean",
+        "factor": "lng_import",
+        "observation_count": 29,
+        "pearson_correlation": 0.6638758321247265,
+        "status": "ok"
+      },
+      {
+        "frequency": "monthly",
+        "price_measure": "monthly_max",
+        "factor": "coal_import",
+        "observation_count": 29,
+        "pearson_correlation": 0.04878960091419383,
+        "status": "ok"
+      },
+      {
+        "frequency": "monthly",
+        "price_measure": "monthly_max",
+        "factor": "crude_oil_import",
+        "observation_count": 29,
+        "pearson_correlation": 0.5547657114836249,
+        "status": "ok"
+      },
+      {
+        "frequency": "monthly",
+        "price_measure": "monthly_max",
+        "factor": "lng_import",
+        "observation_count": 29,
+        "pearson_correlation": 0.26194062491329545,
+        "status": "ok"
+      }
+    ]
+  },
+  "path_risk": {
+    "calibration_start": "2023-04-01",
+    "calibration_end": "2026-10-03",
+    "reference_cost_yen": 782780.0,
+    "change_scale": "additive_yen_per_kwh",
+    "ewma_half_life_days": 30.0,
+    "ewma_initialization_days": 20,
+    "factor_count": 5,
+    "estimates": [
+      {
+        "model": "day_vector_bootstrap",
+        "confidence_level": 0.95,
+        "simulations": 100000,
+        "mean_loss_yen": 130061.62372689572,
+        "volatility_yen": 716436.585741245,
+        "var_yen": 283762.068464322,
+        "expected_shortfall_yen": 2462187.166407186
+      },
+      {
+        "model": "day_vector_bootstrap",
+        "confidence_level": 0.99,
+        "simulations": 100000,
+        "mean_loss_yen": 130061.62372689572,
+        "volatility_yen": 716436.585741245,
+        "var_yen": 4043499.6949257283,
+        "expected_shortfall_yen": 6110463.694811117
+      },
+      {
+        "model": "day_vector_bootstrap_additive",
+        "confidence_level": 0.95,
+        "simulations": 100000,
+        "mean_loss_yen": 22649.05669999999,
+        "volatility_yen": 76343.41943820765,
+        "var_yen": 168799.99999999988,
+        "expected_shortfall_yen": 225919.95
+      },
+      {
+        "model": "day_vector_bootstrap_additive",
+        "confidence_level": 0.99,
+        "simulations": 100000,
+        "mean_loss_yen": 22649.05669999999,
+        "volatility_yen": 76343.41943820765,
+        "var_yen": 278000.0,
+        "expected_shortfall_yen": 326116.36
+      },
+      {
+        "model": "filtered_day_vector_bootstrap",
+        "confidence_level": 0.95,
+        "simulations": 100000,
+        "mean_loss_yen": 40169.796550859486,
+        "volatility_yen": 129152.34002660209,
+        "var_yen": 279775.3074805569,
+        "expected_shortfall_yen": 387741.2262932527
+      },
+      {
+        "model": "filtered_day_vector_bootstrap",
+        "confidence_level": 0.99,
+        "simulations": 100000,
+        "mean_loss_yen": 40169.796550859486,
+        "volatility_yen": 129152.34002660209,
+        "var_yen": 445100.99960618536,
+        "expected_shortfall_yen": 530677.2173488897
+      },
+      {
+        "model": "factor_gaussian",
+        "confidence_level": 0.95,
+        "simulations": 100000,
+        "mean_loss_yen": 26625.13099497962,
+        "volatility_yen": 76027.20582828425,
+        "var_yen": 162579.4738679555,
+        "expected_shortfall_yen": 203838.15048737414
+      },
+      {
+        "model": "factor_gaussian",
+        "confidence_level": 0.99,
+        "simulations": 100000,
+        "mean_loss_yen": 26625.13099497962,
+        "volatility_yen": 76027.20582828425,
+        "var_yen": 228267.1729293333,
+        "expected_shortfall_yen": 263185.80779798905
+      },
+      {
+        "model": "daily_ou",
+        "confidence_level": 0.95,
+        "simulations": 100000,
+        "mean_loss_yen": 23485.273448882137,
+        "volatility_yen": 23531.741275236982,
+        "var_yen": 62585.206199947395,
+        "expected_shortfall_yen": 72449.64569137558
+      },
+      {
+        "model": "daily_ou",
+        "confidence_level": 0.99,
+        "simulations": 100000,
+        "mean_loss_yen": 23485.273448882137,
+        "volatility_yen": 23531.741275236982,
+        "var_yen": 78554.22741717112,
+        "expected_shortfall_yen": 86843.28663414688
+      }
+    ],
+    "rolling_backtest": [
+      {
+        "model": "day_vector_bootstrap",
+        "confidence_level": 0.95,
+        "observations": 368,
+        "exceedances": 10,
+        "exceedance_rate": 0.02717391304347826,
+        "pointwise_interval_coverage_rate": 0.9211956521739131,
+        "mean_pointwise_crps_yen_per_kwh": 2.6290091859338927,
+        "mean_energy_score_yen_per_kwh": 3.708245482889034,
+        "kupiec_p_value": 0.028378553287769788,
+        "conditional_coverage_p_value": 0.06838446305785283
+      },
+      {
+        "model": "day_vector_bootstrap",
+        "confidence_level": 0.99,
+        "observations": 368,
+        "exceedances": 3,
+        "exceedance_rate": 0.008152173913043478,
+        "pointwise_interval_coverage_rate": 0.9731091485507245,
+        "mean_pointwise_crps_yen_per_kwh": 2.6290091859338927,
+        "mean_energy_score_yen_per_kwh": 3.708245482889034,
+        "kupiec_p_value": 0.7128310481683551,
+        "conditional_coverage_p_value": 0.9116871577034859
+      },
+      {
+        "model": "day_vector_bootstrap_additive",
+        "confidence_level": 0.95,
+        "observations": 368,
+        "exceedances": 23,
+        "exceedance_rate": 0.0625,
+        "pointwise_interval_coverage_rate": 0.8943614130434783,
+        "mean_pointwise_crps_yen_per_kwh": 2.469330253015031,
+        "mean_energy_score_yen_per_kwh": 3.3322649904313426,
+        "kupiec_p_value": 0.28875932187577824,
+        "conditional_coverage_p_value": 0.5232122346077617
+      },
+      {
+        "model": "day_vector_bootstrap_additive",
+        "confidence_level": 0.99,
+        "observations": 368,
+        "exceedances": 7,
+        "exceedance_rate": 0.019021739130434784,
+        "pointwise_interval_coverage_rate": 0.9660892210144927,
+        "mean_pointwise_crps_yen_per_kwh": 2.469330253015031,
+        "mean_energy_score_yen_per_kwh": 3.3322649904313426,
+        "kupiec_p_value": 0.12193328605629662,
+        "conditional_coverage_p_value": 0.2638762621233225
+      },
+      {
+        "model": "filtered_day_vector_bootstrap",
+        "confidence_level": 0.95,
+        "observations": 368,
+        "exceedances": 15,
+        "exceedance_rate": 0.04076086956521739,
+        "pointwise_interval_coverage_rate": 0.9298573369565217,
+        "mean_pointwise_crps_yen_per_kwh": 2.3838703366826373,
+        "mean_energy_score_yen_per_kwh": 3.1889784032704527,
+        "kupiec_p_value": 0.40146102281766316,
+        "conditional_coverage_p_value": 0.3710675959486839
+      },
+      {
+        "model": "filtered_day_vector_bootstrap",
+        "confidence_level": 0.99,
+        "observations": 368,
+        "exceedances": 6,
+        "exceedance_rate": 0.016304347826086956,
+        "pointwise_interval_coverage_rate": 0.9782608695652174,
+        "mean_pointwise_crps_yen_per_kwh": 2.3838703366826373,
+        "mean_energy_score_yen_per_kwh": 3.1889784032704527,
+        "kupiec_p_value": 0.26528498443467885,
+        "conditional_coverage_p_value": 0.4866497915302906
+      },
+      {
+        "model": "factor_gaussian",
+        "confidence_level": 0.95,
+        "observations": 368,
+        "exceedances": 28,
+        "exceedance_rate": 0.07608695652173914,
+        "pointwise_interval_coverage_rate": 0.8827558876811593,
+        "mean_pointwise_crps_yen_per_kwh": 2.4492368651543184,
+        "mean_energy_score_yen_per_kwh": 3.2800935328819416,
+        "kupiec_p_value": 0.03238730708009735,
+        "conditional_coverage_p_value": 0.10084963669034057
+      },
+      {
+        "model": "factor_gaussian",
+        "confidence_level": 0.99,
+        "observations": 368,
+        "exceedances": 15,
+        "exceedance_rate": 0.04076086956521739,
+        "pointwise_interval_coverage_rate": 0.9295176630434783,
+        "mean_pointwise_crps_yen_per_kwh": 2.4492368651543184,
+        "mean_energy_score_yen_per_kwh": 3.2800935328819416,
+        "kupiec_p_value": 0.000008291027281093746,
+        "conditional_coverage_p_value": 0.000025567837151275023
+      },
+      {
+        "model": "daily_ou",
+        "confidence_level": 0.95,
+        "observations": 368,
+        "exceedances": 170,
+        "exceedance_rate": 0.46195652173913043,
+        "pointwise_interval_coverage_rate": 0.8786798007246376,
+        "mean_pointwise_crps_yen_per_kwh": 2.296575999437589,
+        "mean_energy_score_yen_per_kwh": 3.0885174442698875,
+        "kupiec_p_value": 1.8569174069685885E-117,
+        "conditional_coverage_p_value": 8.227551804268418E-128
+      },
+      {
+        "model": "daily_ou",
+        "confidence_level": 0.99,
+        "observations": 368,
+        "exceedances": 156,
+        "exceedance_rate": 0.42391304347826086,
+        "pointwise_interval_coverage_rate": 0.9273663949275364,
+        "mean_pointwise_crps_yen_per_kwh": 2.296575999437589,
+        "mean_energy_score_yen_per_kwh": 3.0885174442698875,
+        "kupiec_p_value": 2.5766504936124856E-206,
+        "conditional_coverage_p_value": 1.779536368771181E-219
+      }
+    ]
+  },
+  "rolling_forecast": {
+    "origin_count": 4,
+    "evaluation_days": 360,
+    "model_stability": [
+      {
+        "model_name": "mlp",
+        "origin_count": 4,
+        "mean_mae_yen_per_kwh": 2.4780580811680997,
+        "standard_deviation_mae_yen_per_kwh": 1.1943028322358766,
+        "minimum_mae_yen_per_kwh": 1.0944347870119533,
+        "maximum_mae_yen_per_kwh": 4.195077903278392,
+        "mean_rank": 1.25,
+        "minimum_rank": 1,
+        "maximum_rank": 2,
+        "best_origin_count": 3
+      },
+      {
+        "model_name": "lightgbm",
+        "origin_count": 4,
+        "mean_mae_yen_per_kwh": 2.554537443513965,
+        "standard_deviation_mae_yen_per_kwh": 1.1886587179567578,
+        "minimum_mae_yen_per_kwh": 1.1452556800670137,
+        "maximum_mae_yen_per_kwh": 4.149140172906146,
+        "mean_rank": 2.0,
+        "minimum_rank": 1,
+        "maximum_rank": 3,
+        "best_origin_count": 1
+      },
+      {
+        "model_name": "ridge",
+        "origin_count": 4,
+        "mean_mae_yen_per_kwh": 2.5099326020839827,
+        "standard_deviation_mae_yen_per_kwh": 1.1754549094978144,
+        "minimum_mae_yen_per_kwh": 1.1548221941423444,
+        "maximum_mae_yen_per_kwh": 4.211150490273815,
+        "mean_rank": 2.75,
+        "minimum_rank": 2,
+        "maximum_rank": 3,
+        "best_origin_count": 0
+      },
+      {
+        "model_name": "naive_previous_day",
+        "origin_count": 4,
+        "mean_mae_yen_per_kwh": 3.0578298611111108,
+        "standard_deviation_mae_yen_per_kwh": 1.5587116429476642,
+        "minimum_mae_yen_per_kwh": 1.414949074074074,
+        "maximum_mae_yen_per_kwh": 5.393631944444444,
+        "mean_rank": 4.0,
+        "minimum_rank": 4,
+        "maximum_rank": 4,
+        "best_origin_count": 0
+      },
+      {
+        "model_name": "naive_previous_week",
+        "origin_count": 4,
+        "mean_mae_yen_per_kwh": 3.4444768518518516,
+        "standard_deviation_mae_yen_per_kwh": 1.6923838518109908,
+        "minimum_mae_yen_per_kwh": 1.443587962962963,
+        "maximum_mae_yen_per_kwh": 5.6440370370370365,
+        "mean_rank": 5.0,
+        "minimum_rank": 5,
+        "maximum_rank": 5,
+        "best_origin_count": 0
+      },
+      {
+        "model_name": "naive_seasonal_median",
+        "origin_count": 4,
+        "mean_mae_yen_per_kwh": 5.14308275462963,
+        "standard_deviation_mae_yen_per_kwh": 2.9970442253330667,
+        "minimum_mae_yen_per_kwh": 1.6032430555555557,
+        "maximum_mae_yen_per_kwh": 8.221954861111112,
+        "mean_rank": 6.0,
+        "minimum_rank": 6,
+        "maximum_rank": 6,
+        "best_origin_count": 0
+      }
+    ],
+    "paired_loss_comparisons": [
+      {
+        "candidate_model": "naive_previous_week",
+        "evaluation_days": 360,
+        "mean_candidate_minus_reference": 0.3866469907407407,
+        "confidence_lower": 0.08917695312500022,
+        "confidence_upper": 0.7191310908564814
+      },
+      {
+        "candidate_model": "naive_seasonal_median",
+        "evaluation_days": 360,
+        "mean_candidate_minus_reference": 2.0852528935185184,
+        "confidence_lower": 1.4311564670138888,
+        "confidence_upper": 2.6915408203124995
+      },
+      {
+        "candidate_model": "ridge",
+        "evaluation_days": 360,
+        "mean_candidate_minus_reference": -0.5478972590271284,
+        "confidence_lower": -0.7400007732053673,
+        "confidence_upper": -0.4108845374005819
+      },
+      {
+        "candidate_model": "lightgbm",
+        "evaluation_days": 360,
+        "mean_candidate_minus_reference": -0.503292417597146,
+        "confidence_lower": -0.7024906680555434,
+        "confidence_upper": -0.35741743980603813
+      },
+      {
+        "candidate_model": "mlp",
+        "evaluation_days": 360,
+        "mean_candidate_minus_reference": -0.5797717799430115,
+        "confidence_lower": -0.7992193804591362,
+        "confidence_upper": -0.43063606520465336
+      }
+    ]
+  }
+}

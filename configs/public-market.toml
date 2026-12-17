@@ -1,0 +1,20 @@
+# 加工結果を公開できるJEPXとOCCTOの固定版だけで市場DuckDBを構築する。
+build_id = "public-market-v1"
+jepx_source_config = "sources/jepx-20261003.toml"
+source_config_sha256 = "019e8946dc6ae740b13d47cc6c73c9904f098096823559de6882706b8b2856bb"
+price_sensitivity_source_config = "sources/jepx-price-sensitivity-20261003.toml"
+price_sensitivity_source_config_sha256 = "96017e4491fa7b4be9b06f2e7a105121a848e8c1603d171c972cbf270e6ae222"
+interconnector_source_config = "sources/occto-interconnector-20261003.toml"
+interconnector_source_config_sha256 = "17abd1568d1a3adf5c718e19cbcefb410b23933d53b801ed37a233d03c621dc9"
+interconnector_mapping_config = "interconnector-boundaries.toml"
+interconnector_mapping_config_sha256 = "b5b2fb31036098c2bbc7491d732b611e34052a2f7c37e48e5e8ce531d6e435b4"
+
+[analysis]
+delivery_start = "2023-04-01"
+delivery_end = "2026-10-03"
+basis_tolerance_yen_per_kwh = 0.000001
+congestion_threshold = 0.99
+
+[output]
+run_dir = "../artifacts"
+warehouse_dir = "../data/public-warehouse"

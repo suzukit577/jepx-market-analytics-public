@@ -1,0 +1,26 @@
+# 価格形成、翌日予測、市場リスク、先渡構造に必要な公式公開データの取得範囲を固定する。
+archive_id = "public-data-archive-20261012"
+
+[jepx]
+snapshot_date = "2026-10-13"
+annual_end_fiscal_year = 2026
+daily_start = "2022-06-01"
+daily_end = "2026-10-13"
+raw_dir = "../../data/raw/public-archive-20261012/jepx"
+request_delay_seconds = 1.0
+
+[occto]
+start_date = "2023-04-01"
+end_date = "2026-10-12"
+raw_dir = "../../data/raw/public-archive-20261012/occto"
+area_codes = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
+interconnector_codes = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "14", "15"]
+
+[jma_observation]
+start_date = "2023-04-01"
+end_date = "2026-10-11"
+raw_dir = "../../data/raw/public-archive-20261012/jma-observation"
+
+[jma_forecast]
+raw_dir = "../../data/raw/public-archive-20261012/jma-forecast"
+request_delay_seconds = 1.0

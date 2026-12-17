@@ -1,0 +1,13 @@
+{
+  "analysis_id": "fundamentals-eda-v1",
+  "database_fingerprint": "d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe",
+  "target_area": "tokyo",
+  "delivery_period": [
+    "2024-04-01",
+    "2026-10-03"
+  ],
+  "daily_observation_count": 916,
+  "monthly_observation_count": 31,
+  "fuel_complete_month_count": 29,
+  "interpretation": "descriptive_same_period_association_not_causality"
+}

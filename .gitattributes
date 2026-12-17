@@ -1,0 +1,2 @@
+# Published CSVs preserve the byte format produced by the experiment pipeline.
+*.csv -text whitespace=cr-at-eol

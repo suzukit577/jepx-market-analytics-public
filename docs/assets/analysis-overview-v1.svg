@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title description" viewBox="0 0 960 458">
+<title id="title">公開データから固定分析結果までの処理</title>
+<desc id="description">JEPX、OCCTO、気象庁、財務省の公開データをRaw、Bronze、Silver、Goldの順に検査・変換し、市場構造、予測、位相解析、リスク分析へ渡す処理。</desc>
+<style>
+text{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Helvetica Neue',Arial,sans-serif;fill:#111111}.muted{fill:#4f4f4f}.box{fill:#fff;stroke:#dddddd;stroke-width:.9}.source{fill:#fff;stroke:#1f4e79;stroke-width:.9}.analysis{fill:#fff;stroke:#4f4f4f;stroke-width:.9}.connector{stroke:#4f4f4f;stroke-width:.9}.arrow{stroke:#4f4f4f;stroke-width:.9;marker-end:url(#arrowhead)}
+</style>
+<rect width="960" height="458" fill="#ffffff"/>
+<defs><marker id="arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#4f4f4f"/></marker></defs>
+<text x="52" y="43" font-size="16" font-weight="400">分析パイプラインと公開成果物</text>
+<text x="52" y="70" font-size="10" class="muted">入力の粒度と層間処理を固定し、同じ検査済みデータから各分析を再生成</text>
+<rect x="52" y="100" width="200" height="116" rx="2" class="source"/>
+<text x="70" y="126" font-size="12" font-weight="400">公開元データ</text>
+<text x="70" y="151" font-size="10">JEPX：受渡日・48コマ</text>
+<text x="70" y="172" font-size="10">システム価格・9エリア価格</text>
+<text x="70" y="193" font-size="10">OCCTO・気象庁・財務省</text>
+<line x1="252" y1="158" x2="282" y2="158" class="arrow"/>
+<rect x="282" y="100" width="282" height="116" rx="2" class="box"/>
+<text x="300" y="126" font-size="12" font-weight="400">DuckDB・メダリオン層</text>
+<text x="300" y="151" font-size="10">Raw　元ファイルと取得情報</text>
+<text x="300" y="172" font-size="10">Bronze　型と由来を保持して読込</text>
+<text x="300" y="193" font-size="10">Silver・Gold　時刻と単位を統一して集計</text>
+<line x1="564" y1="158" x2="594" y2="158" class="arrow"/>
+<rect x="594" y="100" width="314" height="116" rx="2" class="box"/>
+<text x="612" y="126" font-size="12" font-weight="400">層間検査を通過した分析入力</text>
+<text x="612" y="151" font-size="10">期間・粒度・一意キー・欠損を検査</text>
+<text x="612" y="172" font-size="10">入力ハッシュと設定を分析実行へ記録</text>
+<text x="612" y="193" font-size="10">元CSVと個別設備明細は公開しない</text>
+<line x1="751" y1="216" x2="751" y2="244" class="connector"/>
+<line x1="150" y1="244" x2="810" y2="244" class="connector"/>
+<line x1="150" y1="244" x2="150" y2="266" class="arrow"/>
+<rect x="52" y="266" width="196" height="76" rx="2" class="analysis"/>
+<text x="68" y="293" font-size="11" font-weight="400">記述統計・市場構造</text>
+<text x="68" y="318" font-size="9" class="muted">分布・季節性・エリア差</text>
+<line x1="370" y1="244" x2="370" y2="266" class="arrow"/>
+<rect x="272" y="266" width="196" height="76" rx="2" class="analysis"/>
+<text x="288" y="293" font-size="11" font-weight="400">翌日価格予測</text>
+<text x="288" y="318" font-size="9" class="muted">時間順評価・基準比較</text>
+<line x1="590" y1="244" x2="590" y2="266" class="arrow"/>
+<rect x="492" y="266" width="196" height="76" rx="2" class="analysis"/>
+<text x="508" y="293" font-size="11" font-weight="400">位相的データ解析</text>
+<text x="508" y="318" font-size="9" class="muted">曲線形状・特徴追加比較</text>
+<line x1="810" y1="244" x2="810" y2="266" class="arrow"/>
+<rect x="712" y="266" width="196" height="76" rx="2" class="analysis"/>
+<text x="728" y="293" font-size="11" font-weight="400">リスク計測</text>
+<text x="728" y="318" font-size="9" class="muted">VaR・ES・バックテスト</text>
+<line x1="150" y1="342" x2="150" y2="374" class="arrow"/>
+<line x1="370" y1="342" x2="370" y2="374" class="arrow"/>
+<line x1="590" y1="342" x2="590" y2="374" class="arrow"/>
+<line x1="810" y1="342" x2="810" y2="374" class="arrow"/>
+<text x="480" y="405" font-size="10" class="muted" text-anchor="middle" font-weight="400">固定JSON・SVGから文書と静的画面を生成</text>
+<text x="16" y="447" font-size="7" class="muted">出典：JEPX・OCCTO公表データ、気象庁観測データ、財務省『貿易統計』を加工して作成。</text>
+<text x="944" y="447" font-size="7" class="muted" text-anchor="end">個人による非公式分析。各データ提供機関とは無関係。</text>
+</svg>

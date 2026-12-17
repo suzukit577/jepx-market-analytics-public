@@ -1,0 +1,31 @@
+# 公開市場DBへ事後ファンダメンタルズを追加する取得・構築条件を固定する。
+analysis_id = "market-fundamentals-v1"
+base_database = "../data/public-warehouse/market.duckdb"
+base_database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+
+[window]
+delivery_start = "2024-04-01"
+delivery_end = "2026-10-03"
+
+[demand]
+area_codes = ["03"]
+raw_dir = "../data/raw/fundamentals/demand"
+
+[generation]
+area_codes = ["03"]
+fuel_codes = ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+raw_dir = "../data/raw/fundamentals/generation"
+request_delay_seconds = 1.0
+
+[weather]
+station_id = "s47662"
+area_id = "tokyo"
+raw_dir = "../data/raw/fundamentals/weather"
+
+[fuel_import]
+years = [2024, 2025, 2026]
+raw_dir = "../data/raw/fundamentals/fuel-import"
+
+[output]
+run_dir = "../artifacts"
+warehouse_dir = "../data/fundamentals-warehouse"

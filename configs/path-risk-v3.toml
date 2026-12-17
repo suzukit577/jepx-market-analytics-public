@@ -1,0 +1,34 @@
+# 公開市場価格から翌日48コマの累積購入コスト分布を比較する。
+analysis_id = "path-risk-v3"
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+target_area = "tokyo"
+
+[window]
+delivery_start = "2023-04-01"
+calibration_end = "2026-10-03"
+
+[backtest]
+calibration_window_days = 365
+evaluation_start = "2025-10-01"
+evaluation_end = "2026-10-03"
+# 全期間の100,000経路比較とは分け、各起点で十分な裾標本を持つ計算量に固定する
+simulations = 2000
+
+[exposure]
+name = "next_day_flat_purchase"
+mwh_per_interval = 1.0
+
+[methods]
+processes = ["day_vector_bootstrap", "day_vector_bootstrap_additive", "filtered_day_vector_bootstrap", "factor_gaussian", "daily_ou"]
+confidence_levels = [0.95, 0.99]
+simulations = 100000
+random_seed = 20261008
+ewma_half_life_days = 30.0
+ewma_initialization_days = 20
+factor_count = 5
+price_floor_yen_per_kwh = 0.01
+price_cap_yen_per_kwh = 1000.0
+
+[output]
+run_dir = "../artifacts"

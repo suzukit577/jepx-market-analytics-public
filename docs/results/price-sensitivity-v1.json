@@ -1,0 +1,15 @@
+{
+  "intervals": 61536,
+  "system_price_difference_intervals": 2434,
+  "system_price_difference_rate": 0.039554082163286534,
+  "mean_abs_system_price_difference_yen_per_kwh": 0.011339703588143527,
+  "max_abs_system_price_difference_yen_per_kwh": 7.0,
+  "mean_sell_500_change_yen_per_kwh": -0.2511513585543422,
+  "mean_buy_500_change_yen_per_kwh": 0.25557429797191883,
+  "mean_sell_1000_change_yen_per_kwh": -0.5106994279771191,
+  "mean_buy_1000_change_yen_per_kwh": 0.5082894565782631,
+  "mean_sell_5000_change_yen_per_kwh": -2.9282366419656785,
+  "mean_buy_5000_change_yen_per_kwh": 2.5416120644825795,
+  "non_monotonic_sell_intervals": 4714,
+  "non_monotonic_buy_intervals": 5068
+}

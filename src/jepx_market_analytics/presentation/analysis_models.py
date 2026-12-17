@@ -1,0 +1,276 @@
+"""予測、ファンダメンタルズ、翌日価格曲線シナリオの固定結果契約を定義する"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+type PathRiskModel = Literal[
+    "day_vector_bootstrap",
+    "day_vector_bootstrap_additive",
+    "filtered_day_vector_bootstrap",
+    "factor_gaussian",
+    "daily_ou",
+]
+type CoreForecastModel = Literal[
+    "naive_previous_day",
+    "naive_previous_week",
+    "naive_seasonal_median",
+    "ridge",
+    "lightgbm",
+    "mlp",
+]
+type ForecastModel = Literal[
+    "naive_previous_day",
+    "naive_previous_week",
+    "naive_seasonal_median",
+    "ridge",
+    "ridge_ph",
+    "ridge_fundamentals",
+    "lightgbm",
+    "lightgbm_ph",
+    "lightgbm_fundamentals",
+    "mlp",
+    "mlp_fundamentals",
+]
+
+_FORECAST_MODELS = {
+    "naive_previous_day",
+    "naive_previous_week",
+    "naive_seasonal_median",
+    "ridge",
+    "ridge_ph",
+    "ridge_fundamentals",
+    "lightgbm",
+    "lightgbm_ph",
+    "lightgbm_fundamentals",
+    "mlp",
+    "mlp_fundamentals",
+}
+_CORE_FORECAST_MODELS = {
+    "naive_previous_day",
+    "naive_previous_week",
+    "naive_seasonal_median",
+    "ridge",
+    "lightgbm",
+    "mlp",
+}
+
+
+class StrictAnalysisModel(BaseModel):
+    """分析JSONに未定義項目が混ざった場合に生成を停止する"""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PriceSensitivityOverview(StrictAnalysisModel):
+    """価格感応度の品質指標と追加量別の平均応答を保持する"""
+
+    intervals: int = Field(gt=0)
+    system_price_difference_intervals: int = Field(ge=0)
+    system_price_difference_rate: float = Field(ge=0, le=1)
+    mean_abs_system_price_difference_yen_per_kwh: float = Field(ge=0)
+    max_abs_system_price_difference_yen_per_kwh: float = Field(ge=0)
+    mean_sell_500_change_yen_per_kwh: float
+    mean_buy_500_change_yen_per_kwh: float
+    mean_sell_1000_change_yen_per_kwh: float
+    mean_buy_1000_change_yen_per_kwh: float
+    mean_sell_5000_change_yen_per_kwh: float
+    mean_buy_5000_change_yen_per_kwh: float
+    non_monotonic_sell_intervals: int = Field(ge=0)
+    non_monotonic_buy_intervals: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_counts(self) -> Self:
+        """不一致・非単調コマ数が全観測数を超えないことを確認する"""
+        counts = (
+            self.system_price_difference_intervals,
+            self.non_monotonic_sell_intervals,
+            self.non_monotonic_buy_intervals,
+        )
+        if any(count > self.intervals for count in counts):
+            raise ValueError("Price-sensitivity diagnostics must not exceed interval count.")
+        return self
+
+
+class ForecastMetric(StrictAnalysisModel):
+    """1つのモデルと特徴量条件に対する最終評価指標を表す"""
+
+    model_name: ForecastModel
+    uses_topology: bool
+    mae_yen_per_kwh: float = Field(ge=0)
+    rmse_yen_per_kwh: float = Field(ge=0)
+    spike_mae_yen_per_kwh: float = Field(ge=0)
+    mean_pinball_loss: float | None = Field(default=None, ge=0)
+    central_interval_coverage: float | None = Field(default=None, ge=0, le=1)
+    central_interval_mean_width_yen_per_kwh: float | None = Field(default=None, ge=0)
+    quantile_crossing_rate: float | None = Field(default=None, ge=0, le=1)
+    fit_seconds: float = Field(ge=0)
+
+
+class ForecastDashboardOverview(StrictAnalysisModel):
+    """同じ時間順分割で比較した全予測モデルを保持する"""
+
+    training_start: date
+    training_end: date
+    validation_start: date
+    validation_end: date
+    evaluation_start: date
+    evaluation_end: date
+    evaluation_intervals: int = Field(gt=0)
+    metrics: tuple[ForecastMetric, ...]
+
+    @model_validator(mode="after")
+    def validate_models(self) -> Self:
+        """固定したモデル・特徴条件の欠落と重複を公開前に拒否する"""
+        if not (
+            self.training_start
+            <= self.training_end
+            < self.validation_start
+            <= self.validation_end
+            < self.evaluation_start
+            <= self.evaluation_end
+        ):
+            raise ValueError("Forecast periods must be ordered and non-overlapping.")
+        names = [row.model_name for row in self.metrics]
+        if len(names) != len(set(names)) or set(names) != _FORECAST_MODELS:
+            raise ValueError("Forecast dashboard requires the fixed eleven model conditions.")
+        return self
+
+
+class RollingForecastModelMetric(StrictAnalysisModel):
+    """複数起点における1モデルのMAE水準と順位を表す"""
+
+    model_name: CoreForecastModel
+    origin_count: int = Field(gt=0)
+    mean_mae_yen_per_kwh: float = Field(ge=0)
+    standard_deviation_mae_yen_per_kwh: float = Field(ge=0)
+    minimum_mae_yen_per_kwh: float = Field(ge=0)
+    maximum_mae_yen_per_kwh: float = Field(ge=0)
+    mean_rank: float = Field(ge=1)
+    minimum_rank: int = Field(ge=1)
+    maximum_rank: int = Field(ge=1)
+    best_origin_count: int = Field(ge=0)
+
+
+class RollingForecastLossComparison(StrictAnalysisModel):
+    """前日同コマ基準に対する日次MAE差と信頼区間を表す"""
+
+    candidate_model: CoreForecastModel
+    evaluation_days: int = Field(gt=0)
+    mean_candidate_minus_reference: float
+    confidence_lower: float
+    confidence_upper: float
+
+
+class RollingForecastDashboardOverview(StrictAnalysisModel):
+    """複数の非重複起点で得たモデル安定性と対標本比較をまとめる"""
+
+    origin_count: int = Field(gt=1)
+    evaluation_days: int = Field(gt=0)
+    model_stability: tuple[RollingForecastModelMetric, ...]
+    paired_loss_comparisons: tuple[RollingForecastLossComparison, ...]
+
+    @model_validator(mode="after")
+    def validate_rolling_models(self) -> Self:
+        """6モデルと基準以外の5つの損失比較が欠けた結果を拒否する"""
+        names = {row.model_name for row in self.model_stability}
+        candidates = {row.candidate_model for row in self.paired_loss_comparisons}
+        if names != _CORE_FORECAST_MODELS or candidates != names - {"naive_previous_day"}:
+            raise ValueError("Rolling forecast dashboard requires six models and five comparisons.")
+        return self
+
+
+class FundamentalsCorrelation(StrictAnalysisModel):
+    """日次または月次価格と一要因のPearson相関を表す"""
+
+    frequency: Literal["daily", "monthly"]
+    price_measure: str
+    factor: str
+    observation_count: int = Field(ge=0)
+    pearson_correlation: float | None = Field(default=None, ge=-1, le=1)
+    status: Literal["ok", "insufficient_observations", "constant_series"]
+
+    @model_validator(mode="after")
+    def validate_status(self) -> Self:
+        """計算成否と相関値の有無を一致させる"""
+        # 欠損値を0相関と誤読できるJSONは公開しない
+        if (self.status == "ok") != (self.pearson_correlation is not None):
+            raise ValueError("Fundamentals correlation status and value are inconsistent.")
+        return self
+
+
+class FundamentalsDashboardOverview(StrictAnalysisModel):
+    """公開ファンダメンタルズの範囲と代表相関をまとめる"""
+
+    period_start: date
+    period_end: date
+    daily_observations: int = Field(gt=0)
+    complete_fuel_months: int = Field(gt=0)
+    correlations: tuple[FundamentalsCorrelation, ...]
+
+
+class PathRiskEstimate(StrictAnalysisModel):
+    """1つの価格過程と信頼水準の累積購入コストリスクを表す"""
+
+    model: PathRiskModel
+    confidence_level: float = Field(gt=0.5, lt=1)
+    simulations: int = Field(gt=0)
+    mean_loss_yen: float
+    volatility_yen: float = Field(ge=0)
+    var_yen: float
+    expected_shortfall_yen: float
+
+
+class PathRiskBacktestMetric(StrictAnalysisModel):
+    """1つの価格過程と信頼水準に対するローリング検証指標を表す"""
+
+    model: PathRiskModel
+    confidence_level: float = Field(gt=0.5, lt=1)
+    observations: int = Field(gt=0)
+    exceedances: int = Field(ge=0)
+    exceedance_rate: float = Field(ge=0, le=1)
+    pointwise_interval_coverage_rate: float = Field(ge=0, le=1)
+    mean_pointwise_crps_yen_per_kwh: float = Field(ge=0)
+    mean_energy_score_yen_per_kwh: float = Field(ge=0)
+    kupiec_p_value: float = Field(ge=0, le=1)
+    conditional_coverage_p_value: float = Field(ge=0, le=1)
+
+
+class PathRiskDashboardOverview(StrictAnalysisModel):
+    """同じ参照コストへ適用した5つの価格曲線生成法をまとめる"""
+
+    calibration_start: date
+    calibration_end: date
+    reference_cost_yen: float = Field(gt=0)
+    change_scale: Literal["additive_yen_per_kwh"]
+    ewma_half_life_days: float = Field(gt=0)
+    ewma_initialization_days: int = Field(ge=2)
+    factor_count: int = Field(gt=0, le=48)
+    estimates: tuple[PathRiskEstimate, ...]
+    rolling_backtest: tuple[PathRiskBacktestMetric, ...]
+
+    @model_validator(mode="after")
+    def validate_estimates(self) -> Self:
+        """5方式・2水準の比較が欠けた画面を拒否する"""
+        keys = {(row.model, row.confidence_level) for row in self.estimates}
+        required = {
+            (model, level)
+            for model in (
+                "day_vector_bootstrap",
+                "day_vector_bootstrap_additive",
+                "filtered_day_vector_bootstrap",
+                "factor_gaussian",
+                "daily_ou",
+            )
+            for level in (0.95, 0.99)
+        }
+        # 一部の過程だけが成功した結果を完全な比較として表示させない
+        if keys != required:
+            raise ValueError("Path risk dashboard requires five processes at two levels.")
+        backtest_keys = {(row.model, row.confidence_level) for row in self.rolling_backtest}
+        if backtest_keys != required:
+            raise ValueError("Path risk dashboard requires rolling results for every process.")
+        return self

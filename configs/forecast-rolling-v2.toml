@@ -1,0 +1,50 @@
+# 公開市場価格だけで主要モデルの順位を複数の非重複評価期間にわたり検証する
+analysis_id = "price-forecast-rolling-v2"
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+
+[window]
+delivery_start = "2023-04-01"
+delivery_end = "2026-10-03"
+initial_training_days = 792
+validation_days = 90
+evaluation_days = 90
+step_days = 90
+origin_count = 4
+training_window = "expanding"
+
+[features]
+target_area = "tokyo"
+lag_days = [1, 2, 7, 14, 28]
+rolling_window_days = [7, 28]
+topology_lookback_days = 30
+include_fundamentals = false
+demand_weather_lag_days = [2, 7, 14]
+generation_lag_days = [3, 7, 14]
+
+[models]
+random_seed = 577
+random_seeds = [577, 578, 579, 580, 581]
+tree_iterations = 300
+neural_epochs = 40
+early_stopping_patience = 5
+batch_size = 4096
+learning_rate = 0.001
+hidden_size = 64
+quantiles = [0.1, 0.5, 0.9]
+refit_on_validation = true
+
+[study]
+include_topology_variant = false
+include_fundamental_variant = false
+
+[inference]
+reference_model = "naive_previous_day"
+loss_name = "absolute_error"
+confidence_level = 0.95
+block_length_days = 7
+bootstrap_resamples = 2000
+random_seed = 577
+
+[output]
+run_dir = "../artifacts"

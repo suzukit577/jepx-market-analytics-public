@@ -1,0 +1,9 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location        = "japaneast"
+environment     = "dev"
+catalog_name    = "jepx_market_analytics_dev"
+
+# 予算通知を作る場合だけ3項目を設定する
+monthly_budget_amount = 5000
+budget_start_date     = "2026-10-01T00:00:00Z"
+budget_contact_emails = ["your-address@example.com"]

@@ -1,0 +1,1457 @@
+{
+  "analysis_id": "risk-backtest-v1",
+  "run_id": "risk-backtest-v1-20261010T121027Z-fc547837",
+  "window": {
+    "delivery_start": "2023-04-01",
+    "delivery_end": "2026-10-03",
+    "lag_intervals": 48,
+    "estimation_window_days": 365,
+    "evaluation_start": "2024-04-01",
+    "evaluation_end": "2026-10-03"
+  },
+  "exposure": {
+    "name": "tokyo_purchase_1_mwh",
+    "factor_ids": [
+      "system_price",
+      "tokyo_basis"
+    ],
+    "weights_mwh": [
+      1.0,
+      1.0
+    ]
+  },
+  "methods": [
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 617,
+      "mean_exceedance_episode_length_intervals": 3.6434359805510534,
+      "max_exceedance_episode_length_intervals": 22,
+      "multi_interval_exceedance_share": 0.8870106761565836,
+      "mean_var_yen": 6219.310907357425,
+      "mean_expected_shortfall_yen": 10008.892891695443,
+      "mean_exceedance_loss_yen": 9925.720640569394,
+      "mean_expected_shortfall_on_exceedance_yen": 10009.245319299025,
+      "mean_es_residual_yen": -83.52467872963098,
+      "mean_excess_over_var_yen": 3733.162261244344,
+      "max_excess_over_var_yen": 36640.432181831085,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 2248,
+        "expected_rate": 0.050000000000000044,
+        "observed_rate": 0.05112809315866084,
+        "likelihood_ratio": 1.1696676637038763,
+        "p_value": 0.2794695371849839
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 41102,
+        "no_exceedance_to_exceedance": 617,
+        "exceedance_to_no_exceedance": 617,
+        "exceedance_to_exceedance": 1631,
+        "independence_likelihood_ratio": 8680.661343857952,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 8681.831011521655,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 648,
+      "mean_exceedance_episode_length_intervals": 3.7962962962962963,
+      "max_exceedance_episode_length_intervals": 27,
+      "multi_interval_exceedance_share": 0.9004065040650406,
+      "mean_var_yen": 5731.610062613878,
+      "mean_expected_shortfall_yen": 7187.484140566831,
+      "mean_exceedance_loss_yen": 10228.174796747968,
+      "mean_expected_shortfall_on_exceedance_yen": 7451.584332401295,
+      "mean_es_residual_yen": 2776.590464346673,
+      "mean_excess_over_var_yen": 4288.378282622608,
+      "max_excess_over_var_yen": 42200.26275194068,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 2460,
+        "expected_rate": 0.050000000000000044,
+        "observed_rate": 0.055949781659388645,
+        "likelihood_ratio": 31.604925428473507,
+        "p_value": 1.889497367082828e-08
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 40859,
+        "no_exceedance_to_exceedance": 648,
+        "exceedance_to_no_exceedance": 648,
+        "exceedance_to_exceedance": 1812,
+        "independence_likelihood_ratio": 9451.746947590927,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 9483.351873019401,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 702,
+      "mean_exceedance_episode_length_intervals": 3.8290598290598292,
+      "max_exceedance_episode_length_intervals": 29,
+      "multi_interval_exceedance_share": 0.9006696428571429,
+      "mean_var_yen": 5365.458515283843,
+      "mean_expected_shortfall_yen": 8825.014979761121,
+      "mean_exceedance_loss_yen": 9866.063988095239,
+      "mean_expected_shortfall_on_exceedance_yen": 9235.240609371602,
+      "mean_es_residual_yen": 630.8233787236368,
+      "mean_excess_over_var_yen": 4365.729166666667,
+      "max_excess_over_var_yen": 43180.0,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 2688,
+        "expected_rate": 0.050000000000000044,
+        "observed_rate": 0.0611353711790393,
+        "likelihood_ratio": 107.50078894828039,
+        "p_value": 3.4576776319379366e-25
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 40577,
+        "no_exceedance_to_exceedance": 702,
+        "exceedance_to_no_exceedance": 702,
+        "exceedance_to_exceedance": 1986,
+        "independence_likelihood_ratio": 10032.805947881476,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 10140.306736829756,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 874,
+      "mean_exceedance_episode_length_intervals": 3.2013729977116703,
+      "max_exceedance_episode_length_intervals": 49,
+      "multi_interval_exceedance_share": 0.8598999285203717,
+      "mean_var_yen": 5141.782205240174,
+      "mean_expected_shortfall_yen": 7514.559247240811,
+      "mean_exceedance_loss_yen": 8370.100071479628,
+      "mean_expected_shortfall_on_exceedance_yen": 7743.876344282884,
+      "mean_es_residual_yen": 626.2237271967442,
+      "mean_excess_over_var_yen": 3212.7734095782703,
+      "max_excess_over_var_yen": 35880.0,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 2798,
+        "expected_rate": 0.050000000000000044,
+        "observed_rate": 0.06363719068413391,
+        "likelihood_ratio": 159.06430180358439,
+        "p_value": 1.811718667615359e-36
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 40295,
+        "no_exceedance_to_exceedance": 874,
+        "exceedance_to_no_exceedance": 874,
+        "exceedance_to_exceedance": 1924,
+        "independence_likelihood_ratio": 8890.165369127293,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 9049.229670930878,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 647,
+      "mean_exceedance_episode_length_intervals": 3.794435857805255,
+      "max_exceedance_episode_length_intervals": 27,
+      "multi_interval_exceedance_share": 0.90020366598778,
+      "mean_var_yen": 5732.60838241905,
+      "mean_expected_shortfall_yen": 7187.743633177571,
+      "mean_exceedance_loss_yen": 10239.771894093687,
+      "mean_expected_shortfall_on_exceedance_yen": 7454.714442144474,
+      "mean_es_residual_yen": 2785.057451949213,
+      "mean_excess_over_var_yen": 4293.842539032296,
+      "max_excess_over_var_yen": 42248.17562138699,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 2455,
+        "expected_rate": 0.050000000000000044,
+        "observed_rate": 0.055836062590975254,
+        "likelihood_ratio": 30.42855569801395,
+        "p_value": 3.463913712418324e-08
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 40865,
+        "no_exceedance_to_exceedance": 647,
+        "exceedance_to_no_exceedance": 647,
+        "exceedance_to_exceedance": 1808,
+        "independence_likelihood_ratio": 9436.72572890406,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 9467.154284602075,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 169,
+      "mean_exceedance_episode_length_intervals": 3.100591715976331,
+      "max_exceedance_episode_length_intervals": 17,
+      "multi_interval_exceedance_share": 0.8587786259541985,
+      "mean_var_yen": 12070.74237915579,
+      "mean_expected_shortfall_yen": 16129.470691762399,
+      "mean_exceedance_loss_yen": 14217.786259541985,
+      "mean_expected_shortfall_on_exceedance_yen": 14402.29518651131,
+      "mean_es_residual_yen": -184.50892696932533,
+      "mean_excess_over_var_yen": 3484.995613329198,
+      "max_excess_over_var_yen": 23682.93949606528,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 524,
+        "expected_rate": 0.010000000000000009,
+        "observed_rate": 0.011917758369723435,
+        "likelihood_ratio": 15.389274819216553,
+        "p_value": 8.748343332007137e-05
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 43274,
+        "no_exceedance_to_exceedance": 169,
+        "exceedance_to_no_exceedance": 169,
+        "exceedance_to_exceedance": 355,
+        "independence_likelihood_ratio": 2812.117555379194,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 2827.5068301984106,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 394,
+      "mean_exceedance_episode_length_intervals": 3.6319796954314723,
+      "max_exceedance_episode_length_intervals": 22,
+      "multi_interval_exceedance_share": 0.8909853249475891,
+      "mean_var_yen": 8106.432748869145,
+      "mean_expected_shortfall_yen": 9286.164232759756,
+      "mean_exceedance_loss_yen": 12512.04751921733,
+      "mean_expected_shortfall_on_exceedance_yen": 9593.22574163857,
+      "mean_es_residual_yen": 2918.8217775787616,
+      "mean_excess_over_var_yen": 4135.741549610209,
+      "max_excess_over_var_yen": 39455.42720246486,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 1431,
+        "expected_rate": 0.010000000000000009,
+        "observed_rate": 0.03254639737991266,
+        "likelihood_ratio": 1417.503334856412,
+        "p_value": 3.3031931682684e-310
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 42142,
+        "no_exceedance_to_exceedance": 394,
+        "exceedance_to_no_exceedance": 394,
+        "exceedance_to_exceedance": 1037,
+        "independence_likelihood_ratio": 6459.628438874758,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 7877.13177373117,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 224,
+      "mean_exceedance_episode_length_intervals": 3.1026785714285716,
+      "max_exceedance_episode_length_intervals": 20,
+      "multi_interval_exceedance_share": 0.8546762589928057,
+      "mean_var_yen": 10764.377729257641,
+      "mean_expected_shortfall_yen": 14307.721380011912,
+      "mean_exceedance_loss_yen": 15391.48201438849,
+      "mean_expected_shortfall_on_exceedance_yen": 14922.234221713537,
+      "mean_es_residual_yen": 469.2477926749525,
+      "mean_excess_over_var_yen": 4311.122302158274,
+      "max_excess_over_var_yen": 35460.0,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 695,
+        "expected_rate": 0.010000000000000009,
+        "observed_rate": 0.015806950509461428,
+        "likelihood_ratio": 127.29241521208132,
+        "p_value": 1.603226197742726e-29
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 43048,
+        "no_exceedance_to_exceedance": 224,
+        "exceedance_to_no_exceedance": 224,
+        "exceedance_to_exceedance": 471,
+        "independence_likelihood_ratio": 3464.996967916134,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 3592.2893831282154,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 299,
+      "mean_exceedance_episode_length_intervals": 2.431438127090301,
+      "max_exceedance_episode_length_intervals": 20,
+      "multi_interval_exceedance_share": 0.7909215955983494,
+      "mean_var_yen": 9093.760917030568,
+      "mean_expected_shortfall_yen": 11274.282722145032,
+      "mean_exceedance_loss_yen": 12967.372764786795,
+      "mean_expected_shortfall_on_exceedance_yen": 11630.778208494852,
+      "mean_es_residual_yen": 1336.5945562919424,
+      "mean_excess_over_var_yen": 3769.2297111416783,
+      "max_excess_over_var_yen": 28950.000000000004,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 727,
+        "expected_rate": 0.010000000000000009,
+        "observed_rate": 0.016534752547307133,
+        "likelihood_ratio": 158.44720174432405,
+        "p_value": 2.4713035663675737e-36
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 42941,
+        "no_exceedance_to_exceedance": 299,
+        "exceedance_to_no_exceedance": 299,
+        "exceedance_to_exceedance": 428,
+        "independence_likelihood_ratio": 2851.35953335281,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 3009.806735097134,
+        "conditional_coverage_p_value": 0.0
+      }
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "forecast_days": 916,
+      "observations": 43968,
+      "exceedance_episode_count": 394,
+      "mean_exceedance_episode_length_intervals": 3.6370558375634516,
+      "max_exceedance_episode_length_intervals": 22,
+      "multi_interval_exceedance_share": 0.8911374738311235,
+      "mean_var_yen": 8105.815310191885,
+      "mean_expected_shortfall_yen": 9285.869234454214,
+      "mean_exceedance_loss_yen": 12510.439637124913,
+      "mean_expected_shortfall_on_exceedance_yen": 9590.991875435671,
+      "mean_es_residual_yen": 2919.447761689242,
+      "mean_excess_over_var_yen": 4138.013170686127,
+      "max_excess_over_var_yen": 39457.885505486694,
+      "kupiec": {
+        "observations": 43968,
+        "exceedances": 1433,
+        "expected_rate": 0.010000000000000009,
+        "observed_rate": 0.03259188500727802,
+        "likelihood_ratio": 1422.318699101561,
+        "p_value": 2.968626295824e-311
+      },
+      "christoffersen": {
+        "no_exceedance_to_no_exceedance": 42140,
+        "no_exceedance_to_exceedance": 394,
+        "exceedance_to_no_exceedance": 394,
+        "exceedance_to_exceedance": 1039,
+        "independence_likelihood_ratio": 6471.94357907388,
+        "independence_p_value": 0.0,
+        "conditional_coverage_likelihood_ratio": 7894.262278175441,
+        "conditional_coverage_p_value": 0.0
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 35,
+      "observed_rate": 0.020103388856978748
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 2213,
+      "observed_rate": 0.05240722760319227
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 411,
+      "observed_rate": 0.039825581395348836
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 968,
+      "observed_rate": 0.08231292517006802
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 485,
+      "observed_rate": 0.036609299516908216
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 384,
+      "observed_rate": 0.044444444444444446
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 53,
+      "observed_rate": 0.004821688500727802
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 844,
+      "observed_rate": 0.07678311499272197
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 1062,
+      "observed_rate": 0.09661572052401747
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 289,
+      "observed_rate": 0.02629184861717613
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 31,
+      "observed_rate": 0.017805858701895463
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 2429,
+      "observed_rate": 0.05752243825040851
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 398,
+      "observed_rate": 0.038565891472868215
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 1233,
+      "observed_rate": 0.1048469387755102
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 622,
+      "observed_rate": 0.04695048309178744
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 207,
+      "observed_rate": 0.023958333333333335
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 76,
+      "observed_rate": 0.006914119359534207
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 878,
+      "observed_rate": 0.07987627365356623
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 1178,
+      "observed_rate": 0.10716885007278021
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 328,
+      "observed_rate": 0.029839883551673944
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 34,
+      "observed_rate": 0.019529006318207927
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 2654,
+      "observed_rate": 0.06285078267459208
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 428,
+      "observed_rate": 0.041472868217054266
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 1323,
+      "observed_rate": 0.1125
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 695,
+      "observed_rate": 0.05246074879227053
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 242,
+      "observed_rate": 0.028009259259259258
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 95,
+      "observed_rate": 0.008642649199417759
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 948,
+      "observed_rate": 0.08624454148471616
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 1257,
+      "observed_rate": 0.11435589519650655
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 388,
+      "observed_rate": 0.03529839883551674
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 46,
+      "observed_rate": 0.026421596783457783
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 2752,
+      "observed_rate": 0.06517157269045872
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 617,
+      "observed_rate": 0.05978682170542635
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 841,
+      "observed_rate": 0.07151360544217687
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 894,
+      "observed_rate": 0.06748188405797101
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 446,
+      "observed_rate": 0.05162037037037037
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 677,
+      "observed_rate": 0.06159024745269287
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 651,
+      "observed_rate": 0.05922489082969432
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 711,
+      "observed_rate": 0.06468340611353712
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 759,
+      "observed_rate": 0.06905021834061136
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 31,
+      "observed_rate": 0.017805858701895463
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 2424,
+      "observed_rate": 0.05740403059653776
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 397,
+      "observed_rate": 0.038468992248062016
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 1228,
+      "observed_rate": 0.10442176870748299
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 622,
+      "observed_rate": 0.04695048309178744
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 208,
+      "observed_rate": 0.024074074074074074
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 75,
+      "observed_rate": 0.006823144104803494
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 877,
+      "observed_rate": 0.07978529839883551
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 1176,
+      "observed_rate": 0.10698689956331878
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 327,
+      "observed_rate": 0.02974890829694323
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 9,
+      "observed_rate": 0.005169442848937392
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 515,
+      "observed_rate": 0.012195988348686859
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 74,
+      "observed_rate": 0.007170542635658915
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 286,
+      "observed_rate": 0.024319727891156464
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 75,
+      "observed_rate": 0.005661231884057971
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 89,
+      "observed_rate": 0.010300925925925925
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 10,
+      "observed_rate": 0.0009097525473071324
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 213,
+      "observed_rate": 0.01937772925764192
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 256,
+      "observed_rate": 0.023289665211062592
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 45,
+      "observed_rate": 0.004093886462882096
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 22,
+      "observed_rate": 0.01263641585295807
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 1409,
+      "observed_rate": 0.03336727686077628
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 189,
+      "observed_rate": 0.018313953488372094
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 810,
+      "observed_rate": 0.06887755102040816
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 350,
+      "observed_rate": 0.026419082125603864
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 82,
+      "observed_rate": 0.00949074074074074
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 35,
+      "observed_rate": 0.0031841339155749635
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 540,
+      "observed_rate": 0.04912663755458515
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 704,
+      "observed_rate": 0.06404657933042213
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 152,
+      "observed_rate": 0.013828238719068414
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 9,
+      "observed_rate": 0.005169442848937392
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 686,
+      "observed_rate": 0.01624553011106638
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 82,
+      "observed_rate": 0.007945736434108527
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 472,
+      "observed_rate": 0.04013605442176871
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 118,
+      "observed_rate": 0.008907004830917874
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 23,
+      "observed_rate": 0.002662037037037037
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 10,
+      "observed_rate": 0.0009097525473071324
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 249,
+      "observed_rate": 0.0226528384279476
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 354,
+      "observed_rate": 0.03220524017467249
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 82,
+      "observed_rate": 0.007459970887918486
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 9,
+      "observed_rate": 0.005169442848937392
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 718,
+      "observed_rate": 0.017003339095839155
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 150,
+      "observed_rate": 0.014534883720930232
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 240,
+      "observed_rate": 0.02040816326530612
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 244,
+      "observed_rate": 0.018417874396135264
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 93,
+      "observed_rate": 0.010763888888888889
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 146,
+      "observed_rate": 0.013282387190684133
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 181,
+      "observed_rate": 0.016466521106259097
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 189,
+      "observed_rate": 0.017194323144104802
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 211,
+      "observed_rate": 0.019195778748180493
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "integrated",
+      "observations": 1741,
+      "exceedances": 22,
+      "observed_rate": 0.01263641585295807
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "area_price_separation",
+      "group": "separated",
+      "observations": 42227,
+      "exceedances": 1411,
+      "observed_rate": 0.03341463992232458
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "autumn",
+      "observations": 10320,
+      "exceedances": 188,
+      "observed_rate": 0.01821705426356589
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "spring",
+      "observations": 11760,
+      "exceedances": 812,
+      "observed_rate": 0.06904761904761905
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "summer",
+      "observations": 13248,
+      "exceedances": 351,
+      "observed_rate": 0.026494565217391304
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "season",
+      "group": "winter",
+      "observations": 8640,
+      "exceedances": 82,
+      "observed_rate": 0.00949074074074074
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "00-06",
+      "observations": 10992,
+      "exceedances": 35,
+      "observed_rate": 0.0031841339155749635
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "06-12",
+      "observations": 10992,
+      "exceedances": 541,
+      "observed_rate": 0.049217612809315865
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "12-18",
+      "observations": 10992,
+      "exceedances": 706,
+      "observed_rate": 0.06422852983988356
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "time_block",
+      "group": "18-24",
+      "observations": 10992,
+      "exceedances": 151,
+      "observed_rate": 0.0137372634643377
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 1107,
+      "observed_rate": 0.06906232453677709
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 295,
+      "observed_rate": 0.02831365774066609
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 1335,
+      "observed_rate": 0.08328654314055774
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 305,
+      "observed_rate": 0.029273442748824263
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 1477,
+      "observed_rate": 0.09214548630607025
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 352,
+      "observed_rate": 0.033784432287167675
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 1279,
+      "observed_rate": 0.07979287541331337
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 485,
+      "observed_rate": 0.04654957289567137
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 1332,
+      "observed_rate": 0.08309938236945537
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.95,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 305,
+      "observed_rate": 0.029273442748824263
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 275,
+      "observed_rate": 0.017156404017717886
+    },
+    {
+      "method": "ewma_filtered_historical",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 69,
+      "observed_rate": 0.006622516556291391
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 824,
+      "observed_rate": 0.05140682512945287
+    },
+    {
+      "method": "gaussian_monte_carlo",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 163,
+      "observed_rate": 0.015644495632978213
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 412,
+      "observed_rate": 0.025703412564726434
+    },
+    {
+      "method": "historical",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 72,
+      "observed_rate": 0.006910452058738843
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 371,
+      "observed_rate": 0.02314554869299395
+    },
+    {
+      "method": "season_time_historical",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 142,
+      "observed_rate": 0.01362894711584605
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "congested",
+      "observations": 16029,
+      "exceedances": 827,
+      "observed_rate": 0.05159398590055524
+    },
+    {
+      "method": "variance_covariance",
+      "confidence_level": 0.99,
+      "dimension": "exposure_boundary_congestion",
+      "group": "uncongested",
+      "observations": 10419,
+      "exceedances": 163,
+      "observed_rate": 0.015644495632978213
+    }
+  ]
+}

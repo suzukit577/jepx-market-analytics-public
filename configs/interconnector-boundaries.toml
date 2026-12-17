@@ -1,0 +1,92 @@
+schema_version = 1
+
+[[boundaries]]
+code = "01"
+label = "北海道・東北間"
+kind = "interconnector"
+forward_source_areas = ["hokkaido"]
+forward_sink_areas = ["tohoku"]
+
+[[boundaries]]
+code = "02"
+label = "東北・東京間"
+kind = "interconnector"
+forward_source_areas = ["tohoku"]
+forward_sink_areas = ["tokyo"]
+
+[[boundaries]]
+code = "03"
+label = "東京・中部間"
+kind = "interconnector"
+forward_source_areas = ["tokyo"]
+forward_sink_areas = ["chubu"]
+
+[[boundaries]]
+code = "04"
+label = "中部・関西間"
+kind = "interconnector"
+forward_source_areas = ["chubu"]
+forward_sink_areas = ["kansai"]
+
+[[boundaries]]
+code = "05"
+label = "中部・北陸間"
+kind = "interconnector"
+forward_source_areas = ["chubu"]
+forward_sink_areas = ["hokuriku"]
+
+[[boundaries]]
+code = "06"
+label = "北陸・関西間"
+kind = "interconnector"
+forward_source_areas = ["hokuriku"]
+forward_sink_areas = ["kansai"]
+
+[[boundaries]]
+code = "07"
+label = "関西・中国間"
+kind = "interconnector"
+forward_source_areas = ["kansai"]
+forward_sink_areas = ["chugoku"]
+
+[[boundaries]]
+code = "08"
+label = "関西・四国間"
+kind = "interconnector"
+forward_source_areas = ["kansai"]
+forward_sink_areas = ["shikoku"]
+
+[[boundaries]]
+code = "09"
+label = "中国・四国間"
+kind = "interconnector"
+forward_source_areas = ["chugoku"]
+forward_sink_areas = ["shikoku"]
+
+[[boundaries]]
+code = "10"
+label = "中国・九州間"
+kind = "interconnector"
+forward_source_areas = ["chugoku"]
+forward_sink_areas = ["kyushu"]
+
+[[boundaries]]
+code = "11"
+label = "北陸フェンス"
+kind = "fence"
+forward_source_areas = ["chubu", "kansai"]
+forward_sink_areas = ["hokuriku"]
+
+[[boundaries]]
+code = "14"
+label = "中部フェンス"
+kind = "fence"
+forward_source_areas = ["chubu"]
+forward_sink_areas = ["hokuriku", "kansai"]
+
+[[boundaries]]
+code = "15"
+label = "関西フェンス"
+kind = "fence"
+forward_source_areas = ["chubu", "hokuriku"]
+forward_sink_areas = ["kansai"]

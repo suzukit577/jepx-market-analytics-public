@@ -1,0 +1,135 @@
+"""実験台帳を変更せず、runと指標を検索する"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date, datetime
+from pathlib import Path
+
+import duckdb
+
+from jepx_market_analytics.experiments.contracts import (
+    ExperimentRun,
+    MetricRecord,
+    RunStatus,
+)
+
+
+def _rows_to_runs(rows: Sequence[tuple[object, ...]]) -> tuple[ExperimentRun, ...]:
+    """DuckDB行を公開契約へ戻し、列順への依存を1か所へ閉じ込める"""
+    return tuple(
+        ExperimentRun(
+            run_id=str(row[0]),
+            run_type=str(row[1]),
+            relative_path=str(row[2]),
+            status=RunStatus(str(row[3])),
+            status_detail=str(row[4]) if row[4] is not None else None,
+            started_at=_timestamp(row[5]),
+            completed_at=_timestamp(row[6]),
+            duration_seconds=_optional_float(row[7]),
+            input_database_fingerprint=str(row[8]) if row[8] is not None else None,
+            config_sha256=str(row[9]) if row[9] is not None else None,
+            source_digest=str(row[10]) if row[10] is not None else None,
+            git_commit=str(row[11]) if row[11] is not None else None,
+            git_dirty=bool(row[12]) if row[12] is not None else None,
+            random_seed=_optional_integer(row[13]),
+            period_start=row[14] if isinstance(row[14], date) else None,
+            period_end=row[15] if isinstance(row[15], date) else None,
+            manifest_sha256=str(row[16]) if row[16] is not None else None,
+        )
+        for row in rows
+    )
+
+
+def _timestamp(value: object) -> datetime | None:
+    """追加timezone依存を避けるため、DuckDBで文字列化した絶対時点を戻す"""
+    return datetime.fromisoformat(value) if isinstance(value, str) else None
+
+
+def _optional_float(value: object) -> float | None:
+    """DuckDBの数値型だけをfloatへ戻す"""
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _optional_integer(value: object) -> int | None:
+    """DuckDBのBIGINTだけをPython整数へ戻す"""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def list_registered_runs(
+    database: Path,
+    *,
+    status: RunStatus | None = None,
+    run_type: str | None = None,
+) -> tuple[ExperimentRun, ...]:
+    """状態とrun種別を任意に絞り、完了時刻の新しい順で返す"""
+    query_select_runs = """
+        SELECT
+            run_id
+            , run_type
+            , relative_path
+            , status
+            , status_detail
+            , CAST(started_at AS VARCHAR) AS started_at
+            , CAST(completed_at AS VARCHAR) AS completed_at
+            , duration_seconds
+            , input_database_fingerprint
+            , config_sha256
+            , source_digest
+            , git_commit
+            , git_dirty
+            , random_seed
+            , period_start
+            , period_end
+            , manifest_sha256
+        FROM
+            experiment_run
+        WHERE
+            (CAST(? AS VARCHAR) IS NULL OR status = ?)
+            AND (CAST(? AS VARCHAR) IS NULL OR run_type = ?)
+        ORDER BY
+            completed_at DESC NULLS LAST
+            , run_id ASC
+        ;
+    """
+    status_value = status.value if status is not None else None
+    parameters = (status_value, status_value, run_type, run_type)
+    with duckdb.connect(str(database), read_only=True) as connection:
+        rows = connection.execute(query_select_runs, parameters).fetchall()
+    return _rows_to_runs(rows)
+
+
+def load_registered_metrics(database: Path, run_id: str) -> tuple[MetricRecord, ...]:
+    """1つのrunの指標を、比較キーが安定する順序で返す"""
+    query_select_metrics = """
+        SELECT
+            run_id
+            , source_artifact
+            , observation_index
+            , metric_name
+            , dimensions_json
+            , metric_value
+        FROM
+            experiment_metric
+        WHERE
+            run_id = ?
+        ORDER BY
+            source_artifact ASC
+            , metric_name ASC
+            , dimensions_json ASC
+            , observation_index ASC
+        ;
+    """
+    with duckdb.connect(str(database), read_only=True) as connection:
+        rows = connection.execute(query_select_metrics, (run_id,)).fetchall()
+    return tuple(
+        MetricRecord(
+            run_id=str(row[0]),
+            source_artifact=str(row[1]),
+            observation_index=int(row[2]),
+            metric_name=str(row[3]),
+            dimensions_json=str(row[4]),
+            metric_value=float(row[5]),
+        )
+        for row in rows
+    )

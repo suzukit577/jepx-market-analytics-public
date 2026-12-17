@@ -1,0 +1,34 @@
+# 公開市場データだけを用いる翌日東京エリア価格予測の比較条件を固定する。
+analysis_id = "price-forecast-v2"
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+
+[window]
+delivery_start = "2023-04-01"
+training_end = "2025-03-31"
+validation_end = "2025-09-30"
+evaluation_end = "2026-10-03"
+
+[features]
+target_area = "tokyo"
+lag_days = [1, 2, 7, 14, 28]
+rolling_window_days = [7, 28]
+topology_lookback_days = 30
+include_fundamentals = false
+demand_weather_lag_days = [2, 7, 14]
+generation_lag_days = [3, 7, 14]
+
+[models]
+random_seed = 577
+random_seeds = [577, 578, 579, 580, 581]
+tree_iterations = 300
+neural_epochs = 40
+early_stopping_patience = 5
+batch_size = 4096
+learning_rate = 0.001
+hidden_size = 64
+quantiles = [0.1, 0.5, 0.9]
+refit_on_validation = true
+
+[output]
+run_dir = "../artifacts"

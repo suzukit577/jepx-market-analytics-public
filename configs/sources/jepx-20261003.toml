@@ -1,0 +1,15 @@
+# 市場分析とリスク計測で共通して使うJEPX入力データ。
+source_id = "jepx-spot-20261003"
+
+[data]
+raw_dir = "../../data/raw/jepx"
+file_template = "spot_summary_{fiscal_year}.csv"
+fiscal_years = [2023, 2024, 2025, 2026]
+encoding = "cp932"
+source_end = "2026-10-03"
+
+[data.expected_sha256]
+"2023" = "443b7126f4fb2676e32e840327c8ae8d774046bec23a36823a716787936adf3d"
+"2024" = "b3131192a4de3e43a6e2fd4f11f26aec2129de2764cdd423d937ca1d4389cd07"
+"2025" = "cf95e1aea783ecac2d876244d99c6610506db2bb4ed1c24c5dc887e7c16731d0"
+"2026" = "fbd1f6a42af5e2a9d74a80dee45b36ba8d8c6e24ecac336743badd0958319f4b"

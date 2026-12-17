@@ -1,0 +1,7 @@
+frequency,price_measure,factor,observation_count,pearson_correlation,status
+monthly,monthly_mean,coal_import,29,0.33361098018088076,ok
+monthly,monthly_mean,crude_oil_import,29,0.806410199189398,ok
+monthly,monthly_mean,lng_import,29,0.6638758321247265,ok
+monthly,monthly_max,coal_import,29,0.04878960091419383,ok
+monthly,monthly_max,crude_oil_import,29,0.5547657114836249,ok
+monthly,monthly_max,lng_import,29,0.26194062491329545,ok

@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <!-- Plotly.js 4.1.1 | https://github.com/plotly/plotly.js/blob/v4.1.1/LICENSE
+MIT License
+
+Copyright (c) 2016-2024 Plotly Technologies Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+    -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="JEPX、OCCTO、気象庁、財務省の公開データから価格、需給、予測、系統制約、単位エクスポージャーのリスクを検証した固定分析"
+    />
+    <title>JEPX Market Analytics</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <a class="brand" href="#top">JEPX Market Analytics</a>
+      <nav aria-label="ページ内ナビゲーション">
+        <a href="#market">市場分析</a>
+        <a href="#regional">予測検証</a>
+        <a href="#risk">リスク検証</a>
+        <a href="#fundamentals">補助分析</a>
+        <a href="#data">データ基盤</a>
+        <a href="https://github.com/suzukit577/jepx-market-analytics-public">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <header class="report-header" id="top">
+        <p class="report-label">公開市場データによる固定分析</p>
+        <h1>JEPX市場の価格構造とリスク</h1>
+        <p class="report-lead">
+          一日前市場の公開データを、市場分析、翌日予測、リスク検証の順に示します。
+          需要、発電、気象、燃料は、追加情報を確認する補助分析として分けています。
+        </p>
+        <dl class="report-meta">
+          <div><dt>全体期間</dt><dd id="period">—</dd></div>
+          <div><dt>連系線期間</dt><dd id="interconnector-period">—</dd></div>
+          <div><dt>提供元</dt><dd id="providers">—</dd></div>
+          <div><dt>実行日</dt><dd id="executed-on">—</dd></div>
+        </dl>
+      </header>
+
+      <section class="section" id="market">
+        <div class="section-heading">
+          <p>01</p>
+          <div><h2>市場概況</h2><p>一日前市場61,536コマの価格水準、約定量、エリア差を確認します。</p></div>
+        </div>
+        <dl class="method-grid" aria-label="市場概況の読み方">
+          <div><dt>目的</dt><dd>後続分析が共通に参照する市場の規模、価格水準、地域差を固定する</dd></div>
+          <div><dt>確認すること</dt><dd>価格と約定量の観測範囲、システムプライスと9エリア価格の差</dd></div>
+          <div><dt>見るもの</dt><dd>30分値、月次平均、エリア別の平均絶対価格差</dd></div>
+          <div><dt>言えること</dt><dd>対象期間の市場水準と地域差まで。公式な市場分断や原因は判定しない</dd></div>
+        </dl>
+        <dl class="summary-grid" id="market-kpis"></dl>
+        <p class="result-statement" id="market-statement">—</p>
+        <div class="figure-grid">
+          <figure class="figure figure-wide">
+            <figcaption id="monthly-chart-caption">
+              <span class="figure-label">図1</span>
+              <span class="figure-title">月次平均システムプライス</span>
+              <span class="figure-note">30分値を月次集約。単位：円/kWh</span>
+            </figcaption>
+            <div class="plotly-chart" id="monthly-chart" role="img" aria-label="月次平均システムプライス" aria-describedby="monthly-chart-caption"></div>
+          </figure>
+          <figure class="figure">
+            <figcaption id="area-bars-caption">
+              <span class="figure-label">図2</span>
+              <span class="figure-title">エリア別の平均絶対価格差</span>
+              <span class="figure-note">システムプライスとの差の絶対値を全期間で平均。単位：円/kWh</span>
+            </figcaption>
+            <div class="plotly-chart plotly-chart-compact" id="area-bars" role="img" aria-label="エリア別の平均絶対価格差" aria-describedby="area-bars-caption"></div>
+          </figure>
+        </div>
+      </section>
+      <section class="section" id="structure">
+        <div class="section-heading">
+          <p>02</p>
+          <div><h2>連系線混雑とエリア価格差</h2><p>容量を確認できた行について、計画潮流が利用可能容量の99%以上となる状態と非混雑状態を比較します。</p></div>
+        </div>
+        <dl class="method-grid" aria-label="連系線分析の読み方">
+          <div><dt>目的</dt><dd>連系線の利用状態と隣接エリアの価格分離の対応を記述する</dd></div>
+          <div><dt>確認すること</dt><dd>容量を判定できる同一母集団で、混雑・非混雑により価格分離が変わるか</dd></div>
+          <div><dt>見るもの</dt><dd>状態別件数、価格分離率、平均絶対価格差、1,000 MW価格応答</dd></div>
+          <div><dt>言えること</dt><dd>混雑と価格差の同時関係まで。因果効果や受渡前の予測力は示さない</dd></div>
+        </dl>
+        <p class="result-statement" id="structure-statement">—</p>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>状態</th><th>価格分離率</th><th>平均絶対価格差</th><th>1,000 MW価格応答</th></tr></thead>
+            <tbody id="state-comparison"></tbody>
+          </table>
+        </div>
+        <div class="subheading">
+          <h3>境界別集計</h3>
+          <p id="structure-note">—</p>
+        </div>
+        <div class="table-wrap">
+          <table class="boundary-table">
+            <thead><tr><th>コード</th><th>境界</th><th>区分</th><th>有効行</th><th>容量判定不能</th><th>平均利用率</th><th>混雑率</th><th>価格分離率</th><th>平均絶対価格差</th></tr></thead>
+            <tbody id="boundary-rows"></tbody>
+          </table>
+        </div>
+        <p class="table-note">各行は境界と30分コマの組です。混雑との同時発生を示す記述統計であり、因果効果ではありません。</p>
+      </section>
+      <section class="section" id="regional">
+        <div class="section-heading">
+          <p>03</p>
+          <div><h2>9エリア横断比較</h2><p>同一の期間・特徴量・損失定義で、予測誤差とVaR超過の地域差を比較します。</p></div>
+        </div>
+        <dl class="method-grid" aria-label="9エリア横断比較の読み方">
+          <div><dt>目的</dt><dd>東京の予測・リスク結果が、同じ条件を9エリアへ適用しても続くか確認する</dd></div>
+          <div><dt>確認すること</dt><dd>共通の日付分割、モデル、損失定義でも基準差と地域差が残るか</dd></div>
+          <div><dt>見るもの</dt><dd>エリア別の予測誤差、前日同コマ基準との差、1 MWh購入のVaR超過率</dd></div>
+          <div><dt>言えること</dt><dd>固定分割での地域差まで。単一期間の勝者を一般的な最良モデルとはしない</dd></div>
+        </dl>
+        <p class="result-statement" id="area-statement">—</p>
+        <figure class="figure area-comparison-figure">
+          <figcaption id="area-comparison-caption">
+            <span class="figure-label">図3</span>
+            <span class="figure-title">前日同コマ基準に対する9エリアのMAE変化率</span>
+            <span class="figure-note">基準からの変化率。正はMAEの低下、負はMAEの上昇</span>
+          </figcaption>
+          <div class="plot-scroll" role="region" aria-label="9エリア比較図。狭い画面では横にスクロールできます" tabindex="0">
+            <div class="plotly-chart plotly-chart-area" id="area-comparison-chart" role="img" aria-label="前日同コマ基準に対する9エリア5候補のMAE変化率" aria-describedby="area-comparison-caption"></div>
+          </div>
+        </figure>
+        <div class="area-selector" id="area-selector" role="group" aria-label="エリア選択"></div>
+        <div class="subheading">
+          <h3 id="area-detail-title">エリア別詳細</h3>
+          <p id="area-detail-note">—</p>
+        </div>
+        <div class="regional-grid">
+          <div class="table-wrap">
+            <table class="comparison-table">
+              <thead><tr><th>予測モデル</th><th>MAE</th><th>RMSE</th><th>スパイクMAE</th></tr></thead>
+              <tbody id="area-forecast-rows"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table class="comparison-table">
+              <thead><tr><th>VaR方式</th><th>水準</th><th>超過率</th><th>Kupiec p値（参考）</th></tr></thead>
+              <tbody id="area-risk-rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="table-note">予測は市場価格履歴だけを使います。VaRは各エリア1 MWh購入の前日同コマ差を、直前365日で推定した結果です。</p>
+      </section>
+      <section class="section" id="forecast">
+        <div class="section-heading">
+          <p>04</p>
+          <div><h2>翌日価格予測</h2><p>同じ時間順分割で、3つの単純基準、Ridge、LightGBM、全結合NNと特徴量条件を比較します。</p></div>
+        </div>
+        <dl class="method-grid" aria-label="翌日価格予測の検証条件">
+          <div><dt>目的</dt><dd>受渡日前までの公開情報で、単純な時系列基準より翌日予測誤差を減らす</dd></div>
+          <div><dt>確認すること</dt><dd>時間順の固定表と非重複90日×4起点で、基準からの改善が続くか</dd></div>
+          <div><dt>見るもの</dt><dd>日次MAE = 48コマの絶対誤差の平均。RMSE、スパイクMAE、分位点区間の被覆率と交差率も併記</dd></div>
+          <div><dt>言えること</dt><dd>固定条件での基準差まで。目的関数が異なるv1から最良モデルは決めない</dd></div>
+        </dl>
+        <p class="result-statement" id="forecast-statement">—</p>
+        <div class="table-wrap">
+          <table class="boundary-table">
+            <thead><tr><th>モデル</th><th>特徴量条件</th><th>MAE</th><th>RMSE</th><th>スパイクMAE</th><th>10–90%被覆率</th><th>交差率</th></tr></thead>
+            <tbody id="forecast-rows"></tbody>
+          </table>
+        </div>
+        <p class="table-note" id="forecast-period-note">単位は円/kWhです。改善しなかったモデルと特徴量条件も掲載しています。</p>
+        <div class="subheading">
+          <h3>複数起点での順位安定性</h3>
+          <p>非重複の90日評価期間を4回使用</p>
+        </div>
+        <p class="result-note" id="rolling-forecast-statement">—</p>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>モデル</th><th>平均MAE</th><th>起点間の範囲</th><th>平均順位</th><th>最小MAE回数</th></tr></thead>
+            <tbody id="rolling-forecast-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section" id="risk">
+        <div class="section-heading">
+          <p>05</p>
+          <div><h2>単位エクスポージャーの裾リスク</h2><p>東京エリア1 MWh購入を共通単位として、全期間推定の3つの分布仮定を比較します。</p></div>
+        </div>
+        <p class="method-note">VaRは損失分布の上側分位点です。実現損失がこの閾値を上回る事象をVaR超過と呼びます。95% VaRなら約5%、99% VaRなら約1%の超過を想定します。</p>
+        <dl class="method-grid" aria-label="リスク検証の計算条件">
+          <div><dt>目的</dt><dd>東京エリア1 MWh購入で、損失分布と価格曲線生成の仮定を比較する</dd></div>
+          <div><dt>確認すること</dt><dd>過去365日で推定した裾の頻度、大きさ、時間依存を再現できるか</dd></div>
+          <div><dt>見るもの</dt><dd>Lₜ = 1,000 × (東京価格ₜ − 東京価格ₜ₋₄₈) の95%・99% VaR、Expected Shortfall、超過率、連続episode、分布スコア</dd></div>
+          <div><dt>言えること</dt><dd>方式間の記述差と校正状態まで。p値はコマを独立試行とみなす参考値で、採否の形式的根拠にはしない</dd></div>
+        </dl>
+        <div class="risk-controls" role="group" aria-label="信頼水準">
+          <span>信頼水準</span>
+          <button data-level="0.95" type="button" aria-pressed="false">95%</button>
+          <button class="active" data-level="0.99" type="button" aria-pressed="true">99%</button>
+        </div>
+        <figure class="figure risk-figure">
+          <figcaption id="risk-bars-caption">
+            <span class="figure-label">図4</span>
+            <span class="figure-title">VaRとExpected Shortfallの方式別推定値</span>
+            <span class="figure-note">東京エリア1 MWh購入の前日同コマ差。単位：円</span>
+          </figcaption>
+          <div class="risk-bars plotly-chart" id="risk-bars" role="img" aria-label="VaRとExpected Shortfallの方式比較" aria-describedby="risk-bars-caption"></div>
+        </figure>
+        <p class="result-statement" id="risk-finding">—</p>
+        <div class="subheading">
+          <h3>365日ローリングVaRの検証</h3>
+          <p>評価期間：2024-04-01 – 2026-10-03</p>
+        </div>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>方法</th><th>超過数</th><th>観測超過率</th><th>Kupiec p値（参考）</th><th>複数コマ超過</th><th>最長連続</th><th>平均ES残差</th></tr></thead>
+            <tbody id="backtest-rows"></tbody>
+          </table>
+        </div>
+        <p class="result-statement" id="backtest-finding">—</p>
+        <div class="subheading">
+          <h3>翌日価格曲線シナリオのモデル比較</h3>
+          <p>各方式100,000本、翌日48コマを同時生成</p>
+        </div>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>曲線生成規則</th><th>水準</th><th>平均損失</th><th>VaR</th><th>Expected Shortfall</th></tr></thead>
+            <tbody id="path-risk-rows"></tbody>
+          </table>
+        </div>
+        <p class="result-statement" id="path-risk-finding">—</p>
+        <div class="subheading">
+          <h3>99% VaRの条件別超過率</h3>
+          <p>市場状態は事後診断にだけ使用</p>
+        </div>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>条件</th><th>観測数</th><th>超過数</th><th>超過率</th></tr></thead>
+            <tbody id="backtest-condition-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section" id="fundamentals">
+        <div class="section-heading">
+          <p>06</p>
+          <div><h2>公開ファンダメンタルズ</h2><p>需要、気象、公開発電実績、燃料輸入単価と東京価格の同時点の関係を記述します。</p></div>
+        </div>
+        <dl class="method-grid" aria-label="公開ファンダメンタルズ分析の読み方">
+          <div><dt>目的</dt><dd>公開市場要因の利用可能範囲と東京エリア価格との共変動を把握する</dd></div>
+          <div><dt>確認すること</dt><dd>粒度、欠測、公表境界を保って比較可能な系列を作れるか</dd></div>
+          <div><dt>見るもの</dt><dd>データ期間と件数、日次・月次のPearson相関、予測への特徴追加差</dd></div>
+          <div><dt>言えること</dt><dd>同時変動と固定条件での増分まで。因果効果や一般的な予測力は示さない</dd></div>
+        </dl>
+        <dl class="summary-grid" id="fundamentals-kpis"></dl>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>頻度</th><th>価格</th><th>要因</th><th>観測数</th><th>Pearson相関</th></tr></thead>
+            <tbody id="fundamentals-rows"></tbody>
+          </table>
+        </div>
+        <figure class="figure risk-figure">
+          <figcaption id="fundamental-value-caption">
+            <span class="figure-label">図5</span>
+            <strong class="figure-title">公開ファンダメンタルズの増分予測価値</strong>
+            <span class="figure-note">市場履歴だけの同一モデルに対する日次MAE変化率。負値は改善、正値は悪化。同日実績は非運用の診断条件</span>
+          </figcaption>
+          <div id="fundamental-value-chart" class="plotly-chart plotly-chart-area" role="img" aria-label="特徴群とモデルごとの日次MAE変化率" aria-describedby="fundamental-value-caption"></div>
+        </figure>
+        <p class="result-statement" id="fundamentals-finding">—</p>
+      </section>
+      <section class="section" id="data">
+        <div class="section-heading">
+          <p>07</p>
+          <div><h2>データの利用可否</h2><p>取得、自動化、加工結果の公開、版の再現を分けて判断します。</p></div>
+        </div>
+        <div class="data-summary" id="data-summary"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>データ</th><th>区分</th><th>自動取得</th><th>加工結果の公開</th><th>判定</th></tr></thead>
+            <tbody id="eligibility-rows"></tbody>
+          </table>
+        </div>
+        <p class="table-note">詳細な条件と再確認の契機は、リポジトリの「データソースと利用可否」を正本とします。</p>
+      </section>
+
+      <section class="scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">解釈上の制約</h2>
+        <ul id="limitations"></ul>
+      </section>
+    </main>
+
+    <footer>
+      <p id="attribution">—</p>
+      <p>個人による非公式な分析であり、JEPX、OCCTO、気象庁、財務省その他のデータ提供機関とは提携・協力関係にありません。取引、投資、ヘッジまたは設備運用に関する助言ではありません。</p>
+    </footer>
+    <script>window.__DASHBOARD_DATA__ = __DASHBOARD_PAYLOAD__;</script>
+    <script src="plotly.min.js" defer></script>
+    <script src="finding-rules.js" defer></script>
+    <script src="app.js" defer></script>
+    <script src="area-comparison.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "delivery_start_date": "2025-04-01",
+  "delivery_end_date": "2026-10-03",
+  "market_state_rows": 281286,
+  "analysis_eligible_rows": 262584,
+  "ambiguous_boundary_price_rows": 18219,
+  "congestion_classified_rows": 255436,
+  "capacity_unavailable_rows": 7148,
+  "capacity_unavailable_and_price_separated_rows": 3861,
+  "congested_rows": 92799,
+  "price_separated_rows": 77123,
+  "congested_and_price_separated_rows": 63526,
+  "congested_price_separation_rate": 0.6845547904611041,
+  "uncongested_price_separation_rate": 0.05986337672239404,
+  "mean_abs_spread_when_congested_yen_per_kwh": 3.385086153945622,
+  "mean_abs_spread_when_uncongested_yen_per_kwh": 0.17142889928727112,
+  "mean_sensitivity_when_congested_yen_per_kwh": 0.6910717787907407,
+  "mean_sensitivity_when_uncongested_yen_per_kwh": 0.6828622638145072
+}

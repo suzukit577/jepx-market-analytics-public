@@ -1,0 +1,22 @@
+# 東京エリア1 MWh購入を基準単位とし、3つの裾リスク計測を比較する。
+analysis_id = "risk-baseline-v1"
+jepx_source_config = "sources/jepx-20261003.toml"
+source_config_sha256 = "019e8946dc6ae740b13d47cc6c73c9904f098096823559de6882706b8b2856bb"
+
+[window]
+delivery_start = "2023-04-01"
+delivery_end = "2026-10-03"
+lag_intervals = 48
+
+[exposure]
+name = "tokyo_purchase_1_mwh"
+factor_ids = ["system_price", "tokyo_basis"]
+weights_mwh = [1.0, 1.0]
+
+[methods]
+confidence_levels = [0.95, 0.99]
+monte_carlo_simulations = 100000
+random_seed = 20261004
+
+[output]
+run_dir = "../artifacts"

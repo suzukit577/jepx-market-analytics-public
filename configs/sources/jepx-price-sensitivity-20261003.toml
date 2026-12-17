@@ -1,0 +1,15 @@
+# JEPX一日前市場と同じ受渡期間へ結合する価格感応度の固定版。
+source_id = "jepx-price-sensitivity-20261003"
+
+[data]
+raw_dir = "../../data/raw/jepx/price_sensitivity"
+file_template = "virtualprice_{fiscal_year}.csv"
+fiscal_years = [2023, 2024, 2025, 2026]
+encoding = "cp932"
+source_end = "2026-10-03"
+
+[data.expected_sha256]
+"2023" = "ba603c7bd6d88b4ed89cfda9c1738fd7090e10132be50b47abba91aad878207d"
+"2024" = "78337c175859a2373b84a1e6a56a8eb1825eb4c438791e50f6f7c2c6e83330ab"
+"2025" = "23604ef8eedbe634e0da12b518962eec89b8167ba183ad1dacb5095096331701"
+"2026" = "6245b345c847930f6620e159f3079ee4c95c5917051fef23f40f6097ad30bba1"

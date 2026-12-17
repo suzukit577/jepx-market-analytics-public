@@ -1,0 +1,19 @@
+# 公開市場データだけで全国9エリアの分布、予測、VaR検証を比較する。
+analysis_id = "area-comparison-v2"
+forecast_config = "forecast-v2.toml"
+forecast_config_sha256 = "63bd5288deea5ed6fdb43b6cbebe39d95be41a217b13c0de359de42998e6af67"
+risk_backtest_config = "risk-backtest.toml"
+risk_backtest_config_sha256 = "61bebf9ade1a82248b8b9fde68657ad52059d6636f41890d98a037685c6e8711"
+areas = [
+    "hokkaido",
+    "tohoku",
+    "tokyo",
+    "chubu",
+    "hokuriku",
+    "kansai",
+    "chugoku",
+    "shikoku",
+    "kyushu",
+]
+[output]
+run_dir = "../artifacts"
