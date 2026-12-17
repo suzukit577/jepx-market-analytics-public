@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- Scoped the initial cloud migration to data acquisition, validation, medallion updates, and versioned handoff to local analytics. Added execution limits to the existing Delta publication job.
+- The dashboard now reports daily purchase risk from the v3 backtest. The table shows the number and percentage of days on which losses exceeded each threshold.
 - Added a seeded, sequential Optuna robustness study for LightGBM and MLP hyperparameters inside the nested rolling-origin boundary while retaining the explicit Ridge grid and prior manual candidates.
 - Added fixed results and a publication figure for nested rolling-origin analysis of demand, weather, generation, derived, and same-day diagnostic fundamentals across Ridge, LightGBM, and MLP, with paired inference and distribution-shift diagnostics.
 - Added a versioned Japanese market-calendar master that combines Cabinet Office holidays with JEPX's published forward daytime-delivery exclusions without treating them as spot-market closures.

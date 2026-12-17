@@ -16,8 +16,6 @@ make security
 
 macOSでLightGBM読込み時にOpenMPが見つからない場合は、`brew install libomp`を一度実行する。Python依存は引き続き`uv.lock`から同期する。
 
-掲載結果の再現にAzure環境は不要である。実環境では未検証の転送処理は[別の手順](azure-databricks.md)に分けている。
-
 ## 公開データの取得
 
 取得対象のファイル名とSHA-256は設定へ固定している。完了年度はファイル全体、進行年度は`source_end`までの元バイト列を照合する。締切後に追記されたコマは解析対象から除くが、締切以前の訂正や形式変更はハッシュ不一致として停止する。
@@ -114,7 +112,7 @@ make rolling-forecast
 
 EDAは分布、季節性、自己相関、スパイク区間、エリア相関を`artifacts/market-eda-v1-<run_id>/`へ保存する。分析期間の最終完全日については、集約前の48コマを`observed_day_price.csv`へ保存し、固定した公開JSONと図から日内変動を確認できるようにする。予測比較は、前日同コマ、前週同コマ、同曜日・同コマ中央値、Ridge、LightGBM、全結合NN（MLP）の6候補を1つの時間順分割で学習する。複数起点比較も同じ6候補を非重複の90日評価期間4回で反復学習し、日次MAE差の移動ブロック・ブートストラップ区間を保存する。全評価予測はGit管理外とし、公開文書には検査済みの集計と上記1日分だけを置く。
 
-MLPもCPUで実行し、GPUやクラウドを前提としない。モデル数を増やす代わりに、同じ候補を9エリアと複数起点で繰り返し評価する。
+MLPもCPUで実行し、GPUは必要ない。モデル数を増やす代わりに、同じ候補を9エリアと複数起点で繰り返し評価する。
 
 
 ## 9エリア比較と表示
@@ -177,7 +175,7 @@ uv run --locked jepx-market validate-topology configs/topology.toml
 make topology
 ```
 
-日次曲線の0次PHとbottleneck距離はGUDHI、点群と距離行列のRips PHはRipser.pyで計算する。全diagramと日次指標は`artifacts/market-topology-v1-<run_id>/`へ保存する。現在の固定版はCPUで約20秒で完了し、GPUやクラウドを必要としない。欠けた日は補間せず、除外日を`topology_summary.json`へ記録する。[数式と4用途の区別](../design/topology-methodology.md)
+日次曲線の0次PHとbottleneck距離はGUDHI、点群と距離行列のRips PHはRipser.pyで計算する。全diagramと日次指標は`artifacts/market-topology-v1-<run_id>/`へ保存する。現在の固定版はCPUで約20秒で完了し、GPUは必要ない。欠けた日は補間せず、除外日を`topology_summary.json`へ記録する。[数式と4用途の区別](../design/topology-methodology.md)
 
 ## ローカル拡張データ
 

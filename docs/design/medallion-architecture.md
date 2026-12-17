@@ -6,7 +6,7 @@
 
 この文書は、公式データを取得してから分析結果を作るまでの保存責務と、層を移るときの処理を定義する。データの利用条件は[データソース](../sources/data-sources.md)、個々の分析方法は[分析設計](analysis-design.md)、実行コマンドは[実行ガイド](../guides/getting-started.md)を正本とする。
 
-現在のデータ量と更新頻度では、単一ホスト上のPythonとDuckDBで必要な処理を再現できる。本プロジェクトにおけるプロダクションレベルとは、分散基盤を導入することではなく、入力版、変換契約、品質検査、失敗時の状態、公開版を機械的に追跡できる状態を指す。ローカル再現の正本は維持し、同じ契約をAzure Databricks、ADLS Gen2、Delta Lake、Unity Catalogへ移す経路を段階的に追加する。
+現在のデータ量と更新頻度では、1台のPCでPythonとDuckDBを使ってすべての処理を再現できる。どの版のデータを使い、どう変換し、どの検査を通過したかを記録する。更新に失敗した場合も、処理が止まった段階と、参照できる版を区別できるようにする。
 
 ## 全体構造
 
@@ -133,18 +133,8 @@ warehouse構築は新しいrun directoryで行い、既存の公開DBを直接�
 
 ファンダメンタルズ構築も新しいrun内で全relationを検査し、合格後だけ`data/fundamentals-warehouse/market.duckdb`と`current.json`を原子的に更新する。カタログはDuckDBファイルのSHA-256と、取得時刻を除く全base tableの論理フィンガープリントを保持する。分析設定は後者を固定し、中核結果と拡張結果の入力内容を区別する。HJKSなど同じ過去版を再取得できない入力や、公開条件を満たさない入力はこの経路へ混在させない。
 
-## Delta公開境界
-
-`export-delta-staging`は、検査済み中核DuckDBのカタログに定義した13 relationをParquetへ物理化する。DuckDBのviewもその時点の値をParquetへ固定し、warehouse contract version、run ID、file hash、論理フィンガープリント、relation別行数、Parquet hashを`manifest.json`へ保存する。受け渡し版は`artifacts/`配下に置き、Git管理しない。
-
-Databricks jobはUnity Catalog Volumeへ転送した受け渡し版を再検査し、各relationを`<relation>_history`へrun ID付きで保存する。同じrun IDは`replaceWhere`で置換し、再実行時の重複を防ぐ。全relationのDelta行数が一致した後だけ`operations.warehouse_release`へ完了行を保存する。元のrelation名を持つviewは最新の完了releaseだけを返すため、途中停止したrunへ通常参照先が切り替わらない。
-
-現在のクラウド経路はDuckDBからDeltaへの公開を対象とし、Raw取得と層間変換はまだローカルで行う。各層をSparkへ移す前に、値のfingerprint、時刻型、`NULL`、浮動小数点、再実行、失敗時の切替えをDuckDB版と照合する。詳細は[Azure Databricks実行設計](cloud-execution.md)を正本とする。
-
 ## 運用と変更管理
 
-現在は全件再構築を標準とする。入力規模に対して処理時間が小さく、差分更新よりも、同じ入力版から全relationを再生成する方が訂正とschema変更を検証しやすいためである。
+通常は毎回すべてのデータを再構築する。現在のデータ量なら短時間で処理でき、差分だけを更新するよりも、同じ入力から全テーブルとビューを作り直すほうが訂正やスキーマ変更の影響を確かめやすい。
 
 schemaまたは層間契約を破壊的に変更する場合は、warehouse契約版を更新し、データカタログ、合成入力によるintegration test、固定分析の入力hashを同じ変更で更新する。取得件数、変換件数、除外件数、validation結果、所要時間をrun metadataから追跡できるようにする。
-
-ローカルでは全件再構築を標準とする。クラウドではrun ID付き履歴表を保持し、scheduleを設定せず手動jobから始める。1回のDBU、所要時間、storage増分、再実行結果を測定した後に取得と変換の移行範囲を決める。

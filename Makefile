@@ -1,4 +1,4 @@
-.PHONY: sync hooks-install hooks-run lint typecheck test build check security-static security dashboard figures db-preview data-catalog delta-staging fundamentals-data-catalog experiment-index experiment-list eda fundamentals-eda forecast forecast-fundamentals fundamental-study fundamental-study-optuna rolling-forecast topology area-comparison path-risk acquire-fundamentals fundamentals validate-dashboard validate-code-language validate-docs validate-config
+.PHONY: sync hooks-install hooks-run lint typecheck test build check security-static security dashboard figures db-preview data-catalog fundamentals-data-catalog experiment-index experiment-list eda fundamentals-eda forecast forecast-fundamentals fundamental-study fundamental-study-optuna rolling-forecast topology area-comparison path-risk acquire-fundamentals fundamentals validate-dashboard validate-code-language validate-docs validate-config
 
 sync:
 	uv venv --allow-existing --prompt jepx-market-analytics .venv
@@ -43,9 +43,6 @@ db-preview:
 
 data-catalog:
 	uv run --locked jepx-market build-data-catalog
-
-delta-staging:
-	uv run --locked jepx-market export-delta-staging
 
 fundamentals-data-catalog:
 	uv run --locked jepx-market build-fundamentals-data-catalog

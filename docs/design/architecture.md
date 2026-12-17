@@ -2,7 +2,7 @@
 
 更新日：2026-10-16
 
-この文書はコードの責務と依存方向を定義する。リポジトリの目的、分析ごとの入力・処理・公開出力、読者別の入口は[リポジトリマップ](../overview/repository-map.md)を正本とする。
+ここでは、各モジュールが担当する処理と依存関係を示す。分析の目的、入力データ、計算方法、公開している結果からコードを探すには[リポジトリマップ](../overview/repository-map.md)を参照する。
 
 ## リポジトリ構成
 
@@ -25,10 +25,6 @@ Git管理する主要なディレクトリと設定ファイルは次のよう�
 │   ├── reference/             規約、決定一覧、ロードマップ
 │   ├── sources/               データソースと利用条件の調査
 │   └── results/               条件を固定した分析結果
-├── infra/
-│   └── azure/terraform/       Azure・Databricks・Unity CatalogのIaC
-├── databricks/
-│   └── resources/             Declarative Automation Bundleのjob定義
 ├── scripts/                   独立した監査とリポジトリ保守
 ├── src/
 │   └── jepx_market_analytics/ 実行時に使うPythonパッケージ
@@ -36,7 +32,6 @@ Git管理する主要なディレクトリと設定ファイルは次のよう�
 │   ├── integration/           CLIとパイプラインの結合検証
 │   └── unit/                  領域別の単体・契約検証
 ├── Makefile                   開発・分析コマンドの入口
-├── databricks.yml             Databricks bundleの入口
 ├── pyproject.toml             パッケージ、依存関係、ツール設定
 └── uv.lock                    固定した依存関係
 ```
@@ -108,8 +103,6 @@ warehouse/
 ├── catalog.py       中核市場DBのカタログ生成
 ├── catalog_contracts.py 2種類のカタログで共有するrelation契約
 ├── market_catalog_relations.py 中核市場カタログのrelation一覧
-├── delta_export.py  検査済みDuckDBからhash付きParquet受け渡し版を作る
-├── databricks_publish.py  Volume上の受け渡し版を版管理Delta表へ公開する
 ├── pipeline.py      ローカル利用を含む市場DBの実行フロー
 └── validation.py    中核市場DBの層間契約検査
 ```
@@ -150,8 +143,6 @@ flowchart LR
 ```
 
 `core`は他の領域へ依存しない。JEPXの9エリア識別子は`core/areas.py`だけで定義し、取得、分析、TDA、warehouseで同じ順序を参照する。`core/artifacts.py`はrun ID、開始・完了時刻、設定・依存・Git参照の保存、成果物ハッシュ、完了manifestの契約を持ち、個別pipelineは計算結果と固有metadataだけを渡す。`data`は市場、連系線、需要、発電、気象、燃料を含む公式データの取得と検査までを担当し、分析コードを参照しない。HTTPS取得の間隔、timeout、再試行は`data/http.py`を共通境界とする。`analytics`は検査済み市場データの共通フレーム、因子、探索的集計を担当する。`forecasting`は時間順の特徴量、予測モデル、初回比較で使った日次状態点群の位相特徴、評価を担当し、`forward.py`は確認的評価の凍結と1回限りの採点境界を持つ。`topology`は入力とfiltrationが異なる4用途を独立した契約で扱い、日次曲線PHの要約だけを、予測への追加効果を測る専用分析へ渡す。`topology/pipeline.py`は4用途の計算順序、`topology/artifacts.py`は表形式の出力契約、要約、永続化を担当する。`risk`は市場因子を損失へ換算し、ローリング検証と翌日価格曲線シナリオ生成を行う。`studies`は、9エリア比較のように複数領域の公開インターフェースを固定条件で組み合わせ、個別アルゴリズムを持たない。`warehouse`は保存、集計、データカタログ、読み取り専用プレビューを担当し、`pipeline.py`の共通ビルドへ公開・ローカルprofileの差だけを渡す。`experiments`は領域固有のモデルを参照せず、完了・未完了・破損runを判定し、実行条件と有限な数値指標を検索用に索引化する。`pruning.py`は公開参照と最新版を保護した完了runの整理計画を担当する。`presentation`は固定済みの公開結果と利用可否文書だけを読み、取得・分析処理へ依存しない。公開文書用の市場EDA、市場状態、予測、ファンダメンタルズ、リスク、TDA図は入力契約と変更理由が異なるため個別moduleへ分け、`figure_style.py`でMatplotlibの表示規則、`figure_output.py`でSVG保存とアクセシビリティ契約を共有し、`figures.py`は一括生成だけを担当する。ファンダメンタルズ増分価値図は`fundamental_value_models.py`で固定JSONを検査し、`figure_fundamental_value.py`で描画する。分析フローはデータ座標を持たない概念図として`figure_overview.py`で直接SVGを構成する。ダッシュボードのPlotly資産は`builder.py`がサイトへ同梱し、9エリア比較の対話処理は専用JavaScriptへ分ける。
-
-クラウド連携も`warehouse`の保存境界に置く。`delta_export.py`はDatabricksへ依存せず不変のParquet版を作り、`databricks_publish.py`はPySpark runtimeだけに依存してDelta履歴表と現在版viewを更新する。取得や分析のロジックを外部integrationへ複製しない。
 
 この依存方向はテストで確認している。ルートの`cli.py`にはコマンド登録と共通の例外処理だけを置き、各コマンドの処理は担当パッケージに残す。
 

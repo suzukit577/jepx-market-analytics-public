@@ -40,8 +40,6 @@ flowchart TD
 
 Raw、Bronze、Silver、Reference、Goldの責務と品質検査は[メダリオンアーキテクチャ](../design/medallion-architecture.md)を正本とする。元CSV、DuckDB、実行成果物はGit管理外に置き、公開リポジトリには取得・変換コード、固定設定、集計結果、入力ハッシュを残す。
 
-上図は掲載した分析結果の生成経路である。このほか、検査済みDuckDBからハッシュ付きParquetを作り、Unity Catalog Volumeを経由して実行ID付きのDelta履歴表へ転送するコードがある。この経路は掲載結果に使用しておらず、実環境での動作は未検証である。保存契約と版の切替えは[Azure Databricks実行設計](../design/cloud-execution.md)を参照する。
-
 分析成果物は実行ごとの変更しない正本として残し、ローカル実験台帳はそのマニフェスト、設定、環境、要約を横断検索する派生索引として再構築する。台帳は市場データの変換層には加えず、分析成果物より後の管理境界に置く。状態判定、4表の粒度、指標比較とGit境界は[実験成果物と台帳](../design/experiment-management.md)に記載する。
 
 ## 2つのWarehouse
@@ -53,7 +51,7 @@ Raw、Bronze、Silver、Reference、Goldの責務と品質検査は[メダリオ
 | `data/public-warehouse/market.duckdb` | JEPX市場・価格感応度、OCCTO連系線 | 市場構造、基準EDA、TDA、リスクの最短再現経路 |
 | `data/fundamentals-warehouse/market.duckdb` | 中核DB＋OCCTO需要・発電、気象庁、財務省 | 市場要因EDAと予測特徴の追加比較 |
 
-拡張Warehouseは中核DBを直接変更しない。新しいrunへコピーしてSilverとGoldを追加し、両方のvalidationに合格した版だけを日常参照用へ置き換える。現在の拡張DBは約710 MBで、ユニット別発電実績約592万行が大半を占める。全件再構築は個人用コンピュータで完了するため、Databricks導入の理由は現時点の処理限界ではなく、同じ契約を管理storage、Delta、権限、jobへ移して運用を検証することにある。
+拡張DBを構築するときは、検査済みの中核DBを新しい実行用ディレクトリにコピーし、SilverとGoldを追加する。中核と拡張の両方の検査に合格した版だけで、日常の参照に使うDBを置き換える。拡張DBは約710 MBで、ユニット別発電実績の約592万行が大半を占める。全件を個人用PCで再構築できる。
 
 ## 層間の主な変換
 

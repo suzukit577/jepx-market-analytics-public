@@ -16,12 +16,11 @@ dist/
 data/*
 !data/README.md
 artifacts/
-/infra/azure/terraform/.terraform/
-/infra/azure/terraform/*.tfstate
-/infra/azure/terraform/*.tfstate.*
-/infra/azure/terraform/*.tfplan
-/infra/azure/terraform/terraform.tfvars
-/.databricks/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
 /configs/forward/*.lock.json
 /poetry.toml
 

@@ -4,19 +4,19 @@
 
 ## 目的
 
-このリポジトリの目的は、公開情報だけでJEPX一日前市場の価格構造、翌日予測、損失分布を分析し、結論を入力版、計算条件、実装、検証結果まで追跡できる形で示すことである。
+JEPX一日前市場の価格構造、翌日価格の予測、損失の分布を公開情報から分析する。各結果から、使ったデータの版、計算条件、実装、検証結果をたどれる。
 
-公式データを取得・検査するコード、条件を固定した分析、結果の妥当性を確認する時間順評価、公開可能なレポートと図を1つの実行経路としてまとめている。適用範囲は市場参加者の外側から観測できる情報に限り、特定事業者のポジションやヘッジを入力する運用画面は対象外とする。
+公式データを取得・検査し、条件を固定して分析する。予測は時系列に沿って評価し、結果をレポートと図にまとめる。対象は市場の外から観測できる情報に限る。特定の事業者がポジションやヘッジを入力して使う画面は用意していない。
 
 ## 提供する3つの成果物
 
 | 成果物 | 何を確認できるか | 主な入口 |
 | --- | --- | --- |
-| データ基盤 | どの公式データを、どの版・単位・品質条件で分析へ渡したか | [データフロー](data-flow.md)、[Goldデータモデル](../design/gold-data-model.md)、[データカタログ](../results/data-catalog-v1.md) |
-| 分析と検証 | 市場、予測、リスクに対して何を計算し、未知期間で何が成立したか | [分析結果](../results/README.md)、各方法論 |
-| 公開表示と再現証跡 | 図表、機械可読な固定結果、設定、実行ID、ハッシュをどこで確認できるか | `docs/results/`、`docs/assets/`、[実験管理](../design/experiment-management.md) |
+| データ基盤 | 公式データの出典、版、単位、品質検査の条件 | [データフロー](data-flow.md)、[Goldデータモデル](../design/gold-data-model.md)、[データカタログ](../results/data-catalog-v1.md) |
+| 分析と検証 | 市場、予測、リスクの計算方法と評価期間中の結果 | [分析結果](../results/README.md)、各方法論 |
+| 公開した図表と再現用の記録 | 図表、機械可読な固定結果、設定、実行ID、ハッシュをどこで確認できるか | `docs/results/`、`docs/assets/`、[実験管理](../design/experiment-management.md) |
 
-データ基盤は分析の前提を保証し、分析コードは問いに答え、公開表示は結果と解釈の範囲を伝える。3つは同じ分析の入力、計算、検証、出力として接続する。
+各分析で使ったデータと計算条件を確認するときは、下の図を入力から順にたどる。結果の解釈と制約は、対応するレポートに記載した。
 
 ## 入力から公開結果まで
 
@@ -33,7 +33,7 @@ flowchart LR
 
 1つの実行単位（run）は、入力DuckDBと設定を読み、計算結果と検証結果を`artifacts/`へ保存する。公開対象に選んだ要約だけを`docs/results/`と`docs/assets/`へ固定し、同じ固定結果から`site/`を生成する。元CSV、DuckDB、全予測値、モデル実行の中間成果物はGitへ含めない。
 
-掲載した分析結果はローカルで生成した。DuckDBからDeltaへの転送処理は実環境で未検証であり、上図の生成経路に含まない。未実装の取得・変換・ローカルへの受け渡しも含め、[実装範囲と検証状況](../design/cloud-execution.md)に整理した。
+掲載した分析結果はすべてローカルで生成した。
 
 ## 分析ごとの対応
 
@@ -44,7 +44,7 @@ flowchart LR
 | VaRと価格曲線の想定確率は実績と合うか | 東京価格の前日同コマ差、仮想1 MWh購入 | VaR・Expected Shortfall、Kupiec・Christoffersen検定、5日次状態モデル | [VaRバックテスト](../results/risk-backtest-v1.md)、[価格曲線シナリオv3](../results/path-risk-v3.md) | 平均分布スコアと裾校正は一致せず、指標を分けて検証する必要がある |
 | 追加データや位相特徴に増分価値があるか | 需要、発電、気象、燃料輸入、価格曲線PH | 同時相関、特徴群別の内側モデル選択と複数起点評価、PH追加比較 | [市場要因EDA](../results/fundamentals-eda-v1.md)、[増分予測価値](../results/fundamental-predictive-value-v1.md)、[TDA分析](../results/market-topology-v1.md) | 全遅行実績・派生特徴とPHは採用を支持しない。需要・気象の一部は市場履歴との差を区別できず、将来検証候補として残る |
 
-数値、実行ID、入力・設定のSHA-256はリンク先の個別結果を正本とする。この表は結論の入口であり、数値の正本ではない。
+各レポートには、表の結論に対応する数値、実行ID、入力データと設定のSHA-256を記載している。
 
 ## 成果物の置き場所
 
@@ -54,8 +54,6 @@ flowchart LR
 | `src/jepx_market_analytics/` | 取得、固定参照マスタ、Warehouse、分析、検証、表示の実装 | 対象 | 計算方法と責務境界をレビューする |
 | `data/` | Raw、DuckDB、ローカル台帳 | `README.md`以外は対象外 | ローカルで元データと検査済みDBを扱う |
 | `artifacts/` | 実行単位の予測値、指標、設定、環境、manifest | 対象外 | 実行結果を再集計し、実行間を比較する |
-| `infra/azure/terraform/` | Azure・Databricks・Unity Catalogのresource定義 | 対象 | クラウド構成と費用境界をレビューする |
-| `databricks/`、`databricks.yml` | Delta公開jobのbundle定義 | 対象 | deploy対象と実行引数を確認する |
 | `docs/results/` | 公開レポートと固定JSON・CSV | 対象 | 結論、条件、機械可読な要約を確認する |
 | `docs/assets/` | 固定結果から生成したSVG | 対象 | READMEと結果文書の図を確認する |
 | `site/` | Plotlyを同梱した静的ダッシュボード | 対象外 | 公開表示をローカルで確認する |
@@ -87,6 +85,5 @@ presentation  固定結果から図と静的ダッシュボードを生成
 | 入力から出力まで追いたい | この文書、[データフロー](data-flow.md)、[Goldデータモデル](../design/gold-data-model.md) |
 | 数式と判定条件を確認したい | [分析設計](../design/analysis-design.md)、[評価設計](../design/evaluation-design.md) |
 | ローカルで再実行したい | [実行ガイド](../guides/getting-started.md)、[設定一覧](../../configs/README.md) |
-| Azure Databricksへ公開したい | [クラウド実行設計](../design/cloud-execution.md)、[実行ガイド](../guides/azure-databricks.md) |
 | 実装をレビューしたい | [実装構成](../design/architecture.md)、`src/jepx_market_analytics/`、`tests/` |
 | データを公開結果へ使える理由を確認したい | [データソースと利用可否](../sources/data-sources.md) |

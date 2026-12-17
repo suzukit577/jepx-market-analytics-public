@@ -1,15 +1,15 @@
 # JEPX Market Analytics
 
-This independent study forecasts all 48 half-hourly prices in Japan’s day-ahead electricity market. In a [retrospective Tokyo comparison](docs/results/price-forecast-rolling-v1.md) from 29 September 2025 to 23 September 2026, three models achieved lower mean absolute error than a baseline that reused the previous day’s price for each interval.
-In a [separate v3 backtest](docs/results/path-risk-v3.md), daily purchase cost increases exceeded the Ornstein–Uhlenbeck model’s 95% threshold on 74 of 368 days (20.11% versus 5% expected). These historical results do not establish future performance or constitute trading advice. [Japanese dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Data sources and terms](docs/sources/data-sources.md)
+This independent study tests how well public data can predict prices for the 48 half-hour intervals in Japan’s day-ahead electricity market. In a [backtest for Tokyo](docs/results/price-forecast-rolling-v1.md) from 29 September 2025 to 23 September 2026, three models had lower mean absolute errors than a forecast that used the previous day’s price for each interval.
+A [separate backtest](docs/results/path-risk-v3.md) measured how much more it cost to buy 1 MWh in each interval than on the previous day. The increase exceeded the daily Ornstein–Uhlenbeck model’s 95% threshold on 74 of 368 days (20.11%, compared with the expected 5%). These historical results do not establish future performance or constitute trading advice. [Dashboard in Japanese](https://suzukit577.github.io/jepx-market-analytics-public/) · [Data sources and terms](docs/sources/data-sources.md)
 
-JEPX一日前市場の翌日48コマの価格を、過去の市場価格や約定量からどこまで予測できるかを調べます。もう1つの問いは、毎コマ1 MWhずつ買うと仮定したとき、前日と比べて購入費がどれだけ増えうるかです。公式データの取得からDuckDBへの保存、予測、リスク計測、図表の生成までをローカルで実行できます。
+JEPX一日前市場で、過去の価格や約定量から翌日の48コマの価格をどこまで予測できるかを調べます。毎コマ1 MWhずつ買うと仮定し、1日分の購入費が前日よりどれほど増える可能性があるかも検証します。公式データの取得、DuckDBへの保存、価格予測、リスク計測、図表の作成はすべて手元のPCで実行できます。
 
-東京の過去360日を使った比較では、3つの学習モデルがいずれも前日同コマの価格を使う予測より平均絶対誤差を抑えました。購入費の上振れを別に検証したところ、日次OUモデルが推定した95%上限を超えた日は、想定の5%に対して368日中74日（20.11%）でした。点予測の改善が損失の見積もりにも役立つかは未検証です。[分析の範囲と前提](docs/overview/project.md#主題と中心の問い)に、2つの検証の関係を記載しています。
+東京エリアの360日分を比較すると、3つの学習モデルはいずれも、前日の同じコマの価格をそのまま使う予測より平均絶対誤差が小さくなりました。購入費の増加額を別に検証したところ、日次OUモデルの95%上限を超えた日は368日中74日（20.11%）で、想定の5%を上回りました。点予測の改善が損失の見積もりにも役立つかは未検証です。[分析の範囲と前提](docs/overview/project.md#主題と中心の問い)で、2つの検証の関係を説明しています。
 
-本プロジェクトは個人による非公式分析であり、日本卸電力取引所（JEPX）、電力広域的運営推進機関（OCCTO）、気象庁、財務省その他のデータ提供機関とは提携・協力関係にありません。出典は各結果文書と図に表示し、公表データを加工して作成しています。
+個人で行った非公式の分析です。日本卸電力取引所（JEPX）、電力広域的運営推進機関（OCCTO）、気象庁、財務省をはじめ、各データ提供機関とは提携・協力関係にありません。公表データを加工して作成したレポートと図には、それぞれ出典を示しています。
 
-市場参加者の外側から観測できる情報だけを扱います。特定事業者のポジション、契約、費用、設備制約、ヘッジは推定しません。このリポジトリが提供するものと成果物の場所は[リポジトリマップ](docs/overview/repository-map.md)、主要な結論は[分析結果](docs/results/README.md)にまとめています。
+扱うのは公開情報に限ります。特定の事業者のポジション、契約、費用、設備制約、ヘッジは推定しません。コードと成果物の場所は[リポジトリマップ](docs/overview/repository-map.md)、主な結論は[分析結果](docs/results/README.md)から確認できます。
 
 ## クイックスタート
 
@@ -67,7 +67,7 @@ make area-comparison figures dashboard experiment-index
 | 損失分布と価格曲線生成の仮定を比較する | 過去の評価期間で裾の頻度・大きさ・依存を再現できるか | VaR・Expected Shortfall・超過診断・分布スコア。[VaRバックテスト](docs/results/risk-backtest-v1.md)・[価格曲線](docs/results/path-risk-v3.md) | v3でOUの依存を修正しても日次VaRの校正不良が残る。平均分布スコアと裾の適合を分けて判断する |
 | 公開市場要因と位相特徴の増分価値を調べる | 特徴群、モデル条件、評価期間を分けても市場履歴モデルを改善するか | 相関・対標本損失差。[市場要因EDA](docs/results/fundamentals-eda-v1.md)・[増分予測価値](docs/results/fundamental-predictive-value-v1.md)・[TDA](docs/results/market-topology-v1.md) | 全遅行実績と派生特徴は3モデルで悪化。需要・気象の一部は差を区別できず、予報入力での将来検証候補として残る |
 
-分析区分と適用範囲は[分析の範囲と前提](docs/overview/project.md#プロジェクトの構成)、入力から出力までの対応とコードの読み方は[リポジトリマップ](docs/overview/repository-map.md)を正本とします。数式と固定パラメータは[分析設計](docs/design/analysis-design.md)、[予測方法論](docs/design/forecast-methodology.md)、[リスク計測の定義](docs/design/risk-methodology.md)に記載しています。
+各分析で分かることとその限界は[分析の範囲と前提](docs/overview/project.md#プロジェクトの構成)で説明しています。入力データから計算結果までコードを追うには[リポジトリマップ](docs/overview/repository-map.md)を参照してください。数式と固定したパラメータは[分析設計](docs/design/analysis-design.md)、[予測方法論](docs/design/forecast-methodology.md)、[リスク計測の定義](docs/design/risk-methodology.md)に記載しています。
 
 ## 主な分析結果
 
@@ -131,7 +131,7 @@ VaRの超過率が想定値に近いだけでは、リスクモデルが妥当�
 
 ## 制約と次の検証
 
-9エリア予測は1つの固定分割で、複数起点の結果は東京360日だけです。PHも1つの前処理と東京に限られます。価格曲線シナリオは翌日48コマを1つの評価時点から同時に生成するもので、複数日にわたる価格軌跡ではありません。次の検証は[ロードマップ](docs/reference/roadmap.md)に記載しています。
+9エリアの比較では、学習期間と評価期間の分け方を1通りに固定しました。評価の開始日を変えて予測を比べたのは東京エリアの360日分だけです。PHの検証も東京に限り、前処理は1通りです。価格曲線のシナリオは、ある時点から見た翌日48コマの価格をまとめて生成します。複数日にわたる価格の推移は扱いません。次の検証は[ロードマップ](docs/reference/roadmap.md)に記載しています。
 
 ## データとライセンス
 

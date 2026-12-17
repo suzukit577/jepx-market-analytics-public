@@ -14,7 +14,6 @@ from jepx_market_analytics.warehouse.config import (
     load_market_source,
     load_warehouse_config,
 )
-from jepx_market_analytics.warehouse.delta_export import export_delta_staging
 from jepx_market_analytics.warehouse.fundamentals.catalog import build_fundamentals_catalog
 from jepx_market_analytics.warehouse.fundamentals.pipeline import build_fundamentals_warehouse
 from jepx_market_analytics.warehouse.pipeline import (
@@ -127,24 +126,6 @@ def register_commands(commands: Subparsers) -> None:
     run_fundamentals.add_argument("config", type=Path)
     run_fundamentals.set_defaults(handler=_run_fundamentals)
 
-    delta_export = commands.add_parser(
-        "export-delta-staging",
-        help="検査済みDuckDBをDatabricks受け渡し用Parquetへ変換する",
-    )
-    delta_export.add_argument(
-        "warehouse_dir",
-        nargs="?",
-        type=Path,
-        default=Path("data/public-warehouse"),
-    )
-    delta_export.add_argument(
-        "output_root",
-        nargs="?",
-        type=Path,
-        default=Path("artifacts/databricks-staging"),
-    )
-    delta_export.set_defaults(handler=_export_delta_staging)
-
 
 def _validate(args: argparse.Namespace) -> int:
     """ローカル限定データを含む全入力設定を検証する"""
@@ -223,11 +204,4 @@ def _preview(args: argparse.Namespace) -> int:
 def _run_fundamentals(args: argparse.Namespace) -> int:
     """Raw版からファンダメンタルズ拡張warehouseを構築する"""
     build_fundamentals_warehouse(args.config)
-    return 0
-
-
-def _export_delta_staging(args: argparse.Namespace) -> int:
-    """検査済み中核warehouseをクラウド公開用の不変な版へ変換する"""
-    output = export_delta_staging(args.warehouse_dir, args.output_root)
-    logger.info("Delta受け渡し版を保存しました: %s", output)
     return 0

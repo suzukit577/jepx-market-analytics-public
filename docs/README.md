@@ -1,6 +1,6 @@
 # 文書一覧
 
-このリポジトリが何を入力し、何を計算し、何を出力するかは[リポジトリマップ](overview/repository-map.md)からたどれます。分析区分と適用範囲は[分析の範囲と前提](overview/project.md#プロジェクトの構成)、固定した数値は個別の`results/`文書を正本とします。
+[リポジトリマップ](overview/repository-map.md)から、各分析で使うデータ、計算方法、結果の保存先をたどれます。分析の区分と適用範囲は[分析の範囲と前提](overview/project.md#プロジェクトの構成)、計算条件を固定したときの数値は`results/`内の各レポートを参照してください。
 
 ## まず読む
 
@@ -21,8 +21,6 @@
 | 目的別の取得範囲、定義、時点、品質契約 | [目的別データ取得範囲と定義](sources/data-intake-inventory.md) |
 | 祝休日とJEPX先渡昼間型受渡日の正本 | [市場カレンダーマスタ](design/market-calendar.md) |
 | RawからGoldまでの層間処理 | [メダリオンアーキテクチャ](design/medallion-architecture.md) |
-| 初回公開の分析には使わない転送処理の設計 | [実装範囲と未検証の項目](design/cloud-execution.md)・[ADR 0004](adr/0004-cloud-data-pipeline-boundary.md) |
-| Azure Databricksへの転送を試す場合（実環境では未検証） | [実行ガイド](guides/azure-databricks.md) |
 | GoldのER図、粒度、論理キー、結合関係 | [Goldデータモデル](design/gold-data-model.md) |
 | 実行成果物、ハッシュ、検索用台帳 | [実験管理](design/experiment-management.md) |
 | DuckDBの構造と件数 | [中核カタログ](results/data-catalog-v1.md)・[ファンダメンタルズカタログ](results/fundamentals-data-catalog-v1.md) |
