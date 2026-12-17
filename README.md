@@ -1,5 +1,8 @@
 # JEPX Market Analytics
 
+This independent study forecasts all 48 half-hourly prices in Japan’s day-ahead electricity market. In a [retrospective Tokyo comparison](docs/results/price-forecast-rolling-v1.md) from 29 September 2025 to 23 September 2026, three models achieved lower mean absolute error than a baseline that reused the previous day’s price for each interval.
+In a [separate backtest](docs/results/path-risk-v3.md), daily increases in purchase costs exceeded the Ornstein–Uhlenbeck model’s 95% threshold on 74 of 368 days (20.11% versus the expected 5%). [Japanese dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Data sources and terms](docs/sources/data-sources.md)
+
 JEPX一日前市場の翌日48コマの価格を、過去の市場価格や約定量からどこまで予測できるかを調べます。もう1つの問いは、毎コマ1 MWhずつ買うと仮定したとき、前日と比べて購入費がどれだけ増えうるかです。公式データの取得からDuckDBへの保存、予測、リスク計測、図表の生成までをローカルで実行できます。
 
 東京の過去360日を使った比較では、3つの学習モデルがいずれも前日同コマの価格を使う予測より平均絶対誤差を抑えました。購入費の上振れを別に検証したところ、日次OUモデルが推定した95%上限を超えた日は、想定の5%に対して368日中74日（20.11%）でした。点予測の改善が損失の見積もりにも役立つかは未検証です。[分析の範囲と前提](docs/overview/project.md#主題と中心の問い)に、2つの検証の関係を記載しています。
