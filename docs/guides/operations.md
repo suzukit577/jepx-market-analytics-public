@@ -2,13 +2,13 @@
 
 [日本語](../ja/guides/operations.md) · [Documentation](../README.md)
 
-Updated 2026-12-17
+Updated 2026-12-27
 
 ## Scope
 
 This guide explains how to build a market DuckDB database from pinned public inputs, select it for routine use and identify the state left by a failure. See [Data sources](../sources/data-sources.en.md) for acquisition and publication conditions, [Medallion architecture](../design/medallion-architecture.md) for transformations and quality criteria and [Getting started](getting-started.md) for individual commands.
 
-The current implementation is a manual batch process on one host. It includes no continuously running API, scheduler, external monitoring, alerts, uninterrupted switchover or remote backups. Monitoring here means checks performed at the end of each batch.
+The market warehouse is updated manually on one host. It includes no continuously running API, scheduler, external monitoring, alerts, uninterrupted switchover or remote backups. Monitoring here means checks performed at the end of each batch.
 
 ## Managed states
 
@@ -163,7 +163,7 @@ Record candidate set changes in the [candidate trial ledger](../results/forecast
 
 ## Current operational limits
 
-- There is no scheduler, retry queue, notification system or service-level objective.
+- Warehouse updates have no scheduler, retry queue, notification system or service-level objective.
 - The publisher relies on POSIX `flock`. Current support is limited to a single filesystem on macOS or Linux.
 - The database and `current.json` are replaced atomically per file without a shared transaction.
 - Incomplete runs are never deleted automatically. For completed runs, the `jepx-market prune-runs` dry run lists deletion candidates while protecting published references and each study’s latest run.
@@ -180,6 +180,8 @@ uv run --locked jepx-market prune-runs --apply
 ```
 
 ## Recording the 2027 Tokyo forecasts
+
+The [registration](../results/forecast-risk-2027q1-registration.json) was created on 27 December 2026. To check it, use a separate checkout of commit `a01e0287fd4cfa65b624bc9d547a69edb1d6dc3f` and copy the registration byte for byte to `data/q1/registration.json`. The commit that adds the registration changes the tip of `main`. Run the daily command on the pinned revision and keep the original registration. The recorder rejects backdating.
 
 Build the pinned public market DuckDB in a clean Git checkout. Run `make forecast-risk` for the [retrospective study](../results/forecast-risk-v1.md). For a new prospective registration run the first command once before 10:00 JST on 31 December 2026. Run the second command on that same commit thereafter. The check rejects changes to the configuration, dependency lock, commit or historical database.
 

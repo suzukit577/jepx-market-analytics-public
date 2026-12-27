@@ -39,6 +39,6 @@ Ridgeに自身の誤差を加えると、前日値に比べてMAEは0.255円/kWh
 
 [対象の公開市場データベース](../guides/operations.md)を構築し、`make forecast-risk`を実行する。`artifacts/forecast-risk-v1-*/summary.json`を[公開した集計](../../results/forecast-risk-v1.json)と照合できる。日別スコア、設定、依存関係、実行記録も手元に残る。[設定](../../../configs/forecast-risk-v1.toml)に入力版と日付を固定した。[予測](../design/forecast-methodology.md#東京の点予測と購入費の比較)、[リスク計測](../design/risk-methodology.md#東京の点予測と購入費の比較)、[評価設計](../design/evaluation-design.md#東京の点予測と購入費の比較)に計算方法を記載した。校正期間の隣り合う日に依存があり得るため、エネルギースコアでは365曲線の全組合せを使う。v3のローリングシミュレーションとは条件が異なる。
 
-過去の前日価格を締切前に利用できたと仮定した。[前向き評価](../guides/operations.md#2027年の東京の予測記録)には、締切前の予測と実績が90日分必要であり、結果はまだ出ていない。
+過去の前日価格を締切前に利用できたと仮定した。[前向き評価](../guides/operations.md#2027年の東京の予測記録)には、締切前の予測と実績が90日分必要であり、結果はまだ出ていない。2026年12月27日に[実行するコードのコミット、設定と依存関係のハッシュ、過去データの識別値](../../results/forecast-risk-2027q1-registration.json)を記録した。
 
 出典：[日本卸電力取引所](https://www.jepx.jp/electricpower/market-data/spot/)の一日前市場データを加工して作成。
