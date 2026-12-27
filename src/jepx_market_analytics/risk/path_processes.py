@@ -77,7 +77,7 @@ def _positive_semidefinite_covariance(values: FloatMatrix) -> FloatMatrix:
     return np.asarray((eigenvectors * clipped) @ eigenvectors.T, dtype=np.float64)
 
 
-def _filtered_changes(
+def filtered_daily_changes(
     changes: FloatMatrix,
     half_life_days: float,
     initialization_days: int,
@@ -136,7 +136,7 @@ def calibrate_process(
             },
         )
     if model == "filtered_day_vector_bootstrap":
-        _, mean_change, current_scale = _filtered_changes(
+        _, mean_change, current_scale = filtered_daily_changes(
             additive_changes,
             ewma_half_life_days,
             ewma_initialization_days,
@@ -259,7 +259,7 @@ def simulate_price_paths(
             price_cap,
         )
     if calibration.model == "filtered_day_vector_bootstrap":
-        residuals, mean_change, current_scale = _filtered_changes(
+        residuals, mean_change, current_scale = filtered_daily_changes(
             additive_changes,
             _scalar(parameters, "ewma_half_life_days"),
             int(_scalar(parameters, "ewma_initialization_days")),

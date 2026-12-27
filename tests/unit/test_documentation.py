@@ -42,6 +42,7 @@ EXPECTED_SECTIONS = {
 }
 LINK_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 ANALYSIS_RESULT_REPORTS = (
+    "forecast-risk-v1.md",
     "area-comparison-v1.md",
     "fundamental-predictive-value-v1.md",
     "fundamentals-eda-v1.md",
@@ -318,3 +319,23 @@ def test_math_uses_github_compatible_boundaries() -> None:
     assert not invalid_display, "Use fenced math blocks in: " + ", ".join(invalid_display)
     assert not invalid_inline, "Separate inline math from prose in: " + ", ".join(invalid_inline)
     assert not invalid_macros, "Replace unsupported math macros in: " + ", ".join(invalid_macros)
+
+
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_archived_results_use_public_files(base: Path) -> None:
+    """旧コードの取得を求めず、日英の照合値を公開済みJSONと比べる"""
+    import hashlib
+
+    for name in (
+        "area-comparison-v1",
+        "price-forecast-v1",
+        "price-forecast-fundamentals-v1",
+        "price-forecast-rolling-v1",
+        "path-risk-v1",
+        "path-risk-v2",
+    ):
+        report = (base / "results" / f"{name}.md").read_text()
+        archived = DOCS / "results" / f"{name}.json"
+        assert "git worktree add" not in report
+        assert hashlib.sha256(archived.read_bytes()).hexdigest() in report
+        assert archived.relative_to(ROOT).as_posix() in report

@@ -1,0 +1,13 @@
+analysis_id = "forecast-risk-v1"
+database = "../data/public-warehouse/market.duckdb"
+database_fingerprint = "ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6"
+history_start = "2023-04-01"
+fit_end = "2024-09-30"
+calibration_end = "2025-09-30"
+historical_end = "2026-10-03"
+forward_start = "2027-01-01"
+forward_end = "2027-03-31"
+ridge_penalty = 1.0
+block_days = 7
+resamples = 2000
+seed = 577

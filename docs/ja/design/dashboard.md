@@ -82,3 +82,5 @@ make validate-dashboard
 Pagesへ含めるのは、検査済みJSONを埋め込んだHTML、CSS、JavaScriptと、同梱した`plotly.min.js`だけである。元CSV、DuckDB、取得時の応答、全期間の個別コマ、個別設備の明細は配信しない。Plotlyは、月次価格、エリア差、9エリア予測、VaR比較で値と系列を探索するために使う。ライブラリ本体を生成時にPython packageから取り出してサイトへ含めるため、外部CDN、Webフォント、分析APIには依存しない。
 
 表示値は丸めるが、埋め込みJSONには検査済みの数値を保持する。通常は集計値を公開し、データ利用条件を再確認したJEPX価格に限って、固定ルールで選んだ1日の48コマを市場入力の例として公開する。全期間の30分値、元CSV、DuckDBは公開しない。新しいデータを追加する場合は、先に[データソースと利用可否](../../sources/data-sources.md)を更新し、公開可能と判断した値だけを入力契約へ追加する。
+
+東京の点予測と購入費を比較する表は、[5方式の集計](../../results/forecast-risk-v1.json)を参照し、`presentation/templates/index.html` で更新する。`test_cost_comparison_matches_archived_study` で2行の数値を照合してから `make dashboard` で再生成する。

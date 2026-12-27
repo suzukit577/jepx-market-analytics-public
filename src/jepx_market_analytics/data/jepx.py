@@ -12,7 +12,7 @@ from urllib.request import Request
 
 from jepx_market_analytics.data.config import JepxDataConfig
 from jepx_market_analytics.data.contracts import JST, SourceRecord
-from jepx_market_analytics.data.http import fetch, public_data_headers
+from jepx_market_analytics.data.http import FetchResponse, fetch, public_data_headers
 from jepx_market_analytics.data.jepx_snapshot import verify_jepx_payload
 from jepx_market_analytics.data.price import (
     SOURCE_COLUMNS,
@@ -64,6 +64,23 @@ def _download_manifest(
     }
 
 
+def fetch_spot_csv(filename: str) -> FetchResponse:
+    """公式の年度ダウンロードフォームから市場CSVを取得する"""
+    form = {"dir": "spot_summary", "file": filename}
+    # Refererがないと空の本文がHTTP 200で返ることがあるため、公式画面と同じ値を付ける
+    request = Request(
+        DOWNLOAD_URL,
+        data=urlencode(form).encode("ascii"),
+        headers={
+            **public_data_headers("text/csv,application/octet-stream;q=0.9,*/*;q=0.8"),
+            "Referer": SOURCE_PAGE,
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+    return fetch(request, timeout=30, min_interval=1.0)
+
+
 def download_data(config: JepxDataConfig) -> list[SourceRecord]:
     """既存ファイルを上書きせず、未取得の年度CSVだけを公式フォームから取得する"""
     config.raw_dir.mkdir(parents=True, exist_ok=True)
@@ -94,18 +111,7 @@ def download_data(config: JepxDataConfig) -> list[SourceRecord]:
                     ),
                 )
             continue
-        # Refererがないと空の本文がHTTP 200で返ることがあるため、公式画面と同じ値を付ける
-        request = Request(
-            DOWNLOAD_URL,
-            data=urlencode(form).encode("ascii"),
-            headers={
-                **public_data_headers("text/csv,application/octet-stream;q=0.9,*/*;q=0.8"),
-                "Referer": SOURCE_PAGE,
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-            method="POST",
-        )
-        response = fetch(request, timeout=30, min_interval=1.0)
+        response = fetch_spot_csv(filename)
         payload = response.payload
         response_headers = response.headers
         # HTTPが成功しても空ファイルの可能性があるため、保存前に内容とハッシュを検査する

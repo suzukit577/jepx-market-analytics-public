@@ -74,16 +74,17 @@ CRPSとEnergy Scoreは小さい方がよい。ただし、日次OUの最小値�
 - 公開済みv2の日次OUは独立innovationという実装条件のため裾を大幅に過小評価し、OU型モデル一般の評価には使えない
 - 結果は東京、直前365日窓、固定したEWMA半減期と因子数に限られ、校正済み確率予測としての採用を意味しない
 
-## 来歴と再生成
+## 来歴と保存結果の照合
 
 - 実行ID：`path-risk-v2-20261012T025100Z-5d810ffc`
 - 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
 - 設定SHA-256：`5d8d4f349b53374f1c1c237882ce3ddecd63e09721b24c88b5e509cc76d221e9`
 - 固定結果：[要約JSON](../../results/path-risk-v2.json)・[固定時点CSV](../../results/path-risk-v2.csv)
 
+公開履歴には当時の実装が含まれないため、現在のコードでこの版を再計算することはできない。以下のコマンドをリポジトリのルートで実行すると、公開した要約JSONのバイト列を照合できる。
+
 ```sh
-git worktree add ../jepx-market-analytics-path-risk-v2 f79945f
-make -C ../jepx-market-analytics-path-risk-v2 path-risk
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/path-risk-v2.json').read_bytes()).hexdigest() != '78d463c38e60b1850f4933cb2cbc44dc4fbc5d688a9ab024b98bb58a5fa8b549')"
 ```
 
 現行HEADの`make path-risk`は修正版`path-risk-v3`を実行するため、この固定結果とは一致しない。

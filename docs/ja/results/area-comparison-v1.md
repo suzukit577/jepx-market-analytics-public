@@ -47,16 +47,17 @@
 
 リスク側の5方式と数値は[機械可読結果](../../results/area-comparison-v1.json)に含む。東京と同じ1 MWh購入条件を各エリアへ置くため、事業者の実数量やヘッジ後損益を表さない。
 
-## 来歴と再生成
+## 来歴と保存結果の照合
 
 - 実行ID：`area-comparison-v1-20261011T135421Z-073c4bbc`
 - 設定SHA-256：`474f06094f565c9a70d6f79f6d6072bd6534951600a1ebe440da0dcfc46dbbf2`
 - 予測設定SHA-256：`c4a1729d4bec2c414a412c41479738ff97adbf1e8a34dba4b263021b8daea47a`
 - 固定結果：[要約JSON](../../results/area-comparison-v1.json)
 
+公開履歴には当時の実装が含まれないため、現在のコードでこの版を再計算することはできない。以下のコマンドをリポジトリのルートで実行すると、公開した要約JSONのバイト列を照合できる。
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 area-comparison
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/area-comparison-v1.json').read_bytes()).hexdigest() != '3349726f681b51d9d4360f9eef39751eb91dfc6a0b581fdeaf3a7fa0ab6c5326')"
 ```
 
 現行HEADの`make area-comparison`は目的関数とseed集合を更新した`area-comparison-v2`を実行する。

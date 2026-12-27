@@ -61,7 +61,7 @@ PH追加はRidgeを0.4%、LightGBMを0.9%悪化させた。これは固定した
 - PH特徴は同じ比較条件で追加価値を示さなかった
 - モデル順位の一般化には、複数の時間分割と地域を変えた評価が必要である
 
-## 来歴と再生成
+## 来歴と保存結果の照合
 
 - 実行ID：`price-forecast-v1-20261011T135009Z-0b86f34b`
 - 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
@@ -69,9 +69,10 @@ PH追加はRidgeを0.4%、LightGBMを0.9%悪化させた。これは固定した
 - 予測値CSV SHA-256：`26a1a0b4a85f66be7cfb03c3f10e00b5e198bbe792434213d4af3a5c6d34df93`
 - 固定結果：[要約JSON](../../results/price-forecast-v1.json)・[評価指標CSV](../../results/price-forecast-metrics-v1.csv)
 
+公開履歴には当時の実装が含まれないため、現在のコードでこの版を再計算することはできない。以下のコマンドをリポジトリのルートで実行すると、公開した要約JSONのバイト列を照合できる。
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 forecast
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/price-forecast-v1.json').read_bytes()).hexdigest() != '238c30ac98334c65ecc653d5c8930c6bbb8503e21b1dc3acf4fe987b80a83808')"
 ```
 
 現行HEADの`make forecast`は祝休日、5 seed、LightGBM中央値を含む`price-forecast-v2`を実行するため、この固定結果とは一致しない。

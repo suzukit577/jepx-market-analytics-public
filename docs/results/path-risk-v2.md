@@ -74,16 +74,17 @@ The additive bootstrap produced 23 exceedances at 95% and 7 at 99%. The correspo
 - Independent innovations caused the published v2 daily OU implementation to understate the tail substantially. This result cannot support a general assessment of OU models.
 - These findings apply only to Tokyo with the preceding 365-day window, fixed EWMA half-life and fixed factor count. They do not justify adoption as a calibrated probabilistic forecast.
 
-## Provenance and reproduction
+## Provenance and archive integrity
 
 - Run ID `path-risk-v2-20261012T025100Z-5d810ffc`
 - Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
 - Configuration SHA-256 `5d8d4f349b53374f1c1c237882ce3ddecd63e09721b24c88b5e509cc76d221e9`
 - Archived results include the [summary JSON](path-risk-v2.json) and [fixed-origin CSV](path-risk-v2.csv).
 
+The public history does not include the implementation used for this run. To check the archived summary, run the following command from the repository root. It verifies the file bytes without rerunning the historical model.
+
 ```sh
-git worktree add ../jepx-market-analytics-path-risk-v2 f79945f
-make -C ../jepx-market-analytics-path-risk-v2 path-risk
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/path-risk-v2.json').read_bytes()).hexdigest() != '78d463c38e60b1850f4933cb2cbc44dc4fbc5d688a9ab024b98bb58a5fa8b549')"
 ```
 
 At the current HEAD, `make path-risk` runs the corrected `path-risk-v3` and will not reproduce these archived values.

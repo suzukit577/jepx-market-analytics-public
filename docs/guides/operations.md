@@ -178,3 +178,16 @@ First inspect the default dry run when cleaning artifacts. The latest run per an
 uv run --locked jepx-market prune-runs
 uv run --locked jepx-market prune-runs --apply
 ```
+
+## Recording the 2027 Tokyo forecasts
+
+Build the pinned public market DuckDB in a clean Git checkout. Run `make forecast-risk` for the [retrospective study](../results/forecast-risk-v1.md). For a new prospective registration run the first command once before 10:00 JST on 31 December 2026. Run the second command on that same commit thereafter. The check rejects changes to the configuration, dependency lock, commit or historical database.
+
+```sh
+uv run --locked jepx-market freeze-forecast-risk configs/forecast-risk-v1.toml data/q1/registration.json
+uv run --locked jepx-market daily-forecast-risk configs/forecast-risk-v1.toml data/q1/registration.json data/q1/days
+```
+
+Run the daily command before 10:00 JST each morning from 31 December 2026 through 30 March 2027. It requests the FY2026 annual CSV from [JEPX](https://www.jepx.jp/electricpower/market-data/spot/) without credentials, validates all 48 slots through the day before delivery and saves the bytes, timestamp, point forecasts and hashes of inputs and paths. For manual acquisition use `record-forecast-risk` with the same three arguments plus `--csv FILE`. On 1 April the daily command retrieves the full fiscal year. It scores once if all 90 timestamps, inputs and replayed predictions match. For manual scoring use `score-forecast-risk` with those three arguments followed by the full CSV path. Times depend on the local clock and have no external attestation.
+
+Retry failures with the same inputs before the deadline. Never overwrite a saved day or backfill a missed deadline. Investigate revised Tokyo prices separately. Keep raw data, predictions and daily records out of Git.

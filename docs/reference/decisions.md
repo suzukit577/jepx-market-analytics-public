@@ -9,7 +9,7 @@ The table records adopted analysis policies and decisions needed to understand t
 | Decision | Rationale |
 | --- | --- |
 | Study how well tomorrow’s prices and the risk of higher purchase costs can be estimated | Evaluate additional information separately through point errors, distribution forecasts and the frequency of large losses. See [ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md). |
-| Reserve chapter 5 for the untested link between point forecasts and scenarios, starting with 48 next-day Tokyo prices | Assess effects and limits under a daily loss measured against the same intervals yesterday. Separate studies provide no evidence yet for their combination. |
+| [Compare Tokyo point forecasts with daily cost thresholds](../results/forecast-risk-v1.md) and reserve 2027 Q1 | Average price errors on previously examined dates cannot establish prospective tail performance. |
 | Archive each input vintage available at the forecast origin | Prevent later revisions from leaking into forecasts. |
 | Freeze prospective specifications before 10:00 JST on the day before first delivery | Candidates adjusted with information available at or after the [standard bidding deadline](../design/evaluation-design.md#rolling-origin-price-forecast-comparison) cannot count as tested on unseen data. |
 | Use the name JEPX Market Analytics | Keep the scope open to studies beyond a single method such as price forecasting. |

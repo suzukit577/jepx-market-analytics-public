@@ -63,16 +63,17 @@ An earlier comparison of the same 4 evaluation periods included CatBoost, which 
 
 The configuration starting on 2026-10-04 was a planning example at the time. A confirmatory conclusion requires scoring at least 90 previously unseen days obtained after the specification is frozen, with a single scoring pass. See [prospective forecast evaluation](../guides/operations.md#prospective-forecast-evaluation) for the freeze deadline and scoring procedure.
 
-## Provenance and reproduction
+## Provenance and archive integrity
 
 - Run ID `price-forecast-rolling-v1-20261011T135208Z-83379468`
 - Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
 - Configuration SHA-256 `9484f093cc33d972bc604c8524dde074c8e1bf314a8ec6a2ea0c13df4ea7c182`
 - Archived results include the [summary JSON](price-forecast-rolling-v1.json) and [paired comparison CSV](price-forecast-rolling-v1.csv).
 
+The public history does not include the implementation used for this run. To check the archived summary, run the following command from the repository root. It verifies the file bytes without rerunning the historical model.
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 rolling-forecast
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/price-forecast-rolling-v1.json').read_bytes()).hexdigest() != 'ab336ad017f4a7e821c906e312353daa790c87b05d5b032dfa5454ea4f8f971a')"
 ```
 
 At the current HEAD, `make rolling-forecast` runs `price-forecast-rolling-v2` with 5 seeds and aligned objectives.

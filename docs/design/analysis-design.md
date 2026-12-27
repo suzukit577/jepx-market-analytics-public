@@ -10,7 +10,7 @@ Each research question determines the data, unit of observation, comparison and 
 
 [Project scope and assumptions](../overview/project.md) describes what an outside observer can study. [Evaluation design and decision rules](evaluation-design.md) specifies the primary hypotheses and inference procedures. The [decision log](../reference/decisions.md) records the choices already made.
 
-The [main study](../overview/project.md#research-questions) covers market structure, point forecasts, additional information, increases in purchase costs and the link between forecasts and scenarios. The current studies evaluate point forecasts and daily scenarios separately. The combined experiment still needs an implementation and an evaluation protocol. After refining the [comparison proposed in the roadmap](../reference/roadmap.md#comparing-forecast-based-scenarios), record the final specifications in the methodology and evaluation documents.
+The [study](../overview/project.md) links market structure, forecasts, additional information and the cost of price increases. The [combined comparison](../results/forecast-risk-v1.md) holds dates and inputs fixed. Its retrospective findings are separate from [prospective evaluation](../guides/operations.md#recording-the-2027-tokyo-forecasts).
 
 ## Common procedure
 

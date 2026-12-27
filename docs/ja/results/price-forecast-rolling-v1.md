@@ -63,16 +63,17 @@ MAEの単位は円/kWhである。3つの学習モデルは、4期間の平均�
 
 2026年10月4日開始の設定は当時の計画例である。確認的な結論は、仕様を固定した後に得られる未観測の90日以上を1度だけ採点して判断する。[前向き予測評価](../guides/operations.md#前向き予測評価)に固定期限と採点手順を記載した。
 
-## 来歴と再生成
+## 来歴と保存結果の照合
 
 - 実行ID：`price-forecast-rolling-v1-20261011T135208Z-83379468`
 - 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
 - 設定SHA-256：`9484f093cc33d972bc604c8524dde074c8e1bf314a8ec6a2ea0c13df4ea7c182`
 - 固定結果：[要約JSON](../../results/price-forecast-rolling-v1.json)・[対標本比較CSV](../../results/price-forecast-rolling-v1.csv)
 
+公開履歴には当時の実装が含まれないため、現在のコードでこの版を再計算することはできない。以下のコマンドをリポジトリのルートで実行すると、公開した要約JSONのバイト列を照合できる。
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 rolling-forecast
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/price-forecast-rolling-v1.json').read_bytes()).hexdigest() != 'ab336ad017f4a7e821c906e312353daa790c87b05d5b032dfa5454ea4f8f971a')"
 ```
 
 現行HEADの`make rolling-forecast`は5 seedと目的関数統一を含む`price-forecast-rolling-v2`を実行する。

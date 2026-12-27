@@ -178,3 +178,16 @@ uv run --locked jepx-market score-forward-forecast \
 uv run --locked jepx-market prune-runs
 uv run --locked jepx-market prune-runs --apply
 ```
+
+## 2027年の東京の予測記録
+
+公開市場のDuckDBを作り、変更のないGitコミットで実行する。過去の[再分析](../results/forecast-risk-v1.md)には `make forecast-risk` を使う。別の前向き評価では、2026年12月31日10時（日本時間）より前に次の1行目を1回だけ実行し、以後は同じコミットで2行目を実行する。固定後に設定、依存関係のロックファイル、コミット、過去の入力版が変わると停止する。
+
+```sh
+uv run --locked jepx-market freeze-forecast-risk configs/forecast-risk-v1.toml data/q1/registration.json
+uv run --locked jepx-market daily-forecast-risk configs/forecast-risk-v1.toml data/q1/registration.json data/q1/days
+```
+
+2026年12月31日〜2027年3月30日の毎朝10時より前に2行目を起動する。[JEPX一日前市場](https://www.jepx.jp/electricpower/market-data/spot/)の2026年度CSVを取得する。認証は不要。受渡日前日までの全48コマ、保存時刻、点予測、予測経路と入力のハッシュを検査・保存する。手動取得時は `record-forecast-risk` に同じ3引数と `--csv FILE` を渡す。4月1日には2行目が年度末までの実績を取得し、90日分の時刻・入力・再計算結果が一致すれば1回採点する。手動採点は `score-forecast-risk` に同じ3引数と年度CSVのパスを渡す。外部の時刻証明はない。時刻は端末の時計に依存する。
+
+失敗時は締切前に同じ入力で再実行する。保存済みの日を上書きしない。締切に間に合わなかった場合は後から埋めず、欠測として扱う。訂正版の価格が保存値と違う場合は別に分析する。元データ、予測、採点前の記録はGitに含めない。

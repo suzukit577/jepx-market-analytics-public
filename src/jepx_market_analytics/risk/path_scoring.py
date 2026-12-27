@@ -61,3 +61,15 @@ def mean_offdiagonal_correlation(paths: FloatMatrix) -> tuple[float | None, int]
     correlations = standardized.T @ standardized
     pairs = correlations[np.triu_indices(len(indices), k=1)]
     return float(np.mean(np.clip(pairs, -1.0, 1.0))), len(pairs)
+
+
+def empirical_energy_score(paths: FloatMatrix, actual: NDArray[np.float64]) -> float:
+    """日付順の誤差標本に隣接対近似を使わず、全組合せで共同分布を評価する"""
+    scale = np.sqrt(paths.shape[1])
+    norms = np.sum(paths**2, axis=1)
+    squared = norms[:, None] + norms[None, :] - 2 * (paths @ paths.T)
+    np.fill_diagonal(squared, 0.0)
+    distances = np.sqrt(np.maximum(squared, 0.0))
+    return float(
+        (np.mean(np.linalg.norm(paths - actual, axis=1)) - 0.5 * np.mean(distances)) / scale
+    )

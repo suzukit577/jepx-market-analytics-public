@@ -52,7 +52,7 @@
 - 採用した75入力列のうち56列は、評価期間に学習期間の最小値または最大値を越えた。これは将来情報の混入ではないが、分布移動が大きいことを示す
 - 公開実績は市場背景の記述には使えるが、翌日入札時点の需要予測や発電計画の代替ではない
 
-## 来歴と再生成
+## 来歴と保存結果の照合
 
 - 実行ID：`price-forecast-fundamentals-v1-20261011T135107Z-da9e6930`
 - 入力DB論理フィンガープリント：`d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe`
@@ -60,9 +60,10 @@
 - 予測値CSV SHA-256：`7f780e06def0b461de8eca5aaa0a34a694b63e9b0bcd3e96c5e6d5852cc6c513`
 - 固定結果：[要約JSON](../../results/price-forecast-fundamentals-v1.json)・[全指標CSV](../../results/price-forecast-fundamentals-metrics-v1.csv)
 
+公開履歴には当時の実装が含まれないため、現在のコードでこの版を再計算することはできない。以下のコマンドをリポジトリのルートで実行すると、公開した要約JSONのバイト列を照合できる。
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 forecast-fundamentals
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/price-forecast-fundamentals-v1.json').read_bytes()).hexdigest() != '1b25ca41d760a85385f446b1a380fb1b170d6b07006f461c5158669778e56514')"
 ```
 
 現行HEADの`make forecast-fundamentals`は`price-forecast-fundamentals-v2`を実行する。

@@ -282,3 +282,9 @@ Ceiling truncation, a finite Monte Carlo sample, EWMA half-life and factor count
 ## When to revise a conclusion
 
 Record a new experiment whenever the input snapshot, test period, features, model settings, bootstrap conditions or decision rules change. Preserve previous results and link settings to outcomes through run manifests and artifact hashes. Label any comparison based on hypotheses or primary measures revised after inspecting results as exploratory.
+
+## Tokyo forecasts and purchase costs
+
+Test whether Ridge improves both price predictions and the 95% purchase cost threshold in Tokyo. The exploratory test reuses 1 October 2025 to 3 October 2026. Reserve 1 January to 31 March 2027 for a separate 90-day evaluation. Freeze the code commit, configuration, dependency lock and historical database before 10:00 JST on 31 December 2026. A missing forecast, incomplete day, changed input or late record invalidates a complete prospective comparison. Never fill a missed day after the deadline.
+
+The primary contrast is Ridge with its own errors minus previous-day carry with its own errors. Use the 95% quantile loss on daily cost increases. Compare MAE, CRPS and energy score separately. Use paired 7-day moving blocks, 2,000 draws and seed 577. A 95% interval below zero supports lower loss, one above zero higher loss, and overlap with zero is inconclusive. Intervals are marginal. Report coverage, widths, variograms, exceedance counts, 99% tails and calendar-quarter variation descriptively. These checks cannot establish calibration or causality.

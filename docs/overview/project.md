@@ -14,7 +14,7 @@ It makes no estimates of a particular firm’s demand, generation, costs, contra
 
 How accurately can public information available at forecast time predict tomorrow’s electricity prices? How well can the same information estimate the risk of a large increase in purchase costs over yesterday? [ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md) explains the choice and order of studies addressing these questions.
 
-The analysis tests which additional inputs reduce forecast error. The data workflow asks whether it can consistently archive the versions available at each origin and reproduce those inputs later. Point forecasts based on market history and price curve scenarios have been evaluated separately. The effect of combining them remains untested.
+The first four chapters trace regional differences, forecast errors, additional inputs and purchase costs. [Chapter 5](../results/forecast-risk-v1.md) compares these last two forecast targets on the same days and tests what remains uncertain.
 
 ### Main study
 
@@ -24,9 +24,9 @@ The analysis tests which additional inputs reduce forecast error. The data workf
 | 2. Day-ahead forecasts from market history | Does fitting a model improve on simple baselines across periods and areas? | The [multiple-origin study](../results/price-forecast-rolling-v1.md) measures baseline differences and period dependence. Different objectives in published v1 and the exploratory reanalysis limit generalization of rankings. | Are external information or alternative features worth adding? |
 | 3. Incremental information and representations | Which additions to market history improve forecasts? | Compare [demand, weather and generation](../results/fundamental-predictive-value-v1.md) as external information and [persistent homology (PH)](../results/market-topology-v1.md) as a different representation of market history. Distinguish deterioration from inconclusive evidence. Results for lagged observations cannot establish performance with forecasts. | How should sharp increases in purchase costs be assessed alongside average error? |
 | 4. Probabilities of higher purchase costs | Do price distributions and cumulative cost tails agree with observations? | [Price curve scenarios v3](../results/path-risk-v3.md) separately assesses marginals, dependence across intervals and daily losses. Miscalibration persists after correcting OU dynamics and varies by period. Mean scores alone cannot justify adoption. | What changes when scenarios incorporate the information used for price forecasts? |
-| 5. Linking forecasts and cost risk | Does using forecast information to generate scenarios also improve estimates of distributions and cost increases? | Untested. Compare point forecasts, price distributions and purchase cost increases with identical information cutoffs and dates. Report gains, deterioration, inconclusive differences and period dependence separately. | Test the fixed method on unseen dates, then examine transfer across areas. |
+| 5. Linking forecasts and cost risk | Do better point forecasts give earlier warning of rising costs? | [Ridge reduced average price errors but increased 95% quantile loss](../results/forecast-risk-v1.md). The direction varied by quarter. | Test the fixed method on unseen dates, then examine transfer across areas. |
 
-Chapters 1–4 describe what the existing evidence can support. An integrated report and a fresh evaluation are still separate tasks. The method for chapter 5 remains a proposal. Consult individual reports for results and methodology documents for protocols. The [evaluation roadmap](../reference/roadmap.md#next-evaluations) tracks status and completion criteria.
+The [evaluation roadmap](../reference/roadmap.md#next-evaluations) distinguishes the exploratory comparison from the prospective test.
 
 ### Three meanings of an increase
 

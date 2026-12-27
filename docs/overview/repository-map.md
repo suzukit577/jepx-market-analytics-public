@@ -89,3 +89,5 @@ See [Implementation architecture](../design/architecture.md) for dependencies an
 | Reproduce results locally | [Getting started](../guides/getting-started.md) and [configuration index](../../configs/README.md) |
 | Review the implementation | [Implementation architecture](../design/architecture.md), `src/jepx_market_analytics/` and `tests/` |
 | Check why data qualify for published analysis | [Data sources and eligibility](../sources/data-sources.en.md) |
+
+For the [Tokyo cost study](../results/forecast-risk-v1.md), `studies/forecast_risk.py` uses the public market DuckDB and `configs/forecast-risk-v1.toml`. The run module `studies/forecast_risk_run.py` saves daily and aggregate results under `artifacts/` and validates prospective records.

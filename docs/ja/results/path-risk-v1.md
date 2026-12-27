@@ -90,16 +90,17 @@ CRPSは各コマの周辺分布、Energy Scoreは48次元の共同分布を評�
 - 日次再標本化も95%校正を通っておらず、実務的な確率予測として採用できる段階ではない
 - 次の改善対象はモデル数ではなく、分散の時変性と日曲線間の時間依存を条件付けることである
 
-## 来歴と再生成
+## 来歴と保存結果の照合
 
 - 実行ID：`path-risk-v1-20261011T140035Z-0432565a`
 - 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
 - 設定SHA-256：`c15c8816228493c9f1dd351e9c635b816b98a885398c21b3a7e74f408292945a`
 - 固定結果：[要約JSON](../../results/path-risk-v1.json)・[固定時点CSV](../../results/path-risk-v1.csv)
 
+公開履歴には当時の実装が含まれないため、現在のコードでこの版を再計算することはできない。以下のコマンドをリポジトリのルートで実行すると、公開した要約JSONのバイト列を照合できる。 現在の`make path-risk`はv3を実行する。
+
 ```sh
-git worktree add ../jepx-market-analytics-path-risk-v1 192da4e
-make -C ../jepx-market-analytics-path-risk-v1 path-risk
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/path-risk-v1.json').read_bytes()).hexdigest() != '287ae6f631ba8acbd527530e7f11d3b644a35a3bdad8b2912cdf26f962120173')"
 ```
 
 出典：日本卸電力取引所（JEPX）公表データを加工して作成

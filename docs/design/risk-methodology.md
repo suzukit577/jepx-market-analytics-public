@@ -591,3 +591,7 @@ A positive residual mean $\overline R_{m,\alpha}>0$ indicates that predicted ES 
 Season and time of day are known before delivery and enter the conditional historical forecast. Classify area price separation from realized market prices and interconnector congestion from OCCTO observations after the fact. For a 1 MWh Tokyo purchase, configure the Tohoku–Tokyo and Tokyo–Chubu boundaries connected to Tokyo for diagnostics. Neither price separation nor observed congestion enters VaR forecasts. Use them only to identify states where exceedances concentrate.
 
 See the [rolling VaR backtest](../results/risk-backtest-v1.md) for recorded results. Save ES for each forecast condition as well. Current statistical tests cover only VaR.
+
+## Tokyo forecasts and purchase costs
+
+Add each of the 365 uncentered daily error vectors to its method’s point forecast with equal mass, preserving bias and within-day dependence. Previous-day errors give additive resampling. Also shift that same bank to Ridge and filter the additive bank by EWMA (20-day initialization, 30-day half-life, updating only the scale after calibration). Clip prices to 0.01–1,000 JPY/kWh. Each day costs 1,000 times the sum of its 48 prices in yen for 1 MWh per interval. Subtract yesterday’s cost. For realized increase x and nearest-rank threshold q, score (x − q) times 0.95 when x ≥ q and −0.05 otherwise. Count only strict exceedances.

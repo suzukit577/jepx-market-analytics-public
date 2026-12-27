@@ -47,16 +47,17 @@ The unweighted nine-area mean MAE in JPY/kWh was 3.009 for the previous-day base
 
 The [machine-readable results](area-comparison-v1.json) include estimates for the five risk methods. Applying Tokyo’s 1 MWh purchase to each area gives a common benchmark with no claim to represent actual volumes or hedged profits.
 
-## Provenance and reproduction
+## Provenance and archive integrity
 
 - Run ID `area-comparison-v1-20261011T135421Z-073c4bbc`
 - Configuration SHA-256 `474f06094f565c9a70d6f79f6d6072bd6534951600a1ebe440da0dcfc46dbbf2`
 - Forecast configuration SHA-256 `c4a1729d4bec2c414a412c41479738ff97adbf1e8a34dba4b263021b8daea47a`
 - Saved results in [summary JSON](area-comparison-v1.json)
 
+The public history does not include the implementation used for this run. To check the archived summary, run the following command from the repository root. It verifies the file bytes without rerunning the historical model.
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 area-comparison
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/area-comparison-v1.json').read_bytes()).hexdigest() != '3349726f681b51d9d4360f9eef39751eb91dfc6a0b581fdeaf3a7fa0ab6c5326')"
 ```
 
 At the current HEAD, `make area-comparison` runs `area-comparison-v2` with revised objectives and seeds.

@@ -52,7 +52,7 @@ THE SOFTWARE.
         <p class="report-label">Historical study of public market data</p>
         <h1>Prices and risk in Japan’s day-ahead power market</h1>
         <p class="report-lead">
-          Across 360 days in Tokyo, three models beat the previous-day price for the same interval on mean absolute error. In a separate test of daily purchase costs, losses exceeded the daily OU model’s 95% value at risk (VaR) on <a href="#daily-risk"><strong id="daily-risk-rate">—</strong> of days (expected 5%)</a>.
+          Can a better price forecast warn you about a jump in daily costs? In Tokyo, a simple Ridge model reduced average price error but missed <a href="#forecast-cost">more large increases in purchase costs</a>. In a separate study, daily losses exceeded the OU model’s 95% value at risk (VaR) on <a href="#daily-risk"><strong id="daily-risk-rate">—</strong> of days (expected 5%)</a>.
         </p>
         <p class="report-notice">This independent historical study has yet to test future performance. It offers no trading or hedging advice.</p>
         <dl class="report-meta">
@@ -198,6 +198,21 @@ THE SOFTWARE.
             <tbody id="rolling-forecast-rows"></tbody>
           </table>
         </div>
+        <div class="subheading" id="forecast-cost">
+          <h3>Did smaller price errors improve cost warnings?</h3>
+          <p>Tokyo · 1 October 2025 to 3 October 2026 · 1 MWh per half hour</p>
+        </div>
+        <p class="result-note">For this separate experiment, both methods used the same 368 days and a year of prior forecast errors. The simpler Ridge model used just yesterday’s and last week’s prices for each interval. Both methods underestimated large increases in daily costs.</p>
+        <div class="table-wrap comparison-wrap">
+          <table class="comparison-table" aria-label="Price and cost forecasts on the same 368 days">
+            <thead><tr><th scope="col">Method</th><th scope="col">Price MAE (JPY/kWh)</th><th scope="col">95% quantile loss (JPY)</th><th scope="col">Days above the 95% threshold</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Previous day</th><td>3.110</td><td>15,018</td><td>32 / 368</td></tr>
+              <tr><th scope="row">Ridge</th><td>2.855</td><td>20,011</td><td>82 / 368</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Lower scores are better. At the 95th percentile, quantile loss penalizes an underestimate 19 times as heavily as an equal overestimate. The direction of the difference varied by quarter. <a href="https://github.com/suzukit577/jepx-market-analytics-public/blob/main/docs/results/forecast-risk-v1.md">Read the five-method comparison and uncertainty intervals</a>.</p>
       </section>
       <section class="section" id="risk">
         <div class="section-heading">

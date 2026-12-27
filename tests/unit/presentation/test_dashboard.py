@@ -394,3 +394,19 @@ def test_area_comparison_result_covers_nine_areas_and_pinned_configs() -> None:
         result.provenance.risk_backtest_config_sha256
         == hashlib.sha256(BACKTEST_CONFIG.read_bytes()).hexdigest()
     )
+
+
+def test_cost_comparison_matches_archived_study(tmp_path: Path) -> None:
+    """共通日で評価した価格と購入費の比較を保存済みの集計と照合する"""
+    methods = json.loads(RESULT.with_name("forecast-risk-v1.json").read_text())["methods"]
+    site = build_dashboard(RESULT, ELIGIBILITY, tmp_path / "site", AREA_COMPARISON)
+    html = (site / "index.html").read_text()
+    assert 'href="#forecast-cost"' in html
+    for key, label in (("previous_day", "Previous day"), ("ridge", "Ridge")):
+        row = methods[key]
+        expected = (
+            f'<th scope="row">{label}</th><td>{row["mae"]:.3f}</td>'
+            f"<td>{row['pinball95_yen']:,.0f}</td>"
+            f"<td>{row['exceedances95']} / {row['days']}</td>"
+        )
+        assert expected in html

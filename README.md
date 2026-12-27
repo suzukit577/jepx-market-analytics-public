@@ -2,9 +2,9 @@
 
 [日本語](docs/ja/README.md) · [Documentation](docs/README.md) · [Interactive dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Methods](docs/design/methods.md) · [Results](docs/results/findings.md)
 
-Can yesterday’s electricity prices help predict tomorrow’s bill? Japan’s day-ahead market quotes a price for each of 48 half-hour intervals. This study asks two questions about those prices. How accurately can we predict each interval? How often does the increase in a day’s purchase cost exceed a model’s estimate of the risk?
+**If tomorrow’s electricity prices are easier to predict, are spikes in the daily bill easier to anticipate?** Imagine buying 1 MWh in each of Japan’s 48 half-hour intervals. Even small errors can add up when several prices rise together.
 
-In Tokyo, three models beat the previous-day forecast on mean absolute error across 360 days. In a separate backtest, daily costs rose by more than the Ornstein–Uhlenbeck model’s 95% value at risk on **74 of 368 days**. That is 20.11%, compared with an expected 5%. The study has yet to test whether better point forecasts improve estimates of extreme losses.
+In a [368-day Tokyo comparison](docs/results/forecast-risk-v1.md), Ridge reduced mean absolute price error from 3.110 to 2.855 JPY/kWh. Yet the daily cost increase exceeded its 95% threshold on **82 days**, compared with 32 for the previous-day baseline. Both missed more often than the nominal 5%. A [separate 90-day test](docs/guides/operations.md#recording-the-2027-tokyo-forecasts) is reserved for January–March 2027.
 
 ## Quick start
 

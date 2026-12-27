@@ -316,3 +316,7 @@ Target coverage is 80%. Report mean width alongside it because wider intervals a
 The point cloud represents a set of 30 days without directly encoding their order. A loop need not indicate a price cycle or physical market regime. With 30 points in 9 dimensions, window length, variable choice and standardization also affect the result.
 
 The 9-area comparison, topological features and Tokyo fundamentals study each use a single chronological test from October 2025 to October 2026. Only 6 Tokyo candidates undergo repeated testing at multiple origins. Do not generalize the Tokyo loss-difference intervals to other areas or additional features. Even 4 origins cover only 360 test days. Longer market regimes and forecast interval calibration require further evaluation.
+
+## Tokyo forecasts and purchase costs
+
+Fit a separate intercept and two slopes per half-hour by Ridge regression with penalty 1 on unscaled previous-day and previous-week prices, using 1 April 2023 through 30 September 2024 and dropping the first 7 days. Freeze coefficients and collect 365 daily 48-slot errors per method from 1 October 2024 through 30 September 2025. Compare yesterday, last week and Ridge with the same lags available before the normal bid deadline. This small regression differs from the earlier feature-rich Ridge.

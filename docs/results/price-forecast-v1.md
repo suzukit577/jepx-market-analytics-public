@@ -63,7 +63,7 @@ The target coverage is 80%. The MLP came closest, but all 3 configurations fell 
 - PH features showed no incremental value under the same comparison conditions.
 - Generalizing the ranking requires multiple time splits and evaluation in other areas.
 
-## Provenance and reproduction
+## Provenance and archive integrity
 
 - Run ID `price-forecast-v1-20261011T135009Z-0b86f34b`
 - Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
@@ -71,9 +71,10 @@ The target coverage is 80%. The MLP came closest, but all 3 configurations fell 
 - Forecast CSV SHA-256 `26a1a0b4a85f66be7cfb03c3f10e00b5e198bbe792434213d4af3a5c6d34df93`
 - Archived results include the [summary JSON](price-forecast-v1.json) and [evaluation metrics CSV](price-forecast-metrics-v1.csv).
 
+The public history does not include the implementation used for this run. To check the archived summary, run the following command from the repository root. It verifies the file bytes without rerunning the historical model.
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 forecast
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/price-forecast-v1.json').read_bytes()).hexdigest() != '238c30ac98334c65ecc653d5c8930c6bbb8503e21b1dc3acf4fe987b80a83808')"
 ```
 
 At the current HEAD, `make forecast` runs `price-forecast-v2` with holiday features, 5 seeds and a median forecast for LightGBM. It will not reproduce these archived results.

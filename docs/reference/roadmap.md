@@ -2,7 +2,7 @@
 
 [日本語](../ja/reference/roadmap.md) · [Documentation](../README.md)
 
-Updated 2026-12-17
+Updated 2026-12-27
 
 [Project scope and assumptions](../overview/project.md#research-questions) describes the questions and chapters. [ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md) explains their selection. This roadmap distinguishes implementation from validation as of the update date and records prerequisites for the next steps.
 
@@ -57,16 +57,16 @@ Prospective evaluation must prevent candidate selection after learning the first
 | Task | Objective and scope | Dependencies | Status | Completion criteria and evidence |
 | --- | --- | --- | --- | --- |
 | A1. Reconcile results and protocols | Explain v1 objective differences and exploratory evaluation, then reevaluate corrected daily OU in v3 | Existing methods, configurations and results | Complete. [Recorded v3 results, dependence diagnostics and period summaries](../results/path-risk-v3.md). Numerical artifact hashes matched across 2 runs. | Preserve earlier versions. Trace corrected results for the same 368 days, dependence, periods, seasons and settings. Keep retrospective reanalysis distinct from confirmation. |
-| A2. Synthesize chapters 1–4 | Connect market structure, point forecasts, additional information and cost risk | A1 protocol review and completed reevaluation before using corrected conclusions | Chapter structure decided. Integrated report pending. | Link each chapter to evidence, conclusions, scope and open questions. Mark any unevaluated corrections as pending when closing out the existing studies. |
-| A3. Combined experiment for chapter 5 | Link point forecasts to scenarios for Tokyo’s next 48 intervals | A1, A2, common information time, dates and loss definition, prespecified comparisons | Comparison outline only. Detailed protocol, implementation and experiments pending. | Separately report changes in point predictions, price distributions and higher purchase costs. Distinguish improvement, deterioration, inconclusive results and period dependence. Save candidates, all trials, input versions, settings and results. |
-| A4. Prospective and regional evaluation | Test the fixed combined method on unseen dates, then extend to 9 areas | Method fixed in A3, archived inputs and outputs at forecast time, acquisition contracts and history for any added forecasts | Neither prospective nor regional evaluation of the combined method has run. | Freeze candidates under the [prospective procedure](../guides/operations.md#prospective-forecast-evaluation). Version any changes made after inspection separately. Compare all 9 areas under common conditions and distinguish Tokyo-only conclusions. |
+| A2. Synthesize chapters 1–4 | Connect market structure, point forecasts, additional information and cost risk | A1 protocol review and completed reevaluation before using corrected conclusions | The [combined report](../results/forecast-risk-v1.md) connects the first four studies. | Link each chapter to evidence, conclusions, scope and open questions. Mark any unevaluated corrections as pending when closing out the existing studies. |
+| A3. Combined experiment for chapter 5 | Link point forecasts to scenarios for Tokyo’s next 48 intervals | A1, A2, common information time, dates and loss definition, prespecified comparisons | [Five methods evaluated over 368 days in Tokyo](../results/forecast-risk-v1.md). | Separately report changes in point predictions, price distributions and higher purchase costs. Distinguish improvement, deterioration, inconclusive results and period dependence. Save candidates, all trials, input versions, settings and results. |
+| A4. Prospective and regional evaluation | Test the fixed combined method on unseen dates, then extend to 9 areas | Method fixed in A3, archived inputs and outputs at forecast time, acquisition contracts and history for any added forecasts | [Daily recording for 2027 Q1](../guides/operations.md#recording-the-2027-tokyo-forecasts) implemented. Scoring and regional tests remain pending. | Freeze candidates under the [prospective procedure](../guides/operations.md#prospective-forecast-evaluation). Version any changes made after inspection separately. Compare all 9 areas under common conditions and distinguish Tokyo-only conclusions. |
 | C1. Archive forecast-time inputs | Record available vintages and reproduce validated inputs | Check permission, retrieval frequency and publication times | Automated collection untested | Document missed or delayed retrievals, agreement across reruns, recovery steps and actual costs. |
 
 Update status and links to results or checks as each task advances. Distinguish a finished implementation, an experiment yet to run and failed validation. The main study can close once it explains what public data can predict and what uncertainty remains. Completion requires neither an improvement from combining methods nor running every candidate.
 
 ### Comparing forecast-based scenarios
 
-These proposals guide the A3 protocol. They have not yet been applied to the [evaluation design](../design/evaluation-design.md). Before implementation, record method definitions in the forecast and risk documents and hypotheses, test dates, key measures and decision rules in the evaluation design.
+The following proposals informed the study. The [protocol](../design/evaluation-design.md#tokyo-forecasts-and-purchase-costs) and [results](../results/forecast-risk-v1.md) specify which comparisons were run.
 
 1. For Tokyo’s 48 next-day intervals, fix the forecast deadline, available inputs, missing-data exclusions, common dates and training, calibration and test periods. Define normal and high-price conditions from training history alone. Label stratification by observed test outcomes as retrospective.
 2. Keep daily loss as the [cumulative change in purchase costs from the same intervals yesterday](../design/evaluation-design.md#question-and-loss). Hold each interval’s quantity at 1 MWh. Distinguish high prices, upward forecast errors and higher purchase costs.
@@ -98,7 +98,7 @@ The first stage details A1 and A3. Stages 2 onward extend the main Tokyo study b
 
 ### 1. Recalibrate next-day price curves
 
-The 48 output prices form a joint next-day curve viewed from one origin. The 5 implemented methods are multiplicative, additive and EWMA resampling, a Gaussian factor model and daily OU. A1 completed the 368-day v3 recalculation with a 48-dimensional innovation covariance and diagnostics for cumulative purchase losses, interval marginals, correlations, variogram score and high-price days. Next fix the A3 comparison and consider residuals stripped of intraday seasonality or resampling conditional on market state.
+The 48 output prices form a joint next-day curve viewed from one origin. The 5 implemented methods are multiplicative, additive and EWMA resampling, a Gaussian factor model and daily OU. A1 completed the 368-day v3 recalculation with a 48-dimensional innovation covariance and diagnostics for cumulative purchase losses, interval marginals, correlations, variogram score and high-price days. Next consider residuals stripped of intraday seasonality or resampling conditional on market state.
 
 ### 2. Market value of public generation profiles
 

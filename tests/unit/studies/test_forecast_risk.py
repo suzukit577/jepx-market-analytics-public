@@ -1,0 +1,173 @@
+"""点予測と費用分布の時間境界、予測の保存と再検証を検査する"""
+
+import json
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from jepx_market_analytics.data.contracts import JST
+from jepx_market_analytics.risk.path_scoring import empirical_energy_score
+from jepx_market_analytics.studies import forecast_risk_run as run
+from jepx_market_analytics.studies.forecast_risk import (
+    DAY,
+    Array,
+    Forecast,
+    Score,
+    Study,
+    calibrate,
+    read_study,
+    score_day,
+    summarize,
+)
+
+CONFIG = Path(__file__).parents[3] / "configs/forecast-risk-v1.toml"
+SPEC = read_study(CONFIG)
+
+
+def _prices() -> Array:
+    """固定期間より長い合成価格の行列を作る"""
+    return np.random.default_rng(577).uniform(8, 13, (1461, 48))
+
+
+def test_out_of_sample_residuals_and_daily_lags() -> None:
+    data = _prices()
+    fitted = calibrate(data, SPEC)
+    first = fitted.origin
+    before = fitted.predict(data[:first])
+    data[first:] += 25.0
+    after = calibrate(data, SPEC).predict(data[:first])
+    assert before["ridge"].paths.shape == (365, 48)
+    for key in before:
+        np.testing.assert_array_equal(before[key].paths, after[key].paths)
+    np.testing.assert_allclose(
+        before["previous_day"].paths - data[first - 1], np.diff(data[first - 366 : first], axis=0)
+    )
+    np.testing.assert_allclose(
+        before["ridge_additive"].paths - before["ridge"].point, fitted.errors["previous_day"]
+    )
+    np.testing.assert_allclose(before["previous_week"].point, data[first - 7])
+    with pytest.raises(ValueError):
+        fitted.predict(data[: first - 1])
+
+
+def test_exact_energy_and_purchase_loss_units() -> None:
+    paths = np.array([[0.0, 0.0], [2.0, 2.0], [1.0, 1.0]])
+    for order in (paths, paths[[1, 0, 2]]):
+        assert empirical_energy_score(order, np.ones(2)) == pytest.approx(2 / 9)
+    prices = np.full(48, 10.0)
+    forecasts = {"base": Forecast(prices, np.tile(prices, (100, 1)))}
+    result = score_day(date(2026, 1, 1), forecasts, prices, prices + 1)[0]
+    assert result.realized_yen == 48000
+    assert result.pinball95_yen == 45600
+    assert result.excess95
+    assert not score_day(date(2026, 1, 1), forecasts, prices, prices)[0].excess95
+
+
+def test_precommit_and_record_deadlines(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    data = _prices()
+    lock = tmp_path / "lock.json"
+    first = SPEC.forward_start
+    cutoff = run.deadline(first)
+    now = cutoff - timedelta(seconds=1)
+    monkeypatch.setattr(run, "_now", lambda: now)
+    monkeypatch.setattr(run, "history", lambda spec: data)
+    monkeypatch.setattr(run, "code_reference", lambda: {"git_commit": "a" * 40, "git_dirty": False})
+    run.freeze(CONFIG, lock)
+    registration = run.Registration.model_validate_json(lock.read_bytes())
+    run.check_time(first, now, registration, SPEC)
+    for now in (cutoff, cutoff + timedelta(seconds=1)):
+        with pytest.raises(ValueError, match="deadline"):
+            run.freeze(CONFIG, tmp_path / "late.json")
+        with pytest.raises(ValueError, match="10:00"):
+            run.check_time(first, now, registration, SPEC)
+    monkeypatch.setattr(run, "code_reference", lambda: {"git_commit": "b" * 40, "git_dirty": False})
+    with pytest.raises(ValueError, match="changed"):
+        run.record(CONFIG, lock, tmp_path, None)
+
+
+def test_missing_or_modified_day_rejected_before_scoring(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    data = _prices()
+    lock = tmp_path / "lock.json"
+    archive = tmp_path / "archive"
+    csv = tmp_path / "input.csv"
+    csv.write_bytes(b"synthetic")
+    now = datetime(2026, 12, 31, 8, tzinfo=JST)
+    monkeypatch.setattr(run, "_now", lambda: now)
+    monkeypatch.setattr(run, "history", lambda spec: data)
+    monkeypatch.setattr(run, "code_reference", lambda: {"git_commit": "a" * 40, "git_dirty": False})
+    monkeypatch.setattr(
+        run,
+        "_updated",
+        lambda data, spec, payload, end: data[: (end - spec.history_start).days + 1],
+    )
+    run.freeze(CONFIG, lock)
+    assert run.record(CONFIG, lock, archive, csv) == SPEC.forward_start
+    assert "already recorded" in run.scheduled_run(CONFIG, lock, archive)
+    with pytest.raises(ValueError, match="already"):
+        run.record(CONFIG, lock, archive, csv)
+    with pytest.raises(ValueError, match="Wait"):
+        run.score_forward(CONFIG, lock, archive, csv)
+    record = archive / "2027-01-01.json"
+    values = json.loads(record.read_text())
+    values["forecast_sha256"] = "9" * 64
+    record.write_text(json.dumps(values))
+    now = datetime(2027, 4, 1, 8, tzinfo=JST)
+    with pytest.raises(ValueError, match="missing"):
+        run.scheduled_run(CONFIG, lock, archive)
+    with pytest.raises(ValueError, match="mismatch"):
+        run.score_forward(CONFIG, lock, archive, csv)
+    assert not (archive / "scored.json").exists()
+    now += DAY
+    assert "Outside" in run.scheduled_run(CONFIG, lock, archive)
+
+
+def test_complete_archive_replays_all_90_days_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """全対象日の予測を再現し、採点後の再実行では取得も保存もしない"""
+    data = _prices()
+    archive = tmp_path / "days"
+    lock = tmp_path / "registration.json"
+    now = datetime(2026, 12, 30, 8, tzinfo=JST)
+    monkeypatch.setattr(run, "_now", lambda: now)
+    monkeypatch.setattr(run, "history", lambda spec: data)
+    monkeypatch.setattr(run, "code_reference", lambda: {"git_commit": "a" * 40, "git_dirty": False})
+    monkeypatch.setattr(
+        run,
+        "_updated",
+        lambda data, spec, payload, end: data[: (end - spec.history_start).days + 1],
+    )
+    downloads: list[str] = []
+
+    def fetch(name: str) -> SimpleNamespace:
+        downloads.append(name)
+        return SimpleNamespace(payload=now.date().isoformat().encode())
+
+    monkeypatch.setattr(run, "fetch_spot_csv", fetch)
+
+    def save(config: Path, spec: Study, rows: list[Score], metadata: dict[str, object]) -> Path:
+        assert len(rows) == 450
+        assert rows[0].day == SPEC.forward_start
+        assert rows[-1].day == SPEC.forward_end
+        assert metadata["evaluation"] == "prospective"
+        assert summarize(rows, spec)["end"] == SPEC.forward_end
+        return tmp_path / "result"
+
+    monkeypatch.setattr(run, "_save", save)
+    run.freeze(CONFIG, lock)
+    assert "Outside" in run.scheduled_run(CONFIG, lock, archive)
+    for i in range(90):
+        now += DAY
+        assert (
+            run.scheduled_run(CONFIG, lock, archive) == f"Recorded {SPEC.forward_start + i * DAY}"
+        )
+        assert "already recorded" in run.scheduled_run(CONFIG, lock, archive)
+    now = datetime(2027, 4, 1, 8, tzinfo=JST)
+    assert run.scheduled_run(CONFIG, lock, archive) == "Scored result"
+    assert "already scored" in run.scheduled_run(CONFIG, lock, archive)
+    assert downloads == ["spot_summary_2026.csv"] * 91

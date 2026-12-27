@@ -89,3 +89,5 @@ presentation  固定結果から図と静的ダッシュボードを生成
 | ローカルで再実行したい | [実行ガイド](../guides/getting-started.md)、[設定一覧](../configs/README.md) |
 | 実装をレビューしたい | [実装構成](../design/architecture.md)、`src/jepx_market_analytics/`、`tests/` |
 | データを公開結果へ使える理由を確認したい | [データソースと利用可否](../../sources/data-sources.md) |
+
+東京の[購入費と点予測の比較](../results/forecast-risk-v1.md)は、公開市場のDuckDBと `configs/forecast-risk-v1.toml` を `studies/forecast_risk.py` で処理する。`studies/forecast_risk_run.py` は集計と日別の結果を `artifacts/` に保存し、前向き評価の記録を検査する。

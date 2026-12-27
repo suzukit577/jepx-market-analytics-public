@@ -52,7 +52,7 @@ Errors are in JPY/kWh. Adding external features changed MAE by +16.9% for Ridge,
 - Of the 75 retained input columns, 56 had evaluation values outside their training range. This indicates substantial distribution shift without implying leakage of future information.
 - Public observations help describe market conditions. They cannot replace demand forecasts or generation plans available when day-ahead bids are submitted.
 
-## Provenance and reproduction
+## Provenance and archive integrity
 
 - Run ID `price-forecast-fundamentals-v1-20261011T135107Z-da9e6930`
 - Logical fingerprint of the input database `d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe`
@@ -60,9 +60,10 @@ Errors are in JPY/kWh. Adding external features changed MAE by +16.9% for Ridge,
 - Forecast CSV SHA-256 `7f780e06def0b461de8eca5aaa0a34a694b63e9b0bcd3e96c5e6d5852cc6c513`
 - Archived results include the [summary JSON](price-forecast-fundamentals-v1.json) and [CSV of all metrics](price-forecast-fundamentals-metrics-v1.csv).
 
+The public history does not include the implementation used for this run. To check the archived summary, run the following command from the repository root. It verifies the file bytes without rerunning the historical model.
+
 ```sh
-git worktree add ../jepx-market-analytics-forecast-v1 192da4e
-make -C ../jepx-market-analytics-forecast-v1 forecast-fundamentals
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/price-forecast-fundamentals-v1.json').read_bytes()).hexdigest() != '1b25ca41d760a85385f446b1a380fb1b170d6b07006f461c5158669778e56514')"
 ```
 
 At the current HEAD, `make forecast-fundamentals` runs `price-forecast-fundamentals-v2`.

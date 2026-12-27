@@ -84,7 +84,7 @@ Contemporaneous correlation cannot identify causal contributions. Forecast resul
 
 ## Next steps
 
-Organize results and evaluation conditions around the [study chapters](../overview/project.md#main-study), then test a combination of point forecasts and price scenarios for Tokyo’s 48 next-day slots. Its effect remains untested. Prospective evaluation of a fixed method and transfer to other areas follow. The market value of published generation profiles and multi-day price surfaces remain topics for further study. The [evaluation roadmap](../reference/roadmap.md#next-evaluations) gives progress and completion criteria.
+The [368-day Tokyo study](forecast-risk-v1.md) tests whether price gains extend to cost thresholds. The [prospective study](../guides/operations.md#recording-the-2027-tokyo-forecasts) comes next. The [roadmap](../reference/roadmap.md) covers regional transfer, generation profiles and multi-day price surfaces.
 
 ## Data provenance and disclaimer
 

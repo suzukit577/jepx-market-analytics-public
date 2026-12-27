@@ -90,16 +90,17 @@ The calculation approximates the second term with fixed cyclic pairs in generati
 - Daily resampling also failed the 95% calibration check. These results do not justify operational use as a calibrated probabilistic forecast.
 - The next priority is to condition on time-varying variance and temporal dependence between daily curves before expanding the set of models.
 
-## Provenance and reproduction
+## Provenance and archive integrity
 
 - Run ID `path-risk-v1-20261011T140035Z-0432565a`
 - Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
 - Configuration SHA-256 `c15c8816228493c9f1dd351e9c635b816b98a885398c21b3a7e74f408292945a`
 - Archived results include the [summary JSON](path-risk-v1.json) and [fixed-origin CSV](path-risk-v1.csv).
 
+The public history does not include the implementation used for this run. To check the archived summary, run the following command from the repository root. It verifies the file bytes without rerunning the historical model. The current `make path-risk` runs v3.
+
 ```sh
-git worktree add ../jepx-market-analytics-path-risk-v1 192da4e
-make -C ../jepx-market-analytics-path-risk-v1 path-risk
+python -c "import hashlib, pathlib, sys; sys.exit(hashlib.sha256(pathlib.Path('docs/results/path-risk-v1.json').read_bytes()).hexdigest() != '287ae6f631ba8acbd527530e7f11d3b644a35a3bdad8b2912cdf26f962120173')"
 ```
 
 The analysis uses processed data published by the Japan Electric Power Exchange (JEPX).

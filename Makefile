@@ -1,4 +1,4 @@
-.PHONY: sync hooks-install hooks-run lint typecheck test build check security-static security dashboard figures db-preview data-catalog fundamentals-data-catalog experiment-index experiment-list eda fundamentals-eda forecast forecast-fundamentals fundamental-study fundamental-study-optuna rolling-forecast topology area-comparison path-risk acquire-fundamentals fundamentals validate-dashboard validate-code-language validate-docs validate-config
+.PHONY: sync hooks-install hooks-run lint typecheck test build check security-static security dashboard figures db-preview data-catalog fundamentals-data-catalog experiment-index experiment-list eda fundamentals-eda forecast forecast-fundamentals fundamental-study fundamental-study-optuna rolling-forecast topology area-comparison path-risk forecast-risk acquire-fundamentals fundamentals validate-dashboard validate-code-language validate-docs validate-config
 
 sync:
 	uv venv --allow-existing --prompt jepx-market-analytics .venv
@@ -83,6 +83,9 @@ topology:
 
 area-comparison:
 	uv run --locked jepx-market run-area-comparison configs/area-comparison-v2.toml
+
+forecast-risk:
+	uv run --locked jepx-market backtest-forecast-risk configs/forecast-risk-v1.toml
 
 path-risk:
 	uv run --locked jepx-market run-path-risk configs/path-risk-v3.toml

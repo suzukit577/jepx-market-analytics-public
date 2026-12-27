@@ -1,4 +1,4 @@
-"""9エリア比較の設定検証と実行コマンドを定義する"""
+"""エリア比較と東京の予測・購入費評価のコマンドを定義する"""
 
 from __future__ import annotations
 
@@ -17,6 +17,22 @@ type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
 def register_commands(commands: Subparsers) -> None:
     """全国比較の検証・実行コマンドをCLIへ登録する"""
+    for action in ("backtest", "freeze", "record", "score", "daily"):
+        parser = commands.add_parser(
+            f"{action}-forecast-risk", help="東京の点予測と購入費を比較する"
+        )
+        parser.add_argument("config", type=Path)
+        if action != "backtest":
+            parser.add_argument("lock", type=Path)
+        if action in {"record", "score", "daily"}:
+            parser.add_argument("archive", type=Path)
+            if action == "record":
+                parser.add_argument(
+                    "--csv", type=Path, help="当日までの2026年度CSV。省略時は公式から取得"
+                )
+            elif action == "score":
+                parser.add_argument("csv", type=Path, help="2026年度の確定CSV")
+        parser.set_defaults(handler=_forecast_risk, action=action)
     validate = commands.add_parser(
         "validate-area-comparison",
         help="9エリア比較の参照設定と対象範囲を検証する",
@@ -56,4 +72,32 @@ def _run(args: argparse.Namespace) -> int:
     from jepx_market_analytics.studies.pipeline import run_area_comparison
 
     run_area_comparison(args.config)
+    return 0
+
+
+def _forecast_risk(args: argparse.Namespace) -> int:
+    """過去の再分析と前向き評価を別々の入口で実行する"""
+    from jepx_market_analytics.studies.forecast_risk_run import (
+        backtest,
+        freeze,
+        record,
+        scheduled_run,
+        score_forward,
+    )
+
+    if args.action == "backtest":
+        logger.info("再分析の保存先 %s", backtest(args.config).name)
+    elif args.action == "freeze":
+        freeze(args.config, args.lock)
+    elif args.action == "daily":
+        logger.info("%s", scheduled_run(args.config, args.lock, args.archive))
+    elif args.action == "record":
+        logger.info(
+            "予測を保存した受渡日 %s", record(args.config, args.lock, args.archive, args.csv)
+        )
+    else:
+        logger.info(
+            "前向き評価の保存先 %s",
+            score_forward(args.config, args.lock, args.archive, args.csv).name,
+        )
     return 0
