@@ -17,8 +17,14 @@ ALLOWED_IMPORTS = {
     "studies": {"core", "data", "analytics", "forecasting", "risk", "studies"},
     "presentation": {"presentation"},
 }
-# 自己レビューの継続判断は、分析パッケージに依存しないリポジトリ保守として扱う
-REPOSITORY_SCRIPTS = {"audit_jepx_csv.py", "agent_review_stop.py"}
+# 監査と自己レビューの継続判断は分析パッケージから独立させる
+REPOSITORY_SCRIPTS = {
+    "agent_review_stop.py",
+    "audit_jepx_csv.py",
+    # make security で依存監査の期限と例外の範囲を検証してから実際の監査結果を判定する
+    "check_dependency_audit.py",
+    "test_dependency_audit.py",
+}
 
 
 def _domain(path: Path) -> str | None:

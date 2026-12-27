@@ -18,6 +18,17 @@ make security
 
 On macOS, if LightGBM cannot load OpenMP, run `brew install libomp` once. Continue to sync Python dependencies from `uv.lock`.
 
+### Dependency audit on 2026-12-27
+
+The audit found 2 vulnerabilities without patched releases on PyPI.
+
+- [LightGBM 4.7.0](https://github.com/advisories/GHSA-fhjh-xqqj-cjf5) can corrupt memory during SHAP prediction with a malformed text model. The [forecast test](../../tests/unit/forecasting/test_models.py) checks that both forecasts and candidate comparisons train without an initial model and predict with `pred_contrib=False`.
+- [Pillow 13.0.0](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) can crash during integer division or remainder operations in ImageMath. Matplotlib depends on Pillow. The [figure test](../../tests/unit/presentation/test_figures.py) generates the 14 public SVGs and fails if they use ImageMath binary operations.
+
+The [audit check](../../scripts/check_dependency_audit.py) reports only `CVE-2026-137940` in Pillow 13.0.0 and `CVE-2026-92786` in LightGBM 4.7.0 as warnings. Each exception applies through January 31, 2027 (Japan time) and ends earlier if `pip-audit` lists a fixed version for that finding. Any other finding or an incomplete audit fails the check.
+
+The tests only cover the forecasts and figures described here. When patched releases are available, update `uv.lock` and rerun `make check` and `make security`.
+
 ## Retrieve public data
 
 Configuration pins filenames and SHA-256 hashes. Verify complete files for finished fiscal years and original bytes through `source_end` for the current fiscal year. Ignore intervals appended after the cutoff. A correction or format change within the fixed period causes a hash mismatch and stops the run.

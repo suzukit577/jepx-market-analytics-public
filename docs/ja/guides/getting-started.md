@@ -18,6 +18,17 @@ make security
 
 macOSでLightGBM読込み時にOpenMPが見つからない場合は、`brew install libomp`を一度実行する。Python依存は引き続き`uv.lock`から同期する。
 
+### 2026-12-27 の依存監査
+
+監査で脆弱性を 2 件検出した。この時点で、いずれも PyPI に修正版はなかった。
+
+- [LightGBM 4.7.0](https://github.com/advisories/GHSA-fhjh-xqqj-cjf5) は、不正なテキスト形式のモデルを読み込んで SHAP 値を計算すると、メモリを破損するおそれがある。[予測のテスト](../../../tests/unit/forecasting/test_models.py)では、通常の予測と候補比較の両方で、初期モデルを指定せずに学習し、`pred_contrib=False` で予測することを確認する。
+- [Pillow 13.0.0](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) は、ImageMath で整数の除算や剰余を計算すると異常終了することがある。Matplotlib が Pillow に依存している。[図のテスト](../../../tests/unit/presentation/test_figures.py)では公開用 SVG を 14 点生成し、ImageMath の二項演算を呼ぶと失敗する。
+
+[監査スクリプト](../../../scripts/check_dependency_audit.py)は、Pillow 13.0.0 の `CVE-2026-137940` と LightGBM 4.7.0 の `CVE-2026-92786` だけを警告扱いにする。各脆弱性について、期限は日本時間の 2027 年 1 月 31 日までとする。期限内でも `pip-audit` が修正版を報告した場合は、その指摘で監査が失敗する。ほかの脆弱性を検出した場合や監査を完了できなかった場合も失敗する。
+
+確認したのは、上記の予測と図の生成に限られる。修正版が公開されたら `uv.lock` を更新し、`make check` と `make security` を再実行する。
+
 ## 公開データの取得
 
 取得対象のファイル名とSHA-256は設定へ固定している。完了年度はファイル全体、進行年度は`source_end`までの元バイト列を照合する。締切後に追記されたコマは解析対象から除くが、締切以前の訂正や形式変更はハッシュ不一致として停止する。

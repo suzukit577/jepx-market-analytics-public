@@ -30,7 +30,11 @@ security-static:
 	uv run --locked bandit -c pyproject.toml -r src scripts
 
 security: security-static
-	uv run --locked pip-audit --skip-editable --progress-spinner off
+	uv run --locked python scripts/test_dependency_audit.py
+	@audit_status=0; \
+	report="$$(uv run --locked pip-audit --skip-editable \
+		--format json --desc off --progress-spinner off)" || audit_status=$$?; \
+	printf '%s\n' "$$report" | .venv/bin/python scripts/check_dependency_audit.py "$$audit_status"
 
 dashboard:
 	uv run --locked jepx-market build-dashboard

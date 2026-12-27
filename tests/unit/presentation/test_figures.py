@@ -1,6 +1,7 @@
 """公開文書用の固定分析図と入力契約を検査する"""
 
 from pathlib import Path
+from unittest.mock import patch
 
 from jepx_market_analytics.presentation.figures import build_publication_figures
 
@@ -18,18 +19,21 @@ PRICE_SENSITIVITY = ROOT / "docs" / "results" / "price-sensitivity-v1.json"
 
 def test_publication_figures_are_generated_from_fixed_results(tmp_path: Path) -> None:
     """固定結果から公開可能な14個の自己完結SVGを生成する"""
-    outputs = build_publication_figures(
-        DASHBOARD,
-        MARKET_EDA,
-        PRICE_SENSITIVITY,
-        AREA_COMPARISON,
-        RISK_BACKTEST,
-        TOPOLOGY,
-        ROLLING_FORECAST,
-        FUNDAMENTAL_VALUE,
-        PATH_RISK,
-        tmp_path,
-    )
+    # CVE-2026-137940 に関わる ImageMath の二項演算は公開図の生成に使わない
+    with patch("PIL._imagingmath.binop", side_effect=AssertionError) as binary:
+        outputs = build_publication_figures(
+            DASHBOARD,
+            MARKET_EDA,
+            PRICE_SENSITIVITY,
+            AREA_COMPARISON,
+            RISK_BACKTEST,
+            TOPOLOGY,
+            ROLLING_FORECAST,
+            FUNDAMENTAL_VALUE,
+            PATH_RISK,
+            tmp_path,
+        )
+        binary.assert_not_called()
 
     assert {path.name for path in outputs} == {
         "analysis-overview-v1.svg",
