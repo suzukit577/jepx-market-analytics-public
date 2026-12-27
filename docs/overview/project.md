@@ -1,132 +1,134 @@
-# 分析の範囲と前提
+# Project scope and assumptions
 
-更新日：2026-12-17
+[日本語](../ja/overview/project.md) · [Documentation](../README.md)
 
-## 分析の立場
+Updated 2026-12-17
 
-この個人研究では、JEPXの市場価格と取引量を、公開されている需要・発電実績、系統、気象、燃料輸入統計と組み合わせて分析する。
+## Perspective
 
-特定事業者の需要、発電量、費用、契約、ヘッジ、運用制約は推定しない。これらを持たずに計算した値を、小売、発電、アグリゲーターの実際の損益やリスクとして解釈しない。
+This independent study analyzes JEPX prices and trading volumes alongside public data on demand, generation, grids, weather and fuel imports.
 
-## 主題と中心の問い
+It makes no estimates of a particular firm’s demand, generation, costs, contracts, hedges or operating constraints. Without those inputs, the estimates cannot describe actual profits, losses or risks for retailers, generators or aggregators.
 
-予測時点で使える公開情報から、翌日の電力価格をどこまで予測できるか。購入費が前日より大きく増えるリスクも、同じ情報からどこまで見積もれるか。この2点を調べるために選んだ分析とその順序を[ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md)に記した。
+## Research questions
 
-分析では、どの情報を加えると予測の誤差が小さくなるかを調べる。データの取得と保存では、予測時点に使えた版を継続して記録し、後から同じ入力を再現できるかを確かめる。市場の履歴を使った点予測と価格曲線のシナリオは別々に評価した。両者を組み合わせた場合の効果は未検証である。
+How accurately can public information available at forecast time predict tomorrow’s electricity prices? How well can the same information estimate the risk of a large increase in purchase costs over yesterday? [ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md) explains the choice and order of studies addressing these questions.
 
-### 本編の構成
+The analysis tests which additional inputs reduce forecast error. The data workflow asks whether it can consistently archive the versions available at each origin and reproduce those inputs later. Point forecasts based on market history and price curve scenarios have been evaluated separately. The effect of combining them remains untested.
 
-| 章 | 中心に置く問い | 使う材料と結論の範囲 | 次章への接続 |
+### Main study
+
+| Chapter | Main question | Evidence and limits | Next question |
 | --- | --- | --- | --- |
-| 1. 価格の規則性と変動の特徴 | 予測とリスク評価はどの特徴を捉える必要があるか | [市場EDA](../results/market-eda-v1.md)、[地域差](../results/area-comparison-v1.md)、[連系線状態](../results/interconnector-market-state-v1.md)から周期性、高価格の持続、地域差を記述する。同時点の関係を因果効果や受渡前予測力へ読み替えない | 市場履歴の規則性だけで翌日価格をどこまで予測できるか |
-| 2. 市場履歴による翌日価格予測 | 学習は単純基準を改善し、その改善は期間や地域を変えても残るか | [複数起点比較](../results/price-forecast-rolling-v1.md)を中心に、基準との差と期間依存を示す。公開済みv1の目的関数差と探索的再分析の制約を保ち、モデル順位を一般化しない | 外部情報や別の特徴表現を加える価値があるか |
-| 3. 追加情報と特徴表現の増分価値 | 市場履歴に何を追加すると予測が改善するか | [需要・気象・発電](../results/fundamental-predictive-value-v1.md)は外部情報、[PH](../results/market-topology-v1.md)は市場履歴の別表現として比較する。悪化と判定不能を区別し、遅行実績の結果を予報入力の性能へ一般化しない | 平均的な誤差に加え、購入コストが大きく増える局面をどう評価するか |
-| 4. 購入コスト上振れの確率評価 | 価格分布と累積コストの裾は実績と整合するか | [価格曲線シナリオv3](../results/path-risk-v3.md)の周辺分布、コマ間依存、日次損失を分けて評価する。OU修正後も残る校正不良と期間依存を示し、平均スコアだけでは採用しない | 価格水準の予測に使った情報をシナリオへ反映すると何が変わるか |
-| 5. 価格予測と上振れ評価の接続 | 予測に使う情報をシナリオ生成へ反映すると、分布と上振れ評価も改善するか | 未検証。点予測、価格分布、購入コスト上振れを同じ情報時点と評価日で比較する。改善、悪化、判定不能、期間依存をそれぞれ回答として残す | 固定した方式を未使用期間で評価し、その後に地域への一般化を調べる |
+| 1. Price patterns and variability | Which features must forecasts and risk models capture? | [Market EDA](../results/market-eda-v1.md), [area differences](../results/area-comparison-v1.md) and [interconnector states](../results/interconnector-market-state-v1.md) describe periodicity, persistence of high prices and regional differences. Contemporaneous associations establish neither causality nor pre-delivery predictive value. | How far can market history alone predict tomorrow’s prices? |
+| 2. Day-ahead forecasts from market history | Does fitting a model improve on simple baselines across periods and areas? | The [multiple-origin study](../results/price-forecast-rolling-v1.md) measures baseline differences and period dependence. Different objectives in published v1 and the exploratory reanalysis limit generalization of rankings. | Are external information or alternative features worth adding? |
+| 3. Incremental information and representations | Which additions to market history improve forecasts? | Compare [demand, weather and generation](../results/fundamental-predictive-value-v1.md) as external information and [persistent homology (PH)](../results/market-topology-v1.md) as a different representation of market history. Distinguish deterioration from inconclusive evidence. Results for lagged observations cannot establish performance with forecasts. | How should sharp increases in purchase costs be assessed alongside average error? |
+| 4. Probabilities of higher purchase costs | Do price distributions and cumulative cost tails agree with observations? | [Price curve scenarios v3](../results/path-risk-v3.md) separately assesses marginals, dependence across intervals and daily losses. Miscalibration persists after correcting OU dynamics and varies by period. Mean scores alone cannot justify adoption. | What changes when scenarios incorporate the information used for price forecasts? |
+| 5. Linking forecasts and cost risk | Does using forecast information to generate scenarios also improve estimates of distributions and cost increases? | Untested. Compare point forecasts, price distributions and purchase cost increases with identical information cutoffs and dates. Report gains, deterioration, inconclusive differences and period dependence separately. | Test the fixed method on unseen dates, then examine transfer across areas. |
 
-第1〜4章は既存成果を整理して報告できる範囲であり、統合報告の完成や再評価の実施を意味しない。第5章の具体的な接続方法は候補段階である。数値と評価契約は個別の結果・方法論文書を正本とし、作業状態と完了条件は[検証ロードマップ](../reference/roadmap.md#次の検証)で管理する。
+Chapters 1–4 describe what the existing evidence can support. An integrated report and a fresh evaluation are still separate tasks. The method for chapter 5 remains a proposal. Consult individual reports for results and methodology documents for protocols. The [evaluation roadmap](../reference/roadmap.md#next-evaluations) tracks status and completion criteria.
 
-### 上振れの対象
+### Three meanings of an increase
 
-高価格は価格水準、予測の上振れ誤差は実績価格と予測価格の差、購入コストの増加は固定した参照価格に対する費用差を表す。本編ではこの3つを区別する。
+A high price concerns the price level. An upward forecast error measures how far an observed price exceeds its forecast. An increase in purchase cost measures the cost difference from a fixed reference price. The main study keeps these outcomes separate.
 
-第4・5章の日次損失は、翌日の各コマで1 MWhずつ購入する条件における、前日同コマ価格を基準とした1日合計の購入コスト変化である。予測モデルを変更しても参照価格と数量を保ち、学習モデルの予測誤差へ置き換えない。数式、単位、評価水準は[評価設計](../design/evaluation-design.md#問いと損失)を正本とする。
+In chapters 4 and 5, daily loss is the total change in the cost of buying 1 MWh in each next-day interval relative to the same intervals yesterday. Keep quantities and reference prices fixed when changing forecast models. A trained model’s forecast error cannot replace that benchmark. See [Evaluation design](../design/evaluation-design.md#question-and-loss) for formulas, units and confidence levels.
 
-接続実験の詳細分析は東京・翌日48コマから始める。9エリアの既存結果は地域差の証拠として使い、接続方式の地域一般化は後続検証とする。公開発電形状の市場価値、複数日価格面、合成ポートフォリオ、先渡・デリバティブは[発展段階](../reference/roadmap.md#次の拡張段階)に置く。
+The combined experiment starts with Tokyo’s 48 next-day intervals. Existing results across 9 areas document regional variation. Testing the combined method across regions comes later. [Extensions](../reference/roadmap.md#extensions) cover the market value of public generation profiles, multi-day price surfaces, synthetic portfolios, forwards and derivatives.
 
-### 分析を支える継続収集
+### Ongoing data collection
 
-需要予測や気象予報を過去の予測評価に使うには、公表時刻、取得時刻、改訂版を区別して保存する必要がある。後から得た実績や改訂値は当時の入力に使わない。未保存で再取得もできない版は復元できない。
+Historical tests using demand or weather forecasts require separate records of publication time, retrieval time and revisions. Later observations and revised values cannot serve as inputs available at the original origin. A version that was never stored and cannot be retrieved again cannot be reconstructed.
 
-掲載した分析はすべてローカルで実行した。データの自動収集は使っておらず、継続的に取得できるかは検証していない。
+All published analyses ran locally. They used no automated collection, and continuous acquisition remains untested.
 
-## プロジェクトの構成
+## Project structure
 
-以下の5区分は、各分析の役割を示す。区分の順序は、結論の確かさを表すものではない。
+The 5 categories describe the roles of the studies. Their order carries no implication about confidence in the conclusions.
 
-| 区分 | 問い | 含む内容 |
+| Category | Question | Coverage |
 | --- | --- | --- |
-| データ基盤 | 入力版と計算条件を追跡して再実行できるか | 公式取得、メダリオン層、品質検査、原子的な反映、実験台帳 |
-| 市場分析 | 価格と地域差はいつ、どのように現れるか | 分布、季節性、価格感応度、9エリア差、連系線混雑 |
-| 予測検証 | 単純基準より未知期間の誤差を減らせるか | 9エリア固定分割、東京の90日評価×4、特徴量の追加比較 |
-| リスク検証 | 損失分布と価格シナリオの想定確率は実績と合うか | VaR、Expected Shortfall、超過検定、翌日価格曲線 |
-| 補助分析 | 追加データや表現に新しい情報があるか | 公開ファンダメンタルズ、位相的特徴（Persistent Homology） |
+| Data infrastructure | Can each run be traced to its input versions and settings and repeated? | Official downloads, medallion layers, quality checks, atomic replacement and experiment registry |
+| Market analysis | When and how do price patterns and regional differences arise? | Distributions, seasonality, price sensitivity, 9-area spreads and interconnector congestion |
+| Forecast evaluation | Can a model reduce out-of-sample error relative to simple baselines? | Fixed 9-area split, 4 Tokyo tests of 90 days each and feature comparisons |
+| Risk evaluation | Do loss and price scenario probabilities match observations? | VaR, expected shortfall, exceedance tests and next-day curves |
+| Additional analyses | Do additional data or representations contribute new information? | Public fundamentals and topological features from persistent homology |
 
-### データ基盤
+### Data infrastructure
 
-取得版、時刻、単位、欠測、SHA-256を管理し、検査済みのDuckDBと変更しない実行成果物を構築する。入力から結果までの来歴を支える層であり、それ自体を予測性能の主張には使わない。
+Track retrieved versions, times, units, missing data and SHA-256 hashes. Build validated DuckDB databases and immutable run artifacts. The infrastructure establishes provenance from inputs to outputs. It provides no evidence of forecast accuracy by itself.
 
-### 市場分析
+### Market analysis
 
-価格分布、日内・季節変動、9エリアの差、価格感応度、連系線混雑時の価格分離を記述する。連系線と価格差の比較は同時点の関係であり、因果効果を示さない。
+Describe price distributions, intraday and seasonal variation, differences among 9 areas, price sensitivity and price separation during interconnector congestion. The interconnector comparison describes contemporaneous relationships without identifying causal effects.
 
-### 予測検証
+### Forecast evaluation
 
-3つの単純基準、Ridge、LightGBM、MLPを同じ時間順分割で比較する。9エリア比較は1つの固定期間で、時期をずらした4回の評価は東京だけである。既存の4期間は候補を変更して再評価しているため、探索的な比較として扱う。前向き評価では、結果を見た後に候補を変更した場合、新しい未観測期間で確認する。
+Compare 3 simple baselines, Ridge, LightGBM and MLP on the same chronological splits. The 9-area comparison uses 1 fixed period. Only Tokyo has 4 tests at different origins. Those periods were revisited after changing candidates and are therefore exploratory. In prospective evaluation, any change to candidates after inspecting results requires another unseen period for confirmation.
 
-### リスク検証
+### Risk evaluation
 
-東京エリア1 MWh購入を共通単位として、VaR・Expected Shortfallと5つの翌日価格曲線生成法を比較する。値の大小だけで方式を選ばず、未知期間の超過頻度、超過の連続性、予測区間に実績が入る割合を確認する。v3で日次OUのコマ間innovation共分散を修正し、同じ368日を再評価した。平均分布スコアと裾の校正が異なる結論を示し、修正後もOUの校正不良が残る。
+Use a Tokyo purchase of 1 MWh as a common unit for comparing VaR, expected shortfall and 5 next-day curve generators. Look beyond estimate size to out-of-sample exceedance frequency, clustering and prediction interval coverage. Version 3 corrected the cross-interval innovation covariance of daily Ornstein–Uhlenbeck (OU) dynamics and reevaluated the same 368 days. Mean distribution scores and tail calibration lead to different conclusions. OU remains miscalibrated after the correction.
 
-### 補助分析
+### Additional analyses
 
-需要、発電、気象、燃料輸入とPH特徴が、既存の市場履歴や通常の曲線統計へ情報を追加するかを調べる。単一分割、限定地域、公表時点を復元できない系列などの制約があるため、結論は固定した入力条件に限る。
+Test whether demand, generation, weather, fuel imports and PH features add information to market history or standard curve statistics. Single splits, limited regional coverage and unavailable publication histories restrict conclusions to the given input conditions.
 
-分析課題と比較方法は[分析設計](../design/analysis-design.md)、仮説、情報境界、判定規則は[評価設計と判定規則](../design/evaluation-design.md)を正本とする。
+See [Analysis design](../design/analysis-design.md) for questions and comparisons and [Evaluation design and decision rules](../design/evaluation-design.md) for hypotheses, information boundaries and decisions.
 
-## 用語の区別と単位エクスポージャー
+## Terminology and unit exposure
 
-東京エリア1 MWh購入は、価格変化を円建てへ換算し、計算方法を同じ条件で比べるための単位エクスポージャーである。市場因子ごとのMWh数量を線形エクスポージャー係数として与えるもので、実在する取引、需要、発電計画を表さない。
+A Tokyo purchase of 1 MWh provides a unit exposure for converting price changes into yen and comparing methods under identical conditions. Assign MWh quantities to market factors as linear exposure coefficients. This represents no actual trade, demand or generation schedule.
 
-このプロジェクトでは、次の用語を区別する。
+The study distinguishes 4 concepts.
 
-- **JEPX価格感応度**：売りまたは買いの数量を500 MW、1,000 MW、5,000 MW変化させた場合の仮想システムプライス応答。
-- **線形エクスポージャー係数**：市場因子の価格変化を損失へ換算するMWh数量。現在の $\mathbf w$ がこれに該当する。
-- **Greeks**：オプション等の評価関数を原資産価格、ボラティリティ、時間、金利等で偏微分した量。現在の実装では計算していない。
-- **パラメータ感度分析**：EWMA半減期や因子数などの設定値を変えて結果の頑健性を調べる比較。Greeksとは異なる。
+- **JEPX price sensitivity** is the hypothetical system price response to changing sell or buy volume by 500, 1,000 or 5,000 MW.
+- **Linear exposure coefficients** are MWh quantities that convert changes in market factor prices into loss. The vector $\mathbf w$ collects these coefficients.
+- **Greeks** are partial derivatives of a valuation function, such as an option value, with respect to underlying price, volatility, time, interest rates or other variables. The current implementation does not calculate them.
+- **Parameter sensitivity analysis** tests robustness by varying settings such as EWMA half-life or factor count. This differs from calculating Greeks.
 
-このベンチマークが表すのは、市場価格因子の変化と、仮定した単位エクスポージャーに対する損失分布である。事業者固有のリスクを求めるには、その事業者の数量、契約価格、燃料費、運用制約、ヘッジを別途与える必要がある。
+The benchmark describes changes in market price factors and the loss distribution under an assumed unit exposure. Firm-specific risk would require that firm’s volumes, contract prices, fuel costs, operating constraints and hedges.
 
-## 分析時点の区分
+## Time horizons and probability measures
 
-現在の結果は、スポット市場の実績値を使った事後分析である。特定のエクスポージャーへ依存しないことだけで、先渡分析や将来予測になるわけではない。
+Current results are retrospective analyses of observed spot market outcomes. Independence from a specific position alone does not turn them into forward market studies or forecasts of future performance.
 
-現在の確率シナリオは、1つの評価時点から翌日の48受渡コマを同時に表す価格曲線である。コマ順は受渡順であり、シミュレーション中に情報が逐次到着する観測時刻ではない。したがって、複数日にわたる価格軌跡や先渡曲線とは区別する。
+A probabilistic scenario represents a joint curve for the 48 next-day delivery intervals as viewed from a single origin. Interval order is delivery order. No new market information arrives sequentially during simulation. This distinguishes the curve from multi-day paths and forward curves.
 
-先渡市場を分析する場合は、観測時点 $t$ と受渡時点 $T$ を持つ価格 $F(t,T)$ に加え、商品、受渡期間、気配値または約定値、出来高、流動性、公表時点の履歴が必要になる。将来時点の価格分布を推定する場合は、各評価時点までに公表されていた情報だけを入力にする。
+Forward analysis requires both the observation time $t$ and the delivery time $T$ for each price $F(t,T)$ along with histories of contracts, delivery periods, quotes or trades, volume, liquidity and publication times. To estimate future price distributions, use only information published by each evaluation time.
 
-現在の予測とリスクシナリオは、実現価格の統計的な分布を扱う確率測度 $\mathbb P$ の下で評価する。デリバティブの無裁定価格評価に用いるリスク中立測度 $\mathbb Q$ は実装しておらず、両者を同一視しない。
+Evaluate forecasts and risk scenarios under the statistical measure $\mathbb P$ for observed prices. The implementation has no risk-neutral measure $\mathbb Q$ for arbitrage-free derivative valuation. The measures are distinct.
 
-今後の拡張も、次の3層を分けて進める。
+Future extensions retain 3 separate layers.
 
-1. **市場層**：公開実績から価格、出来高、エリア差、発電形状を記述・予測する。
-2. **シナリオ層**：翌日価格曲線と将来の複数日価格面を生成し、想定確率と実績の一致を時間順に検証する。
-3. **ポートフォリオ層**：明示した合成需要または合成発電資産へ市場シナリオを写像し、数量・形状・地点・燃料・ヘッジの仮定を分離して損益を評価する。
+1. **Market.** Describe and forecast prices, volumes, area differences and generation profiles using public observations.
+2. **Scenarios.** Generate next-day curves and eventually multi-day price surfaces. Test probabilities against outcomes chronologically.
+3. **Portfolios.** Map market scenarios to explicitly synthetic demand or generating assets. Evaluate profit and loss under separate assumptions about volume, shape, location, fuel and hedging.
 
-公開情報だけでは実在事業者の第3層を再現できないため、ポートフォリオ層を追加する場合も合成条件と実測市場データを明確に分ける。
+Public data alone cannot reproduce the portfolio layer of an actual firm. Any future portfolio study must distinguish synthetic conditions from observed market data.
 
-## 想定読者
+## Intended audience
 
-電力市場の価格構造、公開データの利用条件およびリスク計測に関心を持ち、入力データ、数式、実装、検証結果を一連の分析として確認する読者を想定している。分析は市場参加者の種類に固定しない。
+Readers interested in electricity price structure, the terms governing public data or risk measurement can trace a study across its inputs, equations, implementation and validation. The analysis assumes no particular type of market participant.
 
-このプロジェクトは個人が独立して作成した分析であり、JEPX、電力会社、広域機関その他のデータ提供者を代表しない。計算結果は取引、投資、ヘッジ、設備運用の判断を保証しない。
+This independent personal project does not represent JEPX, utilities, OCCTO or any other provider. Results offer no guarantee for trading, investment, hedging or plant operation decisions.
 
-## 解釈上の制約
+## Interpretation limits
 
-公開データから市場価格の分布やエリア間の差を記述し、指定した単位エクスポージャーに対する損失分布を計算できる。相関やイベント前後の差は、それだけで因果関係とは解釈しない。
+Public data support descriptions of market price distributions and differences between areas, as well as loss calculations for specified unit exposures. Correlations and before-and-after differences alone cannot establish causality.
 
-VaRとExpected Shortfallは損失分布を要約する指標である。価格スパイクや平均回帰を表せるかは、ヒストリカル法、正規分布、時系列過程など、損失分布を作る方法に依存する。
+VaR and expected shortfall summarize loss distributions. The method used to construct the distribution, whether historical simulation, a Gaussian model or a time-series process, determines how it can represent spikes and mean reversion.
 
-公表履歴を復元できない実績値は事後分析にだけ使う。自動入札、注文送信、投資助言は扱わない。
+Restrict observations with unrecoverable publication histories to retrospective analysis. Automated bidding, order submission and investment advice are outside scope.
 
-## 実装と結果の参照先
+## Implementation and results
 
-| 区分 | 実装・設計 | 固定結果 |
+| Category | Implementation and design | Recorded results |
 | --- | --- | --- |
-| データ基盤 | [データフロー](data-flow.md)、[メダリオンアーキテクチャ](../design/medallion-architecture.md)、[Goldデータモデル](../design/gold-data-model.md)、[実験管理](../design/experiment-management.md) | [中核カタログ](../results/data-catalog-v1.md)、[ファンダメンタルズカタログ](../results/fundamentals-data-catalog-v1.md) |
-| 市場分析 | [分析設計](../design/analysis-design.md) | [市場EDA](../results/market-eda-v1.md)、[価格感応度](../results/price-sensitivity-v1.md)、[連系線と市場状態](../results/interconnector-market-state-v1.md) |
-| 予測検証 | [予測方法論](../design/forecast-methodology.md)、[評価設計](../design/evaluation-design.md) | [9エリア比較](../results/area-comparison-v1.md)、[東京の複数起点予測](../results/price-forecast-rolling-v1.md)、[特徴量比較](../results/price-forecast-fundamentals-v1.md) |
-| リスク検証 | [リスク方法論](../design/risk-methodology.md)、[評価設計](../design/evaluation-design.md) | [VaRバックテスト](../results/risk-backtest-v1.md)、[価格曲線シナリオ](../results/path-risk-v3.md) |
-| 補助分析 | [PH方法論](../design/topology-methodology.md)、[公開データの調査](../sources/data-landscape.md) | [TDA分析](../results/market-topology-v1.md)、[市場要因EDA](../results/fundamentals-eda-v1.md) |
+| Data infrastructure | [Data flow](data-flow.md), [medallion architecture](../design/medallion-architecture.md), [Gold data model](../design/gold-data-model.md), [experiment registry](../design/experiment-management.md) | [Core catalog](../results/data-catalog-v1.en.md), [fundamentals catalog](../results/fundamentals-data-catalog-v1.en.md) |
+| Market analysis | [Analysis design](../design/analysis-design.md) | [Market EDA](../results/market-eda-v1.md), [price sensitivity](../results/price-sensitivity-v1.md), [interconnectors and market state](../results/interconnector-market-state-v1.md) |
+| Forecast evaluation | [Forecast methodology](../design/forecast-methodology.md), [evaluation design](../design/evaluation-design.md) | [9-area comparison](../results/area-comparison-v1.md), [Tokyo rolling forecasts](../results/price-forecast-rolling-v1.md), [feature comparison](../results/price-forecast-fundamentals-v1.md) |
+| Risk evaluation | [Risk methodology](../design/risk-methodology.md), [evaluation design](../design/evaluation-design.md) | [VaR backtest](../results/risk-backtest-v1.md), [price curve scenarios](../results/path-risk-v3.md) |
+| Additional analyses | [PH methodology](../design/topology-methodology.md), [public data survey](../sources/data-landscape.md) | [TDA study](../results/market-topology-v1.md), [fundamentals EDA](../results/fundamentals-eda-v1.md) |
 
-同じ過去版を再取得できないHJKS発電停止情報は、保存済みの固定版によるローカルの事後分析に限る。個別送配電事業者の需給データも、提供元ごとの利用条件により公開結果には使用しない。公開ファンダメンタルズはOCCTO、気象庁、財務省の公式取得経路から構成する。
+The same historical HJKS outage files cannot be retrieved again. Restrict them to local retrospective studies using archived snapshots. Operator-specific terms also preclude using individual transmission and distribution operators’ supply and demand data in published results. Public fundamentals come from official OCCTO, Japan Meteorological Agency and Ministry of Finance channels.

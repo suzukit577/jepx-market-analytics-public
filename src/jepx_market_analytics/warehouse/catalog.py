@@ -57,7 +57,7 @@ def _relation_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
     row = connection.execute(query_counts).fetchone()
     if row is None:
         raise ValueError("Public warehouse returned no relation counts.")
-    # SQLの列順と正本のrelation順をstrictに対応させ、追加漏れを黙って許さない
+    # SQL の列を MARKET_RELATIONS の順に対応付け、列数が一致しない場合は例外にする
     return {
         spec.qualified_name: int(value) for spec, value in zip(MARKET_RELATIONS, row, strict=True)
     }
@@ -166,6 +166,8 @@ def render_data_catalog(
     lines = [
         "# 公開ウェアハウス・データカタログ",
         "",
+        "[English](data-catalog-v1.en.md) · [文書一覧](../ja/index.md)",
+        "",
         "このページは、JEPXとOCCTOの公開データからローカルに再構築するDuckDBの構造を示す。データベース本体と元データはGit管理に含めない。件数と期間は固定した構築版から生成している。",
         "",
         f"- 構築版：`{run_id}`",
@@ -177,7 +179,7 @@ def render_data_catalog(
             "（OCCTO）の公表データを加工して作成"
         ),
         "",
-        "層間の変換、品質検査と公開手順は[メダリオンアーキテクチャ](../design/medallion-architecture.md)を正本とする。",
+        "層間の変換、品質検査、公開手順は[メダリオンアーキテクチャ](../ja/design/medallion-architecture.md)で確認できる。",
         "",
         "## 全体構造",
         "",
@@ -223,7 +225,7 @@ def render_data_catalog(
             (
                 "ローカルでは `make db-preview` で公式DuckDB UIを起動する。市場DBは"
                 "読み取り専用で接続し、UIのノートブック情報はGit管理外の別DBへ保存する。"
-                "代表的なSQLは[実行ガイド](../guides/getting-started.md)に記載している。"
+                "代表的なSQLは[実行ガイド](../ja/guides/getting-started.md)に記載している。"
             ),
             "",
         )

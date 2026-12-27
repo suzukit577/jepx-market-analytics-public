@@ -1,79 +1,81 @@
-# 決定一覧
+# Decision log
 
-更新日：2026-12-17
+[日本語](../ja/reference/decisions.md) · [Documentation](../README.md)
 
-この表には、採用した分析方針と、現在の実装を読むうえで必要な判断を残す。将来の手法候補は[次の作業](roadmap.md)で管理する。
+Updated 2026-12-17
 
-| 決定 | 理由 |
+The table records adopted analysis policies and decisions needed to understand the implementation. See the [roadmap](roadmap.md) for future candidates.
+
+| Decision | Rationale |
 | --- | --- |
-| 翌日価格をどこまで予測できるか、購入費の上振れをどこまで見積もれるかを調べる | 情報を追加した効果を、点予測の誤差、価格分布の予測、大きな損失が生じる頻度に分けて評価するため。[ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md) |
-| 点予測とシナリオの接続を未検証の第5章とし、東京・翌日48コマから比較する | 別々に得た結果を接続の成果へ読み替えず、前日同コマ価格を基準とする日次損失を維持して効果と限界を調べるため |
-| 予測時点で使える入力データを版ごとに保存する | 後日の改訂値を予測に混ぜないため |
-| 前向き評価の仕様は初回受渡日の前日10時（日本時間）より前に固定する | [取引規程の通常締切](../design/evaluation-design.md#価格予測の複数起点比較)以降に得た情報で候補を調整した結果を、未観測期間の成績として扱わないため |
-| プロジェクト名をJEPX Market Analyticsとする | 価格予測など1つの手法へ分析範囲を固定しないため |
-| 公開市場データを分析の中心に置く | 個人で継続取得でき、入力と結果を第三者が確認できるため |
-| 市場参加者の外側から分析する | 参加者固有の数量、費用、契約、ヘッジを公開情報から推定しないため |
-| 公開利用できるデータだけを結果へ使う | 無償取得できても、加工結果の公開に許諾が必要な場合があるため |
-| 東京エリア1 MWh購入を単位エクスポージャーのベンチマークとする | 円建てで手法を比較し、実在事業者のVaRまたは収益と区別するため |
-| JEPX価格感応度、線形エクスポージャー係数、Greeks、パラメータ感度分析を区別する | 市場の仮想価格応答、保有数量、評価関数の偏微分、設定値の頑健性確認は数理的な役割が異なるため |
-| システムプライスと9エリアの価格差を市場因子とする | 全国共通の変動と地域固有の変動を分けるため |
-| 価格感応度は同じCSV内の基準価格から計算する | 現在の市場CSVとの公表版差を仮想価格の変化へ混入させず、差自体を品質情報として残すため |
-| OCCTO連系線潮流は月単位で固定し、5分値を30分コマへ集約する | 15万行上限内で取得負荷を抑え、JEPX価格と同じ時刻軸で比較するため |
-| 連系線の空行と欠けた5分行を補間しない | 制度変更や公表元の欠測を実績値と誤認せず、品質指標として残すため |
-| 連系線混雑は計画潮流と同方向の空容量から求める | 空容量に反映されたマージンを市場利用可能容量として誤算入しないため |
-| 複数エリア側の価格が一致しないフェンスは境界価格を計算しない | 平均によって実在しない境界価格を作らないため |
-| ヒストリカル法、分散共分散法、正規モンテカルロ法から始める | 仮定の異なる標準手法を同じ損失系列で比べるため |
-| リスクバックテストは直前365日を推定窓とし、無条件3方式の日次VaRを当日の48コマへ適用する | 未来情報を除外し、無条件分布が日内差を捉えられるか確認するため |
-| 季節・時間帯別ヒストリカル法は同季節・同6時間帯の過去標本だけを使う | 受渡前に確定する条件だけで、春季と日中への超過集中が変わるか検証するため |
-| EWMAフィルタード・ヒストリカル法は半減期30日、初期化期間30日に固定する | 同じ評価期間でパラメータを最適化せず、経験分布の裾を残して月単位の分散変化を反映するため |
-| VaR超過は30分間隔の連続区間と超過幅も保存する | 孤立ジャンプと持続する高変動状態を、モデル追加前に区別するため |
-| 時変分散の次は持続レジームを孤立ジャンプより先に検証する | EWMA方式で超過頻度は改善したが、95%・99%の両水準で超過直後の再超過率が高かったため |
-| 東京エリアの混雑診断は境界コード02・03を対象とする | エクスポージャーと関係しない境界の常時混雑で状態区分が偏るのを防ぐため |
-| Rawを外部保存し、DuckDBをBronze、Silver、Reference、Goldに分ける | 元のバイト列、入力版台帳、検査済み原子データ、人が定めた参照定義、再利用可能な集計を混同しないため |
-| warehouse契約検査に合格した完了runだけを原子的に公開する | 系譜切れ、粒度不整合、参照定義の不備や構築途中のDBが日常参照用へ混入するのを防ぐため |
-| 実装ごとにディレクトリとモジュールの境界を再確認し、説明可能な責務境界で分割する | 行数だけの分割で数式、時刻、単位、データ契約が複数ファイルへ散ることを防ぎ、変更理由、依存関係、ライフサイクル、テスト境界が異なる場合だけ境界を追加するため |
-| docstringと通常コメントは日本語で書く | 数式や時刻の扱いを、主要な読み手がコード上でも確認できるようにするため |
-| 予測モデルは時間順の学習・検証・評価に分け、前日までの公開市場情報だけを使う | 無作為分割と実績混雑による未来情報の混入を防ぐため |
-| 内閣府祝休日とJEPX公表の先渡昼間型商品受渡除外日を共通市場カレンダーで別列にする | JEPX固有の「その他」除外日を保持しつつ、先渡商品の受渡カレンダーをスポット市場の休場日と誤読しないため |
-| 東京の主要予測比較は4つの非重複評価期間と対標本の移動ブロック・ブートストラップを使う | 1つの固定分割における順位と、期間をまたいだ改善を区別するため |
-| 需要・気象・発電実績は別のファンダメンタルズWarehouseへ追加する | 大きなユニット明細を中核再現経路から分けつつ、同じ市場DB契約を再利用するため |
-| ファンダメンタルズの予測価値は群別レシピ、派生表現、同日oracleを分けて評価する | 全列追加の精度差だけでは、情報不足、表現不足、モデル調整、公表時点の影響を区別できないため |
-| ファンダメンタルズ比較のモデル条件は外側学習期間内の3つの時系列起点だけで選ぶ | 同じ評価期間へハイパーパラメータを合わせて、特徴量の増分価値を過大評価しないため |
-| 同日実績を使うoracleは非運用の有限標本診断と明記する | 需要予測や気象予報を取得していない状態で、実績を翌日予測に利用できる入力や理論上の情報上限と誤認しないため |
-| 4分析目的に必要なJEPX・OCCTO・気象庁の公開データを不変Rawアーカイブとして固定する | 取得候補を残すのではなく、価格形成、翌日予測、市場リスク、先渡構造に必要な価格・量・曲線・需給・系統・気象を公式経路から実データでそろえるため |
-| 履歴検索結果と取得時点スナップショットを別の可用性区分で保存する | 当日画面が過去日指定を無視する系列や最終版だけを返す系列を、過去の予測起点で利用可能だった版と誤認しないため |
-| 燃料輸入は全国CIF単価proxyとして月次EDAへ使い、翌日予測へ入れない | 公表頻度、過去版、単位が翌日予測と発電限界費用の双方に適合しないため |
-| 翌日価格曲線は48次元の日次状態として生成する | 受渡コマを48ステップの時系列として分散を累積すると、評価対象と状態定義が一致せずモデル比較を歪めるため |
-| 翌日価格曲線の評価にCRPSとEnergy Scoreを併用し、v3では依存・高価格日・期間別診断も残す | 平均スコアだけで裾の被覆や期間別の不適合を見落とさないため。診断の固定条件は[リスク方法論](../design/risk-methodology.md#依存構造と高価格日の補助診断)を正本とする |
-| 日次OUのAR係数はコマ別、innovationは48次元共分散から同時生成する | コマ間ショックを独立にすると累積損失分散と裾を構造的に過小評価するため |
-| Energy Score最小だけで共同分布を採用しない | 高次元の依存誤りに鈍感な場合があるため、累積損失被覆とコマ間依存の診断を併記する |
-| 翌日価格曲線のコマ順を複数日にわたる価格軌跡と呼ばない | コマは同時に評価する受渡商品であり、シミュレーション中に市場情報が逐次到着する観測時刻ではないため |
-| Samuelson型形状は仮定パラメータとして扱う | 一日前市場だけでは同一商品の残存期間別履歴を観測できず、実証校正と区別する必要があるため |
-| 予測とリスクシナリオは統計的な確率測度 $\mathbb P$ で評価し、リスク中立測度 $\mathbb Q$ によるデリバティブ評価と区別する | 実現価格の分布予測と無裁定な評価価格は目的も必要データも異なるため |
-| 予測候補は3つの単純基準、Ridge、LightGBM、全結合NN（MLP）とする | 学習の必要性、線形な加法関係、表形式の非線形な相互作用、ニューラルネットワークによる非線形写像を重複の少ない代表モデルで比較するため |
-| LightGBMとMLPの点予測は0.5分位点とし、日次MAEで評価する | 条件付き中央値を狙う目的へそろえ、モデル構造と目的関数の差を混同しないため。公開済みv1の目的関数差は履歴結果に注記する |
-| 予測入力列は各起点の学習期間だけで選び、全モデルで共有する | 評価期間の欠測や分散から特徴スキーマを決めず、モデル間で異なる事前処理を性能差へ混入させないため |
-| LightGBMとMLPは検証期間で反復回数を選び、学習・検証期間へ再学習する | 検証期間を学習量の選択だけに使った後、評価前に利用できる全標本を最終推定へ反映するため |
-| Optunaはファンダメンタルズ分析の頑健性検証に限り、外側学習期間内の時系列評価で直列実行する | 手動候補の狭さを検証しつつ、外側評価への情報漏洩、並列提案の非決定性、探索範囲の事後拡張を避けるため |
-| 市場履歴による6予測候補と単位エクスポージャーVaRは9エリアを同条件で比較する | 東京の結果を全国へ一般化せず、地域ごとの価格構造と検証結果の差を確認するため |
-| 既存の1・2・7・14・28日lagは固定結果の複数時間尺度条件として保持し、最適選択済みとは扱わない | EDAが直接確認したのは1日と7日であり、2日・14日・28日の追加価値は時間順の内側評価で分離する必要があるため |
-| 初回予測のPersistent Homologyは直前30日の日次市場状態点群から作り、基本特徴量との対比較に限定する | 過去の固定結果を維持し、その位相特徴を市場レジームと断定しないため |
-| 日次曲線、遅延埋め込み、予測特徴、エリア相関のPHを別のデータ契約で扱う | 入力、フィルトレーション、ホモロジー次数、解釈が異なる分析を1つの指標へ混ぜないため |
-| 日次曲線PHの予測上の増分価値は、通常の曲線統計を含む基準へ追加して評価する | レンジ、ランプ、自己相関、調波で説明できる形状情報をPH固有の効果へ含めないため |
-| 1次元Cubical PHとパーシステンス図の距離にはGUDHI、Rips PHにはRipser.pyを使う | MITライセンスとPython 3.13対応を確認でき、自前のPHアルゴリズムを保守せずに済むため |
-| HomCloudは代表サイクルによる解釈が必要になるまで追加しない | 現在のパーシステンス図、距離、要約統計はGUDHIとRipser.pyで再生成できるため |
-| 翌日価格曲線シナリオは各評価日の直前365日で再校正し、VaR超過と点別区間被覆で評価する | 全期間シナリオの大小だけでは、将来の損失分布との整合を判断できないため |
-| 分析成果物は実行ごとに変更せず、実験台帳はハッシュ検証後に再構築する | 入力・設定・結果の対応を保ちつつ、複数実行の検索用索引を正本から分離するため |
-| 公開DuckDBは公式UIへ読み取り専用で接続し、GitHubには生成したデータカタログを置く | データ本体を公開せず、ローカル探索とブラウザ上の構造確認を両立するため |
-| 公開結果は依存のない静的サイトとして生成する | 元データや常時起動APIを公開せず、同じ固定結果から再生成できるため |
-| 公開文書のデータ図はMatplotlibからSVGを生成し、ダッシュボードの主要図は同梱したPlotlyで描画する | 固定図の再現性を保ちつつ、対話画面ではホバー、ズーム、系列切替を可能にし、外部CDNへの通信を避けるため |
-| 固定図と対話図は技術報告書の図として同じ視覚規約を使う | 中立な図題、パネル記号、単位、比較基準、推定条件、不確実性の意味を図内で確認できるようにし、装飾的な画面表現を分析結果へ混ぜないため |
-| 市場入力の例として固定ルールで選んだJEPX価格1日48コマを公開する | 月次集計だけでは日内変動と下限価格の連続を確認できないため。全期間の30分値と元データは公開しない |
-| 静的ダッシュボードは公開時にGitHub Pagesへ配信する | ソース、検証、公開URLをGitHub内で追跡でき、別の常設サービスを必要としないため |
-| 現段階ではREST APIを置かない | 個人利用では固定結果・CLI・DuckDBを参照し、認証・SLA・オンライン予測を伴うサービス境界がないため |
-| 計算基盤はPython、DuckDB、各ライブラリのnative実装を使う | 約710 MBの拡張DB構築と予測比較が個人用CPUで完了し、独自C++を保守する根拠がないため |
-| 分析、学習、Optunaによる探索、バックテスト、図表作成は手元のPCで実行する | 現在のデータ量ならCPUで処理できる。実験回数が変わっても、データ更新の費用と分けて把握できる |
+| Study how well tomorrow’s prices and the risk of higher purchase costs can be estimated | Evaluate additional information separately through point errors, distribution forecasts and the frequency of large losses. See [ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md). |
+| Reserve chapter 5 for the untested link between point forecasts and scenarios, starting with 48 next-day Tokyo prices | Assess effects and limits under a daily loss measured against the same intervals yesterday. Separate studies provide no evidence yet for their combination. |
+| Archive each input vintage available at the forecast origin | Prevent later revisions from leaking into forecasts. |
+| Freeze prospective specifications before 10:00 JST on the day before first delivery | Candidates adjusted with information available at or after the [standard bidding deadline](../design/evaluation-design.md#rolling-origin-price-forecast-comparison) cannot count as tested on unseen data. |
+| Use the name JEPX Market Analytics | Keep the scope open to studies beyond a single method such as price forecasting. |
+| Focus on public market data | An individual can retrieve them repeatedly and others can check inputs and results. |
+| Analyze as an outside observer | Avoid inferring participant-specific volumes, costs, contracts or hedges from public information. |
+| Use only eligible data in published results | Free access can still require permission to publish processed results. |
+| Benchmark unit exposure with a 1 MWh Tokyo purchase | Compare methods in yen while distinguishing the benchmark from an actual firm’s VaR or earnings. |
+| Distinguish JEPX price sensitivity, linear exposure coefficients, Greeks and parameter sensitivity analysis | Hypothetical price responses, held quantities, partial derivatives of valuations and robustness to settings play different mathematical roles. |
+| Use system price and 9 area spreads as market factors | Separate nationwide variation from area-specific changes. |
+| Calculate sensitivity relative to the reference price in the same CSV | Prevent differences in release vintage from affecting hypothetical changes and retain the gap to the current market CSV as a quality measure. |
+| Pin OCCTO interconnector flows by month and aggregate 5-minute data to half-hours | Control retrieval load within the 150,000-row limit and align with JEPX prices. |
+| Leave blank and missing 5-minute flow records uninterpolated | Record changes in reporting arrangements and provider gaps as quality information without inventing observations. |
+| Derive congestion from scheduled flows and available headroom in the same direction | Exclude the margin reflected in headroom from market-available capacity. |
+| Leave a fence price undefined when areas on the same side disagree | Averaging would create a fictitious boundary price. |
+| Begin with historical simulation, variance–covariance and Gaussian Monte Carlo | Compare standard assumptions on a common loss series. |
+| Use the preceding 365 days for backtests and one daily VaR across 48 intervals for each of 3 unconditional methods | Exclude future data and test whether unconditional distributions can capture intraday differences. |
+| Use only historical data from the same season and 6-hour band in the stratified method | Test whether conditions known before delivery change the concentration of exceedances in spring and daytime. |
+| Fix a 30-day half-life and 30-day initialization for EWMA-filtered historical simulation | Preserve empirical tails and allow monthly variance changes without optimizing on the evaluation period. |
+| Store runs of consecutive half-hour VaR exceedances and their magnitudes | Distinguish isolated jumps from persistent volatility before adding models. |
+| After time-varying variance, investigate persistent regimes before isolated jumps | EWMA improved frequency but repeat exceedances immediately after a breach remained frequent at both 95% and 99%. |
+| Diagnose Tokyo congestion at boundary codes 02 and 03 | Persistent congestion unrelated to the exposure could skew the classification. |
+| Keep Raw outside DuckDB and separate Bronze, Silver, Reference and Gold | Distinguish original bytes, input register, validated atomic data, human-defined mappings and reusable aggregates. |
+| Publish only completed builds passing the warehouse contract, using atomic file replacement | Keep broken lineage, inconsistent grain, invalid reference data and partial builds out of the routine database. |
+| Review directory and module boundaries with each implementation and split by distinct responsibilities | Keep equations, times, units and data contracts together. Separate code only for different reasons for change, dependencies, life cycles or tests. |
+| Write docstrings and ordinary comments in Japanese | Let the primary readers verify formulas and timestamp handling in the code. |
+| Split training, validation and testing chronologically and use public market information only through the preceding day | Prevent leakage from randomized splits and observed congestion. |
+| Keep Cabinet Office holidays and JEPX daytime forward exclusions in separate calendar columns | Preserve JEPX-specific other exclusions without implying a spot market closure. |
+| Use 4 non-overlapping Tokyo tests and a paired moving-block bootstrap | Distinguish ranking in one fixed split from gains across periods. |
+| Add demand, weather and generation to a separate fundamentals warehouse | Keep large unit-level inputs outside core reproduction while reusing the market database contract. |
+| Test fundamentals by group, derived representation and same-day oracle | Adding all columns together cannot distinguish information, representation, tuning and publication-time effects. |
+| Choose fundamentals model settings using only 3 chronological origins inside each outer training period | Avoid overstating incremental value by tuning to the same evaluation dates. |
+| Label the same-day oracle an infeasible finite-sample diagnostic | Actual observations are neither day-ahead inputs nor a theoretical information bound in the absence of demand and weather forecasts. |
+| Pin public JEPX, OCCTO and weather agency data for 4 research objectives in an immutable Raw archive | Obtain actual prices, quantities, curves, supply and demand, grid and weather data through official channels for price formation, day-ahead forecasts, market risk and forward structure. |
+| Classify historical search results separately from retrieval-time snapshots | Pages that ignore past dates or return only final versions cannot establish which vintage was available at a past origin. |
+| Use national CIF import unit price proxies for monthly fuel EDA and exclude them from day-ahead forecasts | Frequency, vintage availability and units are unsuitable for both next-day prediction and plant marginal costs. |
+| Generate a next-day curve as a 48-dimensional daily state | Accumulating variance over 48 sequential steps would mismatch the target and state definition and distort comparisons. |
+| Evaluate curves with CRPS and energy score, retaining dependence, high-price and period diagnostics in v3 | Averages can conceal poor tail coverage or period-specific failures. See [Risk methodology](../design/risk-methodology.md#diagnostics-for-dependence-and-high-price-days) for fixed conditions. |
+| Fit daily OU autoregressive coefficients by interval and draw joint innovations from a 48-dimensional covariance | Independent interval shocks systematically understate the variance and tails of cumulative loss. |
+| Do not select a joint distribution on minimum energy score alone | The score can miss high-dimensional dependence errors. Also report cumulative loss coverage and cross-interval dependence. |
+| Describe next-day intervals separately from multi-day price paths | These are jointly evaluated delivery contracts. No new market information arrives at each simulation step. |
+| Treat a Samuelson shape as an assumed parameterization | Day-ahead observations lack histories of the same contract at different maturities and cannot empirically calibrate the effect. |
+| Assess forecasts and risk scenarios under the statistical measure $\mathbb P$ and separate them from derivative valuation under the risk-neutral measure $\mathbb Q$ | Forecasting observed prices and calculating arbitrage-free values have different purposes and data needs. |
+| Compare 3 simple baselines, Ridge, LightGBM and a fully connected MLP | Test whether learning helps and contrast additive linear effects, nonlinear tabular interactions and neural mappings with minimal duplication. |
+| Use the 0.5 quantile for LightGBM and MLP point forecasts and evaluate daily MAE | Target the conditional median in both to separate architecture from objective. Annotate the different historical v1 objectives. |
+| Select columns using training data at each origin and share them across models | Exclude test-period missingness and variance from feature decisions and prevent preprocessing from confounding comparisons. |
+| Choose iterations on validation data for LightGBM and MLP, then refit on training plus validation | After selecting training length, use all observations available before testing in the final fit. |
+| Limit Optuna to serial fundamentals robustness checks inside chronological outer training windows | Assess the narrow manual search without outer leakage, nondeterministic parallel proposals or post hoc search expansion. |
+| Compare 6 market-history forecasts and unit-exposure VaR under common conditions across 9 areas | Examine regional differences in price structure and validation directly before generalizing Tokyo results. |
+| Treat existing 1-, 2-, 7-, 14- and 28-day lags as a fixed multiscale setting without claiming optimality | EDA directly supported only 1 and 7 days. Chronological inner evaluation must isolate the other lags. |
+| Derive initial forecast PH from daily market states over the prior 30 days and restrict inference to paired base-feature comparisons | Preserve historical results without declaring that those features identify market regimes. |
+| Separate PH contracts for daily curves, delay embeddings, prediction features and area correlations | Inputs, filtrations, homology degrees and interpretations differ. |
+| Test daily curve PH against a baseline that already includes conventional curve statistics | Avoid attributing shape information from ranges, ramps, autocorrelation and harmonics to PH alone. |
+| Use GUDHI for 1-dimensional cubical PH and diagram distances and Ripser.py for Rips PH | MIT licensing and Python 3.13 support were checked. The project need not maintain its own PH algorithms. |
+| Defer HomCloud until interpretation requires representative cycles | GUDHI and Ripser.py already reproduce current diagrams, distances and summaries. |
+| Recalibrate next-day curves on 365 prior days and assess VaR exceedances and pointwise coverage | Full-sample scenario magnitudes alone cannot establish agreement with future loss distributions. |
+| Preserve run artifacts unchanged and rebuild the experiment registry after hash checks | Keep inputs, settings and results linked and the cross-run search index separate from original outputs. |
+| Connect the official UI to the public DuckDB read-only and publish generated catalogs on GitHub | Support local exploration and browser inspection of database structure without distributing the database. |
+| Generate public results as a self-contained static site | Regenerate from the same snapshots without exposing original data or an always-on API. |
+| Generate public data figures as Matplotlib SVGs and use bundled Plotly for major dashboard charts | Preserve reproducible figures and provide hover, zoom and series toggles without an external CDN. |
+| Apply common technical report conventions to static and interactive charts | Make neutral titles, panel labels, units, references, estimation conditions and uncertainty visible without decorative UI elements. |
+| Publish 48 JEPX prices from 1 day selected by a fixed rule | Monthly aggregates hide intraday movements and runs at the floor. Exclude raw files and the full half-hourly history. |
+| Deploy the public dashboard to GitHub Pages | Track source, verification and publication URL on GitHub without a separate persistent service. |
+| Omit a REST API for now | Personal use relies on recorded outputs, CLI and DuckDB without a service boundary for authentication, SLAs or online prediction. |
+| Use Python, DuckDB and native library implementations | A personal CPU can build the roughly 710 MB extension and run forecasts. There is no current justification for custom C++. |
+| Run analyses, training, Optuna searches, backtests and figure generation on a local PC | Current volumes fit on CPU. Changes in experiment counts can be accounted for separately from data update costs. |
 
-公開前にはCatBoost、GRU、TCN、Transformerも候補に含めた。CatBoostはLightGBMが一意に優れていたからではなく、現在の数値特徴に対して同じGBDT仮説を重ねるため外した。MLPをニューラルネットワークの代表とし、全候補を9エリアと東京4評価起点へ適用する。系列NNは、順序依存や局所時間構造を専用の検証課題として同じ反復評価へ載せる場合に再検討し、現行候補から外したことを系列NN一般の否定とは扱わない。
+Before publication the candidate list also included CatBoost, GRU, TCN and Transformer. CatBoost duplicated the gradient-boosted tree hypothesis for current numerical inputs. Its removal implies no unique superiority of LightGBM. MLP represents neural networks. Apply every candidate across 9 areas and 4 Tokyo origins. Reconsider sequence networks when order dependence or local time structure can be tested as a dedicated hypothesis under the same repeated evaluation. Their current exclusion does not reject sequence networks in general.
 
-分析対象を公開市場因子へ置いた理由と代替案は[ADR 0001](../adr/0001-analysis-scope-and-real-data-boundary.md)に記録している。分析の立場、公開データの採用条件、先渡分析や事業者収益モデルとの境界は[ADR 0002](../adr/0002-observer-viewpoint-and-data-eligibility.md)に記録している。
+[ADR 0001](../adr/0001-analysis-scope-and-real-data-boundary.md) records the rationale and alternatives for focusing on public market factors. [ADR 0002](../adr/0002-observer-viewpoint-and-data-eligibility.md) covers the observer perspective, eligibility of public data and boundaries with forward analysis and firm-level earnings models.

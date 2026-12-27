@@ -1,47 +1,52 @@
-# 文書管理
+# Documentation guide
 
-英語の概要から分析方法と主な結果に進めるようにする。日本語の入口は[日本語版README](../ja/README.md)に置き、市場制度、出典や個別レポートの詳細へリンクする。
+[日本語](../ja/reference/documentation.md) · [Documentation](../README.md)
 
-更新日：2026-10-13
+Link the English overview to the methods and principal findings. The [Japanese README](../ja/README.md) leads to details of market rules, sources and individual reports.
 
-公開文書は、読み手が探す内容と更新理由が一致するように配置する。
+Updated 2026-10-13
 
-| ディレクトリ | 置く内容 |
+Organize public documentation by what readers need to find and what changes together.
+
+| Directory | Contents |
 | --- | --- |
-| `overview/` | リポジトリ全体の目的、対象範囲、入力・処理・出力の対応、データフロー |
-| `design/` | 現在実装している技術仕様と数理定義 |
-| `guides/` | 環境構築と実行手順 |
-| `results/` | 条件を固定した実行結果と、その解釈の限界 |
-| `assets/` | 固定結果から生成し、公開文書が参照する静的な図 |
-| `sources/` | データソース、利用条件、候補データの調査記録 |
-| `adr/` | 重要な判断、その理由、検討した案 |
-| `reference/` | 決定一覧、次の作業、規約 |
+| `overview/` | Goals, scope, mapping of inputs to processing and outputs, data flow |
+| `design/` | Implemented technical specifications and mathematical definitions |
+| `guides/` | Setup and execution |
+| `results/` | Results under fixed conditions and limits on interpretation |
+| `assets/` | Static figures generated from recorded results for use in public documents |
+| `sources/` | Providers, terms of use and assessments of candidate data |
+| `adr/` | Significant decisions, rationale and alternatives considered |
+| `reference/` | Decision log, roadmap and conventions |
+| `ja/` | Japanese documentation, with a [project overview](../ja/README.md) and [documentation index](../ja/index.md) |
 
-`docs/`直下のMarkdownは入口となる`README.md`と、公開前の変更を要約する`PROJECT_HISTORY.md`だけにする。
+Keep the language links near the start of each document. Most Japanese pages follow the same directory structure under `docs/ja/`. The dashboard reads the Japanese tables in `sources/data-sources.md`, and the two generated catalogs remain in `results/data-catalog-v1.md` and `results/fundamentals-data-catalog-v1.md`. Keep the English translations of these 3 files alongside them with the suffix `.en.md`.
 
-READMEは130行以内を目安とし、「何を扱うか」「何が分かったか」「詳細はどこか」を先に示す。数式、全指標、実行ID、ハッシュ、詳細な注意点は設計文書と個別結果へ置く。`results/README.md`も短い索引とし、詳細な数値表を再掲しない。同じ数値や仕様を複数の文書で正本にしない。
+Keep only 2 Markdown files directly under `docs/`. Use `README.md` as the entry point and `PROJECT_HISTORY.md` to summarize changes before publication.
 
-`overview/repository-map.md`は、リポジトリの目的、入力、中心となる処理、公開出力、コードと成果物の置き場所を対応付ける正本とする。分析の追加、主要な入力または出力先の変更、パッケージ境界の変更があった場合は、同じ変更でこの対応表も更新する。個別結果の数値は転載せず、結果文書へ案内する。
+Aim for a README of at most 130 lines. Lead with the scope, findings and links to details. Place equations, complete metric sets, run IDs, hashes and detailed caveats in design documents and individual reports. Keep `results/README.md` a short index without reproducing full numerical tables. Update numerical values in the relevant result report and specifications in the corresponding design document. Link to those locations elsewhere.
 
-個別の分析結果レポートは、冒頭に`分析の読み方`を置き、「目的」「確認する必要があること」「見るもの」「この結果から言えること」をこの順序で定義する。「この結果から言えること」には、支持された結論だけでなく、因果、一般化、採否など結果が支持しない範囲も含める。結果索引と、取得対象や列定義を記録するデータカタログはこの形式の対象外とする。
+Maintain `overview/repository-map.md` as the mapping from project goals and inputs to core computations, public outputs, code and artifacts. Update it alongside new analyses, changes to major inputs or destinations, and changes to package boundaries. Link to reports for numbers.
 
-変更時は次の文書も確認する。
+Start each individual analysis report with a section titled `How to read this analysis`. Present **Purpose**, **Question**, **Measures** and **Scope of the conclusion** in that order. The last entry must state both the supported findings and any limits on causal claims, generalization or adoption. This structure excludes result indexes and data catalogs describing inputs or columns.
 
-- コマンドを変えた場合：`guides/`
-- 分析対象や結果の適用範囲を変えた場合：`overview/`と決定一覧
-- 実装仕様や数式を変えた場合：`design/`
-- 固定結果を追加した場合：個別の`results/`文書と結果索引
-- 分析、入力、出力先、主要パッケージを追加した場合：`overview/repository-map.md`
-- 文書を移動した場合：参照元のリンク、`docs/README.md`、文書テスト
+When making a change, check the corresponding documents.
 
-採用済みのADRと過去の結果は、現在の仕様に合わせて書き換えない。置き換える判断や結果を新しく記録し、対応関係を示す。
+- For commands, check `guides/`.
+- For study scope or applicability, check `overview/` and the decision log.
+- For implementation details or equations, check `design/`.
+- For new recorded results, check the relevant report in `results/` and the index.
+- For new analyses, inputs, output destinations or major packages, update `overview/repository-map.md`.
+- For moved documents, check incoming links, `docs/README.md` and documentation tests.
 
-数式はTeXで記載し、文中では`$...$`、独立した式ではGitHub互換の`math`コードフェンスを使う。記号は初出で定義し、添字が走る集合、ベクトル・行列の次元、確率水準の範囲が解釈に影響する場合は、`\in`、`\subseteq`、写像または集合定義で明記する。GitHubが許可しないTeXマクロは使わず、数式中の用語や略称には`\text`を使う。
+Preserve accepted ADRs and historical results under their original conditions. Record superseding decisions or results separately and link the versions.
 
-公開向けの文章は、専門用語を残しつつ最初に平易な説明を添える。1段落では1つの要点を扱い、目的、入力、方法、結果、制約の順に書く。機能一覧、宣伝調の形容詞、同じ内容の反復を避ける。観測した事実、置いた仮定、結果からの解釈、今後の予定を区別する。
+Use TeX with `$...$` inline and GitHub-compatible `math` fences for displays. Define symbols on first use. Where index sets, vector and matrix dimensions or probability ranges affect interpretation, give them explicitly with `\in`, `\subseteq`, mappings or set definitions. Use GitHub-supported macros and `\text` for terms and abbreviations inside equations.
 
-結果要約は図表の数値を文章で読み直さない。まず結果から何が言えるかを示し、その根拠となる数値を最小限だけ添え、最後に何までは言えないかを明記する。モデルの順位だけでなく、基準からの改善が期間や地域をまたいで残るか、確率モデルが未知期間で校正されるか、分析結果をどの用途に使えるかを優先して説明する。
+Keep technical terms and explain them plainly on first use. Give each paragraph one main point and proceed from purpose to inputs, methods, results and limitations. Avoid feature inventories, promotional language and repetition. Distinguish observations, assumptions, interpretations and plans.
 
-方法を説明する文書は、冒頭で「何を明らかにするか」「何を入力するか」「中心となる計算は何か」「何を出力するか」「何をもって改善または不適合とするか」を示す。数式の前に、その式が答える問いを文章で説明する。略語は初出で正式名称と平易な意味を併記する。統計検定は帰無仮説、棄却条件、非棄却が正しさの証明ではないことを記載する。
+Summaries should state the finding, give the minimum numerical evidence needed and close with what remains unsupported. Avoid narrating every number in a chart. Give priority to whether gains over baselines persist across dates and areas, whether probabilities remain calibrated out of sample and how readers can use the results. Rankings alone are insufficient.
 
-数量、順序、状態数、次元、方式数はアラビア数字で表記する。JEPXの「一日前市場」のような正式名称、慣用句、引用文は原表記を維持する。コード上の名前、設定値、コマンドはバッククォートで囲む。
+Open methods documents with the question, inputs, central calculation, outputs and criteria for improvement or misfit. Explain the question each equation answers before displaying it. Expand abbreviations and explain their meaning on first use. For statistical tests specify the null, rejection criteria and why failure to reject does not establish correctness.
+
+Use Arabic numerals for quantities, order, numbers of states, dimensions and method counts. Preserve official names such as the JEPX day-ahead market name, idioms and quotations as written. Enclose code identifiers, settings and commands in backticks.

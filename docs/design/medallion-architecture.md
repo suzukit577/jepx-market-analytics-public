@@ -1,140 +1,142 @@
-# メダリオンアーキテクチャ
+# Medallion architecture
 
-更新日：2026-10-16
+[日本語](../ja/design/medallion-architecture.md) · [Documentation](../README.md)
 
-## 目的と適用範囲
+Updated 2026-10-16
 
-この文書は、公式データを取得してから分析結果を作るまでの保存責務と、層を移るときの処理を定義する。データの利用条件は[データソース](../sources/data-sources.md)、個々の分析方法は[分析設計](analysis-design.md)、実行コマンドは[実行ガイド](../guides/getting-started.md)を正本とする。
+## Purpose and scope
 
-現在のデータ量と更新頻度では、1台のPCでPythonとDuckDBを使ってすべての処理を再現できる。どの版のデータを使い、どう変換し、どの検査を通過したかを記録する。更新に失敗した場合も、処理が止まった段階と、参照できる版を区別できるようにする。
+This document defines storage responsibilities and transformations from official downloads through analytical results. Consult [Data sources](../sources/data-sources.en.md) for terms of use, [Analysis design](analysis-design.md) for individual methods and [Getting started](../guides/getting-started.md) for commands.
 
-## 全体構造
+At the current volume and update frequency, one computer running Python and DuckDB can reproduce every step. Record input versions, transformations and checks passed. If an update fails, distinguish the stage that stopped from the version still available to readers.
+
+## Overall structure
 
 ```mermaid
 flowchart LR
-  A[公式配布元] --> R[Raw領域<br/>取得したバイト列]
-  R --> B[Bronze<br/>入力版台帳]
-  R --> S[Silver<br/>検査済み原子データ]
+  A[Official providers] --> R[Raw storage<br/>Original response bytes]
+  R --> B[Bronze<br/>Input version register]
+  R --> S[Silver<br/>Validated atomic observations]
   B --> S
-  C[設定ファイル] --> F[Reference<br/>方向・対応・閾値]
-  S --> G[Gold<br/>再利用可能な集計・結合]
+  C[Configuration files] --> F[Reference<br/>Directions, mappings and thresholds]
+  S --> G[Gold<br/>Reusable aggregates and joins]
   F --> G
-  G --> N[分析実行<br/>EDA・予測・TDA・リスク]
-  N --> O[版管理した実行成果物<br/>設定・環境・数値・図表]
+  G --> N[Analysis runs<br/>EDA, forecasts, TDA and risk]
+  N --> O[Versioned run artifacts<br/>Settings, environment, results and figures]
   S --> Q[Warehouse validation]
   F --> Q
   G --> Q
-  Q --> P[検査済み版の公開<br/>日常参照用DuckDB]
+  Q --> P[Publish validated version<br/>DuckDB for routine use]
 ```
 
-Raw領域はDuckDBの外側にある。Bronzeは元データの複製ではなく、どのバイト列からSilverを作ったかを示す入力版台帳である。この構成により、配布ファイルをDuckDBへ重複格納せずに、元データまで追跡できる。
+Raw files reside outside DuckDB. Bronze identifies the bytes used to produce Silver through a register of input versions. This preserves lineage without storing duplicate copies of distributed files inside the database.
 
-Referenceは品質段階ではなく、変換に使う版管理された定義である。Goldに参照マスタを混在させると、観測データから導いた値と人が定めた境界・閾値を区別しにくいため、独立したschemaへ保存する。
+Reference holds versioned definitions for transformations. It has its own schema so human-defined boundaries and thresholds remain distinguishable from observations aggregated in Gold. It does not represent an additional quality stage.
 
-## 各領域の契約
+## Storage contracts
 
-| 領域 | 保存するもの | 1行の代表粒度 | 更新方法 | 主な品質条件 | 保存しないもの |
+| Layer or output | Contents | Typical grain | Update | Main checks | Exclusions |
 | --- | --- | --- | --- | --- | --- |
-| Raw領域 | 公式配布元から得た元ファイルと取得記録 | 配布ファイル1版 | 同じ版を上書きせず追加 | SHA-256、バイト数、取得元、取得日時 | 手編集した補正値、分析結果 |
-| Bronze | Rawを識別する入力版台帳 | データセット・期間・取得版 | warehouse構築時に再生成 | snapshot ID、hash、行数、利用可能時刻の根拠 | 市場明細、集計値 |
-| Silver | 型、単位、時刻、主キーを検査した原子データ | 市場30分、連系線5分、需要1時間、発電30分、気象1時間、燃料月次 | Rawから決定的に再生成 | 主キー、値域、時刻間隔、欠損・重複、Bronzeへの系譜 | 日次集計、モデル特徴、補間で作った実績値 |
-| Reference | 境界方向、エリア対応、判定閾値 | 境界、境界側エリア、構築版 | version管理した設定から再生成 | 重複なし、対応数一致、許容範囲、設定版 | 観測値、集計値 |
-| Gold | 複数分析で共有する集計と結合 | 日次、月次、エリア・30分、境界・30分 | SilverとReferenceから再生成 | 粒度、件数、join欠落、単位、方向の整合 | モデル固有のlag・標準化、学習済み重み、図表 |
-| 版管理した実行成果物 | 1回の分析を再検証するための出力 | 実行1回 | 新しいrun IDへ追記 | 入力hash、設定hash、依存環境、乱数seed、成果物hash | 上書きされた最新値だけの記録 |
-| 公開warehouse | 品質検査に合格したDuckDBと選択台帳 | 完了したwarehouse構築版 | 一時fileを検査後に原子的置換 | database hash、contract version、validation結果 | 構築途中のDB |
+| Raw storage | Original provider files and retrieval records | 1 version of a distributed file | Append without overwriting versions | SHA-256, bytes, source and retrieval time | Manual corrections and analysis results |
+| Bronze | Register identifying raw inputs | Dataset, period and retrieved version | Rebuild with the warehouse | Snapshot ID, hash, row count and evidence of availability time | Market details and aggregates |
+| Silver | Atomic observations with checked types, units, times and keys | Market 30 min, interconnectors 5 min, demand hourly, generation 30 min, weather hourly, fuel monthly | Deterministic rebuild from Raw | Primary keys, ranges, spacing, missing values, duplicates and Bronze lineage | Daily aggregates, model features and interpolated observations |
+| Reference | Boundary directions, area mappings and thresholds | Boundary, area on a boundary side, build | Rebuild from versioned settings | Uniqueness, mapping counts, permitted ranges and settings version | Observations and aggregates |
+| Gold | Shared aggregates and joins | Day, month, area and half-hour, boundary and half-hour | Rebuild from Silver and Reference | Grain, counts, missing joins, units and direction | Model lags, standardization, fitted weights and figures |
+| Versioned run artifacts | Outputs needed to verify an analysis | 1 run | Append under a new run ID | Input and configuration hashes, dependencies, random seed and artifact hashes | Overwritten records retaining only the latest values |
+| Published warehouse | Validated DuckDB and selection catalog | Completed warehouse build | Check temporary files, then replace atomically | Database hash, contract version and validation results | Partially built databases |
 
-Silverは「利用目的に合わせて都合よく整えたデータ」ではなく、提供元の観測を明示した型と単位で保持する層である。欠損した5分値を補間しないのは、実在しない潮流をGoldの混雑判定へ渡さないためである。
+Silver preserves provider observations with explicit types and units. Leaving 5-minute gaps uninterpolated prevents invented flows from entering Gold congestion decisions.
 
-Goldには、複数の分析が同じ定義で再利用する値だけを置く。特定モデルの標準化、遅行特徴、移動窓、学習・評価分割は予測実行の情報集合に依存するため、Goldではなく分析成果物で管理する。
+Gold contains only values reused under common definitions. Standardization, lagged features, moving windows and training or evaluation splits depend on the information available to a particular forecast run. Store them in the analysis artifacts.
 
-## 層間の処理
+## Processing between layers
 
-### 公式配布元からRaw領域
+### Official providers to Raw
 
-1. 利用条件と取得方法を確認した公式endpointから取得する。
-2. 応答のバイト列を加工せず保存する。
-3. ファイル名、取得元、取得日時、SHA-256、対象期間を記録する。
-4. 完了年度はファイル全体、進行年度は設定した`source_end`までの固定範囲を検証する。
-5. hashが一致しない場合は訂正版または形式変更として停止し、既存版を黙って置き換えない。
+1. Retrieve from official endpoints after checking terms and acquisition methods.
+2. Save response bytes unchanged.
+3. Record filename, source, retrieval time, SHA-256 and period.
+4. For completed fiscal years validate the entire file. For the current year validate the fixed range through `source_end`.
+5. If a hash differs, stop for a possible revision or format change. Preserve the existing version.
 
-### Raw領域からBronze
+### Raw to Bronze
 
-1. source設定と実ファイルのhashを照合する。
-2. provider、dataset、period、filename、byte count、row countを`bronze.source_snapshot`へ保存する。
-3. 公表時刻がない場合は、取得時刻または仮定した利用可能時刻を公表時刻として扱わない。
-4. Silverの各行が参照する`snapshot_id`を発行する。
+1. Check the file hash against the source configuration.
+2. Store provider, dataset, period, filename, byte count and row count in `bronze.source_snapshot`.
+3. If publication time is missing, keep retrieval time and assumed availability distinct from actual publication.
+4. Issue a `snapshot_id` referenced by the corresponding Silver rows.
 
-Bronze登録は内容の品質合格を意味しない。どの入力を検査対象にしたかを固定する段階である。
+Bronze registration identifies the inputs under test. It certifies no content quality.
 
-### Raw／BronzeからSilver
+### Raw and Bronze to Silver
 
-1. 文字コード、列数、header、数値形式を検査する。
-2. 提供元の日時をAsia/Tokyoの受渡時刻へ変換し、受渡日とコマ番号を導出する。
-3. MW、MWh、円/kWhなど、元の単位を列名に残す。
-4. 主キー、重複、欠損、有限値、値域、5分または30分刻みを検査する。
-5. 公開版差を混ぜないよう、価格感応度の基準価格は同じ感応度ファイル内の値から計算する。
-6. 合格した原子行へ`source_snapshot_id`を付与する。
-7. 同じ入力と設定から同じSilverを再生成する。
+1. Check encoding, column count, header and numeric formats.
+2. Convert provider timestamps to Asia/Tokyo delivery times and derive delivery day and interval number.
+3. Preserve original units such as MW, MWh and yen/kWh in column names.
+4. Check primary keys, duplicates, missingness, finite values, ranges and 5- or 30-minute spacing.
+5. Derive reference prices from the same price sensitivity file to avoid mixing published versions.
+6. Attach `source_snapshot_id` to each accepted atomic row.
+7. Reproduce the same Silver data from the same inputs and settings.
 
-不正行を黙って削除または補間しない。許容する欠損は、分析対象外として除いた理由と件数を後続artifactへ残す。
+Do not silently drop or interpolate invalid records. For permitted gaps, record the exclusion reasons and counts in downstream artifacts.
 
 
-需要CSVでは日電力量と最大電力の集計行をSilverへ入れず、24時間がそろう日だけを受理する。発電CSVはPython parserでschema・値域・時刻を検査した後、DuckDBの`UNPIVOT`で48列をlong形式へ一括変換する。空欄を0へ変換しない。気象CSVは値列と品質列を分け、観測区間の終了時刻を保持する。燃料輸入統計は千円を円へ換算し、当年ファイルで0埋めされた未公表月を観測として登録しない。
+Exclude daily energy and maximum demand summary rows from the demand CSV and accept only days with 24 hours. For generation CSVs, validate schema, values and times in Python, then use DuckDB `UNPIVOT` to convert all 48 columns to long form in bulk. Keep blanks distinct from zero. Separate weather observations from quality fields and retain observation end times. Convert fuel import values from thousands of yen to yen and exclude zero-filled unpublished months in current-year files.
 
-### 設定からReference
+### Configuration to Reference
 
-1. TOMLをPydanticの型と値域で検査する。
-2. 連系線またはフェンスごとに送電側、受電側、対象エリアを固定する。
-3. 設定に書かれたエリア数とReferenceの対応行数が一致することを確認する。
-4. 混雑閾値と価格同一視の許容幅を構築版に結び付ける。
+1. Validate TOML types and ranges with Pydantic.
+2. Fix sending and receiving sides and applicable areas for each interconnector or fence.
+3. Match the configured number of areas against the corresponding Reference row count.
+4. Associate the congestion threshold and price equality tolerance with the build.
 
-Referenceを変更すると同じSilverから得られるGoldも変わる。したがって、設定hashをrun metadataへ保存し、参照定義の変更をデータ更新と区別する。
+Changing Reference can change Gold even with identical Silver inputs. Store configuration hashes in run metadata to distinguish definition changes from data updates.
 
-### Silver／ReferenceからGold
+### Silver and Reference to Gold
 
-中核公開warehouseは6つのGoldビューを持ち、ファンダメンタルズ拡張warehouseは中核DBを複製して4ビューを追加する。各relationの論理キー、主要列、導出関係、ER図、欠測契約は[Goldデータモデル](gold-data-model.md)を正本とする。列名・DuckDB型・行数・対象期間は、実DBから生成する[中核データカタログ](../results/data-catalog-v1.md)と[ファンダメンタルズ・データカタログ](../results/fundamentals-data-catalog-v1.md)に記録する。
+The core public warehouse contains 6 Gold views. The fundamentals extension copies that database and adds 4 views. See the [Gold data model](gold-data-model.md) for logical keys, key fields, derivations, entity–relationship diagrams and missing-value rules. The [core catalog](../results/data-catalog-v1.en.md) and [fundamentals catalog](../results/fundamentals-data-catalog-v1.en.md) generated from the actual databases record names, DuckDB types, counts and date ranges.
 
-Gold変換は、wideからlongへの変換、5分値から30分コマへの集約、30分値から日次・月次への集約、Referenceを介した市場と連系線の結合からなる。不完全な5分コマやファンダメンタルズの欠測は行ごと削除・補間せず、観測件数、状態、`NULL`として後続分析へ渡す。
+Gold reshapes wide data to long form, aggregates 5-minute observations to half-hours and half-hours to days or months, and joins market and interconnector data through Reference. Retain incomplete 5-minute coverage and missing fundamentals through counts, status fields and `NULL` values without dropping entire rows or interpolating.
 
-### Goldから分析artifact
+### Gold to analysis artifacts
 
-1. 分析時点で利用できたGoldの列だけを選ぶ。
-2. 特徴量、正規化、学習期間、評価期間をrun設定で固定する。
-3. EDA、予測、TDA、リスク計測を別runとして実行する。
-4. 元スナップショットのSHA-256、入力DuckDBの論理フィンガープリント、設定、環境、seed、数値出力を保存する。DuckDBファイルのSHA-256は配布コピーの完全性検査へ使い、取得時刻だけで変わるファイルハッシュを分析入力の同一性判定へ流用しない。
-5. 固定結果として公開する値は、機械可読artifactと結果文書で照合する。
+1. Select only Gold fields available at the time of analysis.
+2. Pin features, normalization, training and test periods in the run configuration.
+3. Run EDA, forecasts, TDA and risk measurement separately.
+4. Save raw snapshot SHA-256 hashes, the logical DuckDB fingerprint, settings, environment, seeds and numerical outputs. Use the DuckDB file SHA-256 to verify distributed copies. Retrieval timestamps alone can change a file hash, making it unsuitable for identifying analytical inputs.
+5. Reconcile values selected for publication between machine-readable artifacts and reports.
 
-予測用のrolling統計をGoldへ事前計算しないのは、予測起点ごとの情報境界を分析側で検査するためである。事後に確定する実績混雑も、翌日価格予測の特徴量には使わない。
+Compute rolling forecast statistics in the analysis so that each origin’s information boundary can be tested. Gold does not precompute these statistics. Exclude actual congestion determined after delivery from day-ahead forecast features.
 
-## 構築時検査と公開
+## Build checks and publication
 
-warehouse構築は新しいrun directoryで行い、既存の公開DBを直接変更しない。全relationを作った後に、少なくとも次を機械検査する。
+Build each warehouse in a new run directory without modifying the existing published database. After creating all relations, automatically check at least the following conditions.
 
-- 必須table、view、schemaが存在し、期待した種別である。
-- Silverの主要行がBronzeの入力版へ結び付く。
-- JEPX市場と価格感応度が同じ30分コマを持つ。
-- 9エリアlong形式の件数が市場明細の9倍である。
-- 1受渡日が48コマで構成される。
-- 5分から30分への集約件数が1件以上6件以下である。
-- Referenceの送電側・受電側の宣言数と対応行数が一致する。
-- 判定閾値が許容範囲にあり、構築版ごとに1組だけ存在する。
-- Goldの境界参照とSilverの系譜に孤児行がない。
-- 需要が各日24時間、ユニット別発電が各設備日48コマで構成される。
-- 需要、発電、気象、燃料の全Silver行がBronzeの取得版へ結び付く。
-- ファンダメンタルズGoldで東京市場と需要を結合できるコマが存在する。
+- Required tables, views and schemas exist with the expected types.
+- Key Silver records link to Bronze input versions.
+- JEPX market and sensitivity data cover identical half-hours.
+- The long-format 9-area count is 9 times the number of market detail rows.
+- Each delivery day contains 48 intervals.
+- A half-hour aggregate contains 1 to 6 five-minute readings.
+- Declared sending and receiving counts match Reference mapping rows.
+- Exactly 1 set of thresholds exists per build and all thresholds are within bounds.
+- Gold boundary references and Silver lineage contain no orphans.
+- Demand has 24 hours per day and generation has 48 intervals per unit-day.
+- Every Silver demand, generation, weather and fuel row links to a retrieved Bronze version.
+- Fundamentals Gold contains intervals where Tokyo market and demand records join.
 
-検査結果は`warehouse_validation.json`へ保存する。1件でも不合格ならrunを未完了のまま残し、`run.json`と日常参照用DBを更新しない。すべて合格した後に成果物hashを確定し、一時ファイルへコピーしてhashを再確認する。publisherは同じ保存先への書込みを排他lockで直列化し、`market.duckdb`と`current.json`を一時ファイルから順に置き換える。2ファイルの間で停止した場合はcatalog hashの不一致となり、readerは不完全な版を開かずに停止する。
+Save results in `warehouse_validation.json`. A single failure leaves the run incomplete and prevents updates to `run.json` and the routine database. After all checks pass, finalize artifact hashes, copy to temporary files and verify the hashes again. The publisher serializes writes to the same destination under an exclusive lock and replaces `market.duckdb` followed by `current.json` from temporary files. An interruption between replacements produces a catalog hash mismatch. Readers stop without opening the inconsistent version.
 
-この順序により、取得または変換の途中で停止しても、利用者が参照する直前の完了版は維持される。
+An interruption during acquisition or transformation therefore leaves the previous completed version available.
 
-## Warehouseの構築境界
+## Warehouse build boundaries
 
-`data/public-warehouse/`は、JEPX市場・価格感応度とOCCTO連系線だけで中核DBを再構築する。`data/fundamentals-warehouse/`は、検査済みの中核DBを新しいrunへコピーし、OCCTO需要・ユニット別発電、気象庁観測、財務省貿易統計を追加する。大きなユニット明細の取得・構築を、中核分析の最短経路へ毎回要求しないために分けている。どちらも公開条件を確認したデータだけを扱う。
+`data/public-warehouse/` rebuilds the core database from JEPX market and price sensitivity data and OCCTO interconnectors only. `data/fundamentals-warehouse/` copies a validated core database into a new run and adds OCCTO demand and unit generation, Japan Meteorological Agency observations and Ministry of Finance trade statistics. This avoids requiring acquisition and processing of large unit-level records for every core analysis. Both workflows use only data cleared for publishing results.
 
-ファンダメンタルズ構築も新しいrun内で全relationを検査し、合格後だけ`data/fundamentals-warehouse/market.duckdb`と`current.json`を原子的に更新する。カタログはDuckDBファイルのSHA-256と、取得時刻を除く全base tableの論理フィンガープリントを保持する。分析設定は後者を固定し、中核結果と拡張結果の入力内容を区別する。HJKSなど同じ過去版を再取得できない入力や、公開条件を満たさない入力はこの経路へ混在させない。
+Validate every relation in the extension’s new run before atomically replacing `data/fundamentals-warehouse/market.duckdb` and `current.json` in sequence. The catalog stores the DuckDB file SHA-256 and a logical fingerprint of all base tables excluding retrieval time. Analysis configurations pin the latter to distinguish core and extended inputs. Exclude inputs such as HJKS whose historical versions cannot be retrieved again, as well as inputs that fail publication requirements.
 
-## 運用と変更管理
+## Operations and change management
 
-通常は毎回すべてのデータを再構築する。現在のデータ量なら短時間で処理でき、差分だけを更新するよりも、同じ入力から全テーブルとビューを作り直すほうが訂正やスキーマ変更の影響を確かめやすい。
+Rebuild the entire data set on each normal update. At current volumes a full build is quick. Rebuilding all tables and views from identical inputs makes the effects of corrections and schema changes easier to inspect than incremental updates.
 
-schemaまたは層間契約を破壊的に変更する場合は、warehouse契約版を更新し、データカタログ、合成入力によるintegration test、固定分析の入力hashを同じ変更で更新する。取得件数、変換件数、除外件数、validation結果、所要時間をrun metadataから追跡できるようにする。
+For breaking changes to a schema or interlayer contract, bump the warehouse contract version and update the catalogs, synthetic integration tests and fixed analysis input hashes together. Run metadata must allow tracing retrieved, transformed and excluded counts, validation results and elapsed time.

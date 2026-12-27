@@ -1,23 +1,25 @@
-# 評価設計と判定規則
+# Evaluation design and decision rules
 
-更新日：2026-12-17
+[日本語](../ja/design/evaluation-design.md) · [Documentation](../README.md)
 
-## この文書の役割
+Updated 2026-12-17
 
-この文書は、価格予測、Persistent Homology（PH）特徴、翌日価格曲線シナリオの追加検証に適用した評価契約を記録する。比較対象、帰無仮説、主要指標と判定規則を結果から分離し、同じ条件で再評価できる形にする。個々のモデル式は[翌日価格予測の定義と評価方法](forecast-methodology.md)、[Persistent Homologyの定義](topology-methodology.md)、[リスク計測の定義](risk-methodology.md)を正本とする。実行後の数値は結果文書へ記録し、この文書へ転記しない。
+## Purpose
 
-目的は、複雑な方式が単純な基準を上回ったかを、同じ情報集合と評価日で検証することである。モデル名やライブラリ数は成果とみなさず、未改善や判定不能も結果として残す。
+This document records the protocol used for additional tests of price forecasts, persistent homology (PH) features and next-day price curve scenarios. Keeping comparators, null hypotheses, primary metrics and decisions separate from results makes evaluation repeatable. Consult [Forecast methodology](forecast-methodology.md), [Persistent homology](topology-methodology.md) and [Risk measurement](risk-methodology.md) for model equations. Record numerical outcomes in the individual reports.
 
-## 判定結果の読み方
+Test whether complex methods beat simple baselines with identical information and test dates. The number of models or libraries carries no weight. Report both lack of improvement and inconclusive results.
 
-- **誤差差の95%区間**：候補モデルの日次損失から基準モデルの日次損失を引く。区間全体が0未満なら改善、0を含めば判定不能、0より上なら悪化を支持する。
-- **検定p値**：帰無仮説が正しいとしたときに、観測結果以上に極端な結果が出る程度を表す。5%未満ならこの文書で定めた帰無仮説を棄却する。
-- **非棄却**：モデルが正しいという証明ではない。標本数が少ない場合や超過がほとんどない場合は、検定の識別力も合わせて読む。
-- **記述指標**：平均値、順位、区間幅、超過損失などは挙動を理解するために使う。事前に定めた判定規則がない指標だけで採否を決めない。
+## Interpreting decisions
 
-## 共通の評価契約
+- **95% interval for the error difference.** Subtract daily baseline loss from daily candidate loss. An interval entirely below zero supports improvement, one containing zero is inconclusive, and one entirely above zero supports deterioration.
+- **Test p-value.** Under the null hypothesis, this is the probability of a result at least as extreme as the observation. Reject the specified null below 5%.
+- **Failure to reject.** This does not establish that the model is correct. Consider test power when the sample or number of exceedances is small.
+- **Descriptive measures.** Means, rankings, interval widths and losses on exceedances help explain behavior. No measure without a prespecified rule can determine adoption by itself.
 
-受渡日の集合を $\mathcal D$ とし、1日のコマ集合を $\mathcal H=\{1,\ldots,48\}$ とする。ローリング起点の集合を $\mathcal R=\{1,\ldots,R\}$ とし、起点 $r\in\mathcal R$ の学習、検証、評価期間を順に $\mathcal D_r^{\text{train}}$ と $\mathcal D_r^{\text{validation}}$ と $\mathcal D_r^{\text{test}}$ で表す。3期間には次の時間順を必須とする。
+## Common evaluation protocol
+
+Let $\mathcal D$ denote delivery days and $\mathcal H=\{1,\ldots,48\}$ the intervals in a day. Let $\mathcal R=\{1,\ldots,R\}$ be the rolling origins. For each origin $r\in\mathcal R$ let $\mathcal D_r^{\text{train}}$ denote its training period, $\mathcal D_r^{\text{validation}}$ its validation period and $\mathcal D_r^{\text{test}}$ its test period. Require the following chronological order.
 
 ```math
 \max \mathcal D_r^{\text{train}}
@@ -29,29 +31,29 @@
 \min \mathcal D_r^{\text{test}}.
 ```
 
-全比較に次の契約を適用する。
+Apply these requirements to every comparison.
 
-1. 入力スナップショットのSHA-256、DuckDBの論理フィンガープリント、設定、依存版と成果物のSHA-256を実行単位で固定する。
-2. 同じ比較では対象日、目的値、欠測除外規則と評価指標をそろえる。
-3. 列選択、標準化、閾値、反復回数とハイパーパラメータ選択には、その起点の評価期間を使わない。
-4. 予測対象日 $d$ の特徴量は、予測時点までに利用可能な $d$ より前の観測だけから作る。
-5. 欠測日を補間して連続した履歴に見せず、必要な履歴が欠ける予測日を除外する。
-6. 乱数シード、再標本化回数、ブロック長と評価起点を設定へ固定し、結果を見て変更しない。
-7. 主比較を先に定め、追加モデル、追加指標と部分期間の比較は探索的結果として区別する。
+1. Pin the input snapshot SHA-256, logical DuckDB fingerprint, settings, dependency versions and artifact SHA-256 hashes for each run.
+2. Match dates, targets, missing-data exclusions and metrics within each comparison.
+3. Exclude each origin’s test period from column selection, scaling, threshold setting, iteration counts and hyperparameter selection.
+4. Construct observational features for forecast day $d$ only from data preceding $d$ and available at the forecast origin.
+5. Exclude forecast days with insufficient history. Leave gaps visible instead of interpolating a continuous history.
+6. Fix random seeds, resample counts, block lengths and origins in configuration before seeing results.
+7. Prespecify the main comparison. Label extra models, metrics and subperiod comparisons as exploratory.
 
-誤差の系列には日内相関と週次構造がある。独立同分布を仮定した行単位の再標本化は不確実性を過小評価し得るため、推測統計には日次へ集約した対標本の移動ブロック・ブートストラップを使う。評価起点の境界をまたぐブロックは作らない。
+Errors exhibit intraday dependence and weekly structure. Resampling rows as independent, identically distributed observations could understate uncertainty. Use a paired moving-block bootstrap on daily aggregates for inference, keeping blocks within each origin.
 
-## 価格予測の複数起点比較
+## Rolling-origin price forecast comparison
 
-過去の4期間の比較と、将来の1期間を事前に固定する評価を区別する。後者では、初回受渡日の前日10時（日本時間）より前に仕様を固定する。[日本卸電力取引所](https://www.jepx.jp/)の取引規程第16条が定める通常の入札締切を基準とし、取引所が受付時間を臨時に延長しても評価期限は延ばさない。締切以降の時刻を記録した設定は、保存時にも採点前の読込み時にも拒否する。
+Distinguish the 4 historical periods from a single prospective period fixed in advance. For the latter, freeze the design before 10:00 JST on the day before first delivery. Use the standard bidding deadline in Article 16 of the [Japan Electric Power Exchange](https://www.jepx.jp/) trading rules even if the exchange temporarily extends bidding hours. Reject recorded freeze times at or after the deadline both when saving and when loading for scoring.
 
-この検査が確認するのは、記録した固定時刻と締切の前後関係である。当時入手できた入力版や日々の予測を保存していない場合、後日まとめて計算した成績をリアルタイムの運用実績とは扱わない。
+This check establishes only the order of the recorded freeze time and the deadline. Without archived input vintages and daily forecasts, scores computed later in a batch cannot demonstrate real-time operating performance.
 
-### 問いと仮説
+### Question and hypotheses
 
-公開市場データだけから学習するRidge、LightGBM、MLPが、前日同コマをそのまま使う`naive_previous_day`より、未知期間の翌日48コマを安定して予測できるかを問う。前週同コマと同曜日・同コマ中央値も単純基準として併記するが、評価契約では`naive_previous_day`を主比較の基準とする。3つの学習モデルと3つの単純基準を9エリアで共通に使い、東京では同じ候補集合を4つの非重複評価期間で反復学習する。
+Can Ridge, LightGBM and MLP trained on public market data alone consistently predict the 48 next-day prices better out of sample than `naive_previous_day`, which repeats yesterday’s corresponding interval? Also report the same interval last week and the weekday-interval median, while retaining `naive_previous_day` as the primary comparator. Use the same 3 fitted models and 3 baselines in all 9 areas. Repeat the fitting in Tokyo over 4 non-overlapping tests.
 
-評価日を $d\in\mathcal D_r^{\text{test}}$ とし、モデルを $m$ とする。実績価格を $P_{d,h}\in\mathbb R_{\ge0}$ とし、予測値を $\widehat P_{m,d,h}\in\mathbb R$ とすると、日次絶対誤差は次のように定義できる。
+For test day $d\in\mathcal D_r^{\text{test}}$ and model $m$ let $P_{d,h}\in\mathbb R_{\ge0}$ denote actual prices and $\widehat P_{m,d,h}\in\mathbb R$ the corresponding predictions. Define daily absolute error as follows.
 
 ```math
 \ell_{m,d}^{\text{MAE}}
@@ -61,7 +63,7 @@
 \left|P_{d,h}-\widehat P_{m,d,h}\right|.
 ```
 
-基準モデルを $b$ とし、候補モデルを $m$ とする。対標本差を $D_{m,d}=\ell_{m,d}^{\text{MAE}}-\ell_{b,d}^{\text{MAE}}$ と定義すると、主仮説は次のように表せる。
+Let $b$ denote the baseline and $m$ the candidate. The paired difference $D_{m,d}=\ell_{m,d}^{\text{MAE}}-\ell_{b,d}^{\text{MAE}}$ defines the primary hypotheses below.
 
 ```math
 H_0:\mathbb E[D_{m,d}]\ge0,
@@ -69,22 +71,22 @@ H_0:\mathbb E[D_{m,d}]\ge0,
 H_1:\mathbb E[D_{m,d}]<0.
 ```
 
-### 主要指標と判定規則
+### Primary measures and decision rules
 
-主要指標は全評価日のMAEと、候補から基準を引いた日次MAE差の平均である。95%対標本移動ブロック・ブートストラップ信頼区間を併記する。各区間は候補ごとの個別比較を対象とし、5比較を同時に扱う多重比較補正は行わない。RMSE、pinball loss、分位点区間の被覆率と幅、起点別の指標は診断に使う。
+Report MAE across all test days and the mean daily MAE difference, candidate minus baseline. Include a paired moving-block bootstrap 95% confidence interval. Each interval covers an individual comparison. There is no adjustment for the 5 simultaneous comparisons. Use RMSE, pinball loss, quantile interval coverage and width, and metrics by origin as diagnostics.
 
-- 信頼区間の上端が $0$ 未満なら、候補が基準を上回る証拠とする。
-- 信頼区間が $0$ を含む場合は、平均値の大小にかかわらず判定不能とする。
-- 信頼区間の下端が $0$ より大きい場合は、候補の悪化を示す証拠とする。
-- 改善が一部の起点だけに集中する場合は、期間依存の改善と記録し、一般的な優位性とは結論しない。
+- An upper endpoint below $0$ supports an improvement over the baseline.
+- An interval containing $0$ is inconclusive regardless of the mean.
+- A lower endpoint above $0$ supports deterioration.
+- Record gains concentrated in a subset of origins as period-dependent. They cannot establish general superiority.
 
-モデル順位だけで採用を決めない。各起点で学習期間を過去側へ限定し、評価期間を重複させないことにより、同じ実績日の重複計上と未来情報の混入を防ぐ。LightGBMとMLPは各起点の検証期間で反復回数を選び、その回数を固定して学習・検証期間へ再学習する。主比較へモデルを加える場合は全エリアと同じ起点へ適用し、最良値だけを選んで報告しない。
+Rankings alone do not determine adoption. At each origin, use only earlier training data and keep test periods disjoint to prevent leakage and double counting. Choose LightGBM and MLP iteration counts on that origin’s validation set, then refit for those counts on pooled training and validation data. Apply any additional primary competitor to all areas and the same origins. Report the full comparison.
 
-現在の固定結果は、同じ評価期間の結果を確認した後に候補集合と再学習手順を変更して得た**探索的な再分析**である。過去方向だけで計算する実装上の時間境界は守るが、分析者が同期間の結果を見た事実は取り消せない。確認的な比較には、[運用ガイド](../guides/operations.md#前向き予測評価)で候補と設定を固定した後に得られる未観測期間を使う。候補集合の変遷と集約結果は[候補試行台帳](../results/forecast-candidate-ledger-v1.csv)に残す。
+The recorded results are an **exploratory reanalysis** because the candidate set and refitting procedure changed after inspection of the same periods. Chronological computation prevents direct leakage but cannot undo the analyst’s prior knowledge. For confirmation, use unseen data collected after freezing candidates and settings under the [operations guide](../guides/operations.md#prospective-forecast-evaluation). Record candidate history and aggregate outcomes in the [candidate trial ledger](../results/forecast-candidate-ledger-v1.csv).
 
-### 特徴量候補の将来選択仕様
+### Future feature selection protocol
 
-以下は将来の9エリア複数期間比較へ適用する未実装の仕様であり、既存の固定結果と東京の4起点結果には適用していない。対象モデルの集合を $\mathcal M=\{\text{Ridge},\text{LightGBM},\text{MLP}\}$ とし、単純な順に並べたレシピの集合を次のように定義する。
+This proposed protocol for a future 9-area, multi-period comparison has not been implemented or applied to existing results, including the 4 Tokyo origins. Let $\mathcal M=\{\text{Ridge},\text{LightGBM},\text{MLP}\}$ be the model set and order the recipes by increasing complexity as follows.
 
 ```math
 \mathcal C
@@ -96,7 +98,7 @@ H_1:\mathbb E[D_{m,d}]<0.
 \right).
 ```
 
-起点 $r$ の外側学習期間 $\mathcal D_r^{\text{train}}$ の日数を $N_r$ とする。その内側だけに拡大型の3起点を作り、各起点の検証期間、評価期間、起点間隔を90日とする。初期学習日数は次式で固定し、 $N_r>360$ を必須とする。
+For each origin $r$ let the outer training period $\mathcal D_r^{\text{train}}$ contain $N_r$ days. Place 3 expanding inner origins entirely inside this period. Each validation window, test window and spacing between origins is 90 days. Require $N_r>360$ and fix initial training length as follows.
 
 ```math
 N_{r,\text{initial}}
@@ -107,9 +109,9 @@ N_r-
 N_r-360.
 ```
 
-外側の検証期間と評価期間は、レシピの候補生成、選択、同点処理へ使わない。内側の3評価期間も互いに重複させない。モデル $m\in\mathcal M$ 、レシピ $c\in\mathcal C$ 、内側評価日 $d$ の日次MAEを $\ell_{m,c,d}$ とし、3期間を結合した270評価日の平均を $\overline\ell_{m,c}$ とする。同じ日付に対するレシピ間の損失だけを比較する。
+Exclude outer validation and test periods from recipe construction, selection and tie-breaking. The 3 inner test periods must also be disjoint. For model $m\in\mathcal M$ with recipe $c\in\mathcal C$ on inner test day $d$ let $\ell_{m,c,d}$ denote daily MAE and $\overline\ell_{m,c}$ its mean over the 270 pooled test days. Compare recipes only on matched dates.
 
-モデル $m$ について平均日次MAEが最小のレシピを $c_m^*$ とする。平均値が完全に等しい場合は、 $\mathcal C$ の左側にある単純なレシピを $c_m^*$ とする。各候補 $c$ と最良レシピの対標本差を次のように定義する。
+For model $m$ let $c_m^*$ minimize mean daily MAE. If several recipes tie, choose the simplest among them by scanning $\mathcal C$ from left to right and taking the first minimizer as $c_m^*$ for that model. Define the paired difference of each candidate $c$ from the best recipe as follows.
 
 ```math
 D_{m,c,d}
@@ -119,7 +121,7 @@ D_{m,c,d}
 \ell_{m,c_m^*,d}.
 ```
 
-3つの内側評価期間の境界をまたがない7日移動ブロック・ブートストラップを2,000回行い、乱数seedを577に固定する。再標本化した平均差を $\overline D_{m,c}^{*(b)}$ 、 $b\in\{1,\ldots,2000\}$ とし、その標本標準偏差を平均差の標準誤差 $\widehat{\text{SE}}_{m,c}$ とする。
+Use 2,000 moving-block bootstrap replicates with 7-day blocks and seed 577. Keep each block within 1 of the 3 inner test periods. Denote the resampled mean differences by $\overline D_{m,c}^{*(b)}$ for $b\in\{1,\ldots,2000\}$ and estimate the standard error of the mean difference $\widehat{\text{SE}}_{m,c}$ by their sample standard deviation.
 
 ```math
 \widehat{\text{SE}}_{m,c}
@@ -132,7 +134,7 @@ D_{m,c,d}
 \right).
 ```
 
-このプロジェクトでいう1標準誤差規則は、候補固有の対標本差の標準誤差を使う次の条件である。
+The 1-standard-error rule here uses a separate standard error for each candidate’s paired loss difference.
 
 ```math
 \mathcal A_m
@@ -150,15 +152,15 @@ c\in\mathcal C
 \right\}.
 ```
 
-$\mathcal C$ を左から調べ、 $\mathcal A_m$ に最初に含まれるレシピをモデル $m$ の選択結果とする。最良レシピ自身は差と標準誤差が0なので、候補集合は空にならない。選択後、LightGBMとMLPは外側検証期間で反復回数を選び、その回数を固定して外側学習・検証期間へ再学習する。外側評価期間は1回だけ採点する。候補の特徴群、内側分割、日次損失、再標本化条件、選択結果を実行成果物へ保存する。
+Scan $\mathcal C$ from left to right and take the first recipe in $\mathcal A_m$ as the selection for model $m$ in this origin. The best recipe has zero difference and standard error, so the set cannot be empty. After selection, choose LightGBM and MLP iteration counts on outer validation, then refit for those counts on pooled outer training and validation. Score the outer test period once. Save candidate feature groups, inner splits, daily losses, resampling settings and selection decisions with the run.
 
-既存の外側評価結果を確認した後に候補や選択規則を導入した場合、計算上の時間境界を守っていても、その再分析は探索的とする。未使用期間による確認を行うまで、既存評価期間の改善を新しい確認的結論へ読み替えない。
+Introducing candidates or rules after viewing outer results makes a reanalysis exploratory even if computation respects time boundaries. Do not interpret improvement over existing dates as new confirmatory evidence until verified on an unused period.
 
-### ファンダメンタルズ増分価値の判定規則
+### Decision rules for the incremental value of fundamentals
 
-ファンダメンタルズ比較は、特徴レシピとモデル条件を同じ探索へ混ぜない。特徴レシピは事前に固定し、各レシピ内でモデル条件だけを外側学習期間中の3つの内側起点から選ぶ。その後、全レシピを同じ4つの外側評価期間で採点する。外側評価日をハイパーパラメータ、特徴列、早期終了回数の選択へ使わない。
+Fix feature recipes in advance and tune only model settings within each recipe using 3 inner origins inside outer training. Score every recipe on the same 4 outer tests. Outer test dates play no role in choosing hyperparameters, columns or early stopping counts.
 
-モデル $m$ と予測可能な特徴レシピ $c$ について、主仮説を次のように置く。 $D_{m,c,d}$ は候補の日次MAEから市場基準の日次MAEを引いた対標本差である。
+The primary hypotheses for model $m$ and feasible recipe $c$ are given below. The paired difference $D_{m,c,d}$ equals daily candidate MAE minus daily market-baseline MAE.
 
 ```math
 H_{0,m,c}
@@ -170,23 +172,23 @@ H_{1,m,c}
 \mathbb E[D_{m,c,d}]<0.
 ```
 
-各外側評価期間は90日で重複しない。4期間を連結するが、7日移動ブロックは起点境界をまたがせない。2,000回の再標本化による95%区間の上端が0未満の場合だけ、当該モデルと固定期間で増分改善を支持する。下端が0より大きい場合は悪化を支持し、0を含む場合は判定不能とする。相対MAE差は説明用に併記するが、差の小さい基準値で比率が大きく見えるため、判定には円/kWhの絶対差を使う。
+Each outer test spans 90 days without overlap. Pool all 4 periods but keep 7-day moving blocks within origins. A 95% interval from 2,000 resamples supports incremental improvement for that model and period only if its upper endpoint is negative. A positive lower endpoint supports deterioration. An interval containing zero is inconclusive. Show relative MAE differences for context, but make decisions on differences in yen/kWh because small baseline values can inflate ratios.
 
-需要、気象、発電、前週proxy、全遅行実績、派生表現は個別の仮説である。多重比較補正を行わないため、各区間は候補ごとの記述的な探索結果であり、最良レシピだけを選んで一般化しない。`oracle_all`は同日実績を含む非運用診断であり、予測可能な特徴レシピに対する採用仮説から除く。追加変数を有限標本の候補モデルへ強制する比較なので、理論上の情報価値上限とは扱わない。
+Demand, weather, generation, prior-week proxies, all lagged observations and derived representations test separate hypotheses. Without multiplicity adjustment each interval describes an exploratory comparison. Do not generalize from the best recipe alone. `oracle_all` uses same-day observations unavailable in practice, so exclude it from adoption hypotheses for feasible inputs. Forcing additional variables into candidate models on a finite sample cannot establish a theoretical upper bound on information value.
 
-主指標は日次MAE差である。RMSE、学習期間99%分位点以上のコマに対するMAE、時間帯、季節、曜日区分、価格局面は、平均差の原因を調べる補助診断とする。列別欠測率、標準化平均差、評価値が学習範囲外となる割合、モデルが除外した列名も保存する。部分集計や分布診断を見た後に新しい特徴を作った場合は、同じ期間での結果を探索的分析として別runに残す。
+Daily MAE difference is primary. Diagnose the mean difference with RMSE, MAE for intervals at or above the training 99th percentile, time of day, season, weekday category and price regime. Save missing rates by column, standardized mean differences, fractions of test values outside training ranges and names of dropped columns. If subgroup or shift diagnostics inspire new features, save same-period results as a separate exploratory run.
 
-## PH特徴の増分価値
+## Incremental value of PH features
 
-### 比較対象
+### Comparison
 
-PHの効果は、暦・価格ラグだけの基準ではなく、通常の曲線統計をすでに含む基準に対して測る。通常の曲線統計は、価格レンジ、平均絶対ランプ、最大絶対ランプ、ランプ反転率、ラグ1自己相関、スペクトルエントロピー、第1・第2調波の電力比である。候補条件は、この基準へ日次価格曲線の0次PH要約を追加する。
+The baseline already contains standard curve statistics in addition to calendar terms and price lags. Include the price range, mean and maximum absolute ramps, ramp reversal rate, lag-1 autocorrelation, spectral entropy and power shares of the first 2 harmonics. The candidate adds degree-zero PH summaries of daily price curves.
 
-予測日より前に確定した前日値と直前7日平均だけを使う。日次zスコア正規化とパーシステンス図の作成には対象となる過去日の48コマだけを使い、予測日の価格は使わない。
+Use only previous-day values and trailing 7-day means known before the forecast date. Daily z-score normalization and persistence diagrams use only the relevant historical day’s 48 prices. Exclude prices on the forecast day.
 
-### 仮説
+### Hypotheses
 
-回帰タスクは翌日最大価格、分類タスクは学習期間内で定めた分位点を超える翌日スパイクを対象とする。比較する2つの特徴集合を次で表す。
+Regression targets the next day’s maximum price. Classification targets a next-day spike above a quantile determined in training. Define the 2 feature sets as follows.
 
 ```math
 \mathcal X_{\text{reference}}
@@ -202,7 +204,7 @@ PHの効果は、暦・価格ラグだけの基準ではなく、通常の曲線
 \mathcal X_{\text{PH}}.
 ```
 
-回帰では日次絶対誤差、分類ではBrier損失について、候補から基準を引いた対標本差を $D_d$ とする。2つのタスクごとに次を検定する。
+Use daily absolute error for regression and Brier loss for classification. Let $D_d$ denote the paired difference, candidate minus baseline. Test the following for each task.
 
 ```math
 H_0:\mathbb E[D_d]\ge0,
@@ -210,21 +212,21 @@ H_0:\mathbb E[D_d]\ge0,
 H_1:\mathbb E[D_d]<0.
 ```
 
-### 主要指標と判定規則
+### Primary measures and decision rules
 
-回帰の主要指標はMAE、分類の主要指標はBrier scoreとする。ROC AUCとAverage Precisionは順位性能の補助指標であり、確率校正を含むBrier scoreの代替にはしない。各時系列分割で同一のRidge回帰またはロジスティック回帰を使い、推定器の差をPHの効果へ混ぜない。
+MAE is primary for regression and the Brier score for classification. ROC AUC and average precision describe ranking and cannot replace the Brier score, which also reflects calibration. Within each time split, use the same Ridge or logistic regression estimator for both feature sets so changes in estimators cannot confound the PH comparison.
 
-各分割の同じ評価日に対する損失差を連結し、分割境界をまたがない対標本移動ブロック・ブートストラップで95%信頼区間を求める。判定規則は価格予測と同じとし、上端が $0$ 未満の場合だけ増分価値を支持する。回帰と分類の一方だけで改善した場合は、そのタスクに限定した結果とする。通常の曲線統計を含まない基準との比較は補助的な分解であり、PH固有の増分価値の根拠には使わない。
+Pool matched daily differences across splits and construct a 95% paired moving-block bootstrap interval without crossing split boundaries. As in the price comparison, only an upper endpoint below $0$ supports incremental value. Restrict a gain seen in just 1 task to that task. Comparisons with a baseline lacking conventional curve statistics provide a supplementary breakdown and cannot isolate the contribution of PH.
 
-スパイク閾値は各分割の学習目的値だけから計算する。標準化器も各分割の学習部分へ適合する。評価期間のスパイク率、曲線統計またはPH分布を使った閾値調整は行わない。
+Derive the spike threshold from training targets in each split and fit scaling on that training subset. Do not tune the threshold using test-period spike rates, curve statistics or PH distributions.
 
-## 確率価格曲線シナリオのローリング検証
+## Rolling evaluation of probabilistic price curves
 
-### 問いと損失
+### Question and loss
 
-乗法・加法・EWMAフィルタ付きの日次変化ベクトル再標本化、因子正規、コマ別日次OUが生成する翌日48コマの共同分布について、裾損失、点別価格区間と分布スコアが実績に整合するかを問う。全方式が48コマを1つの日次状態として同時に生成し、複数日にわたる価格軌跡やコマ内の逐次過程とは扱わない。最も小さいVaRまたは平均スコアを出す方式だけを選ぶ比較でもない。
+Do tail losses, pointwise price intervals and distribution scores agree with observations for the joint next-day distributions from multiplicative, additive and EWMA-filtered resampling of daily change vectors, Gaussian factors and daily OU by interval? All methods generate 48 prices jointly as a daily state. These are neither multi-day paths nor sequential intraday processes. The smallest VaR or best average score alone cannot decide the comparison.
 
-評価日 $d$ の直前 $W=365$ 日だけで各方式を校正し、前日価格を参照曲線とする。コマ当たり数量を $q=1\ \text{MWh}$ とし、実現した翌日累積購入コストの変化を次で定義する。
+Calibration for evaluation day $d$ uses only the preceding $W=365$ days, with yesterday’s prices as the reference curve. For quantity $q=1\ \text{MWh}$ per interval, define the realized change in cumulative next-day purchase cost as
 
 ```math
 L_d
@@ -235,18 +237,18 @@ L_d
 \in\mathbb R.
 ```
 
-モデル $m$ と水準 $\alpha\in\{0.95,0.99\}$ に対するVaRを $V_{m,\alpha,d}$ とし、Expected Shortfallを $E_{m,\alpha,d}$ とする。超過指標は $I_{m,\alpha,d}=\mathbf 1(L_d>V_{m,\alpha,d})$ と定義する。
+For each model $m$ and level $\alpha\in\{0.95,0.99\}$ let $V_{m,\alpha,d}$ denote VaR and $E_{m,\alpha,d}$ expected shortfall. Use $I_{m,\alpha,d}=\mathbf 1(L_d>V_{m,\alpha,d})$ as the exceedance indicator.
 
-### 仮説と指標
+### Hypotheses and metrics
 
-VaRの無条件カバレッジに対する帰無仮説は次である。
+The null hypothesis for unconditional VaR coverage is
 
 ```math
 H_0^{\text{uc}}:
 \mathbb P(I_{m,\alpha,d}=1)=1-\alpha.
 ```
 
-超過の独立性に対する帰無仮説は次である。
+The null hypothesis for independent exceedances is
 
 ```math
 H_0^{\text{ind}}:
@@ -255,28 +257,28 @@ H_0^{\text{ind}}:
 \mathbb P(I_{m,\alpha,d}=1).
 ```
 
-主要指標はVaR超過率、Kupiec無条件カバレッジ検定、Christoffersen独立性検定と条件付きカバレッジ検定である。有意水準5%でいずれかの帰無仮説を棄却した方式は、その水準で校正不良と判定する。棄却されなかった場合も、標本が少ない99%水準では検出力が低いため、正しいモデルと認定せず「棄却できなかった」と記載する。
+Use the VaR exceedance rate, Kupiec unconditional coverage test, Christoffersen independence test and conditional coverage test as primary measures. Rejection of any null at 5% indicates miscalibration at that confidence level. At 99%, few tail observations limit power. Report a failure to reject as such without certifying the model.
 
-Expected ShortfallにはVaRのような固定超過確率がない。このため、ES自体の超過率へ $1-\alpha$ を期待せず、VaR超過日における実現損失と $E_{m,\alpha,d}$ の残差を診断として報告する。正式なES回帰バックテストを追加するまでは、この残差だけでESの適合性を認定しない。
+Expected shortfall has no fixed exceedance probability analogous to VaR. There is no reason to expect $1-\alpha$ of realized losses to exceed ES. Report the residual between realized loss and $E_{m,\alpha,d}$ on VaR exceedance days as a diagnostic. Until a formal ES regression backtest is added, this residual alone cannot establish adequacy.
 
-各コマについて中央 $\alpha$ 予測区間を作り、実績価格が区間内に入った割合を点別区間被覆率として報告する。48コマと隣接日は独立でないため、単純な二項検定は適用せず、名目被覆率との差と期間別推移を診断する。区間被覆が良くても累積損失の裾が適合するとは限らないため、VaR・ES診断と別に判定する。
+For each interval form a central $\alpha$ prediction interval and report the fraction of actual prices it covers. Dependence among 48 intervals and adjacent days precludes a simple binomial test. Diagnose deviations from nominal coverage and variation over time. Assess coverage separately from VaR and ES because pointwise coverage does not guarantee a correct cumulative-loss tail.
 
-分布全体の診断として、各コマの周辺分布には48コマ平均CRPS、共同分布にはEnergy Scoreを使う。どちらも小さいほど実現値へ近く、同時に過度な分布幅へ罰則を与える。これらは方式間の相対比較であり、値が最小という理由だけでVaR被覆不良を無視しない。
+For the full distribution, average the continuous ranked probability score (CRPS) over 48 marginals and use the energy score for the joint distribution. Lower scores reward closeness to outcomes while penalizing excessive spread. These relative comparisons cannot override poor VaR coverage solely because a model has the lowest score.
 
-### v3再評価の補助診断
+### Supplementary v3 diagnostics
 
-対象は既存v2と同じ東京の2025-10-01〜2026-10-03の368日とし、直前365日、各方式2,000曲線、数量、価格境界、乱数seedの規則を維持する。OUのinnovation共分散修正による再分析であり、未使用期間の確認的評価とはしない。主要な採否規則は上記のVaR被覆検定のままとする。
+Use the same 368 Tokyo days as v2, 2025-10-01 through 2026-10-03, retaining the preceding 365 days, 2,000 curves per method, quantities, price bounds and seeding rule. This reanalysis corrects OU innovation covariance and cannot confirm performance on unseen data. The primary adoption rules remain the VaR coverage tests above.
 
-[依存構造と高価格日の定義](risk-methodology.md#依存構造と高価格日の補助診断)に従い、次数0.5のvariogram score、生成曲線の平均コマ間相関と有効対数、高価格日の予測確率と実現率を記録する。全期間、暦年四半期、冬12〜2月・春3〜5月・夏6〜8月・秋9〜11月で、日数、VaR超過数・率、点別被覆、CRPS、Energy Scoreとともに集計する。
+Follow the [definitions of dependence and high-price days](risk-methodology.md#diagnostics-for-dependence-and-high-price-days) to record the order-0.5 variogram score, mean correlation between simulated intervals and count of valid pairs, and predicted and realized high-price frequencies. Aggregate these with day counts, VaR exceedance counts and rates, pointwise coverage, CRPS and energy score for the full period, calendar quarters and seasons. Use December–February for winter, March–May for spring, June–August for summer and September–November for autumn.
 
-期間区分は再計算前に固定し、標本数が少ない末尾の2026年第4四半期も除かない。季節抽出で離れた日を連続日として検定せず、期間別表には記述統計だけを載せる。平均相関は定義できた起点数も併記し、欠測を0へ変換しない。期間や方式を選び直すための指標として使わず、平均スコアの順位に対する有意差やESの適合性は認定しない。
+Fix periods before recalculation and keep the short final quarter of 2026. Seasonal subsets can contain nonconsecutive dates. Avoid testing them as continuous sequences and show only descriptive statistics by period. Report how many origins have defined average correlations and preserve missing values. These diagnostics cannot justify reselecting periods or methods, significant differences in mean-score rankings or ES adequacy.
 
-### リーク防止と解釈
+### Leakage prevention and interpretation
 
-各評価日の校正区間は $[d-W,d)$ とし、評価日の価格を含めない。乱数シードは評価日とモデルの組から決め、評価期間の切出しを変えても同じ日のシナリオを再現できるようにする。全モデルに同じ数量、価格下限・上限、シナリオ数と信頼水準を適用する。現行評価は実現価格の統計的な確率測度 $\mathbb P$ を対象とし、デリバティブ評価のリスク中立測度 $\mathbb Q$ に関する検証ではない。
+Use calibration interval $[d-W,d)$ for each test day, excluding that day’s prices. Derive the seed from each day–model pair so the same day is reproducible under different evaluation ranges. Apply common quantities, floor and ceiling, scenario counts and confidence levels. The evaluation concerns the statistical measure $\mathbb P$ of observed prices. It does not test the risk-neutral measure $\mathbb Q$ used in derivative pricing.
 
-価格上限による切断、有限のモンテカルロ標本、EWMA半減期と因子数は結果へ影響する。したがって、カバレッジが良い方式を真の価格過程とは解釈せず、固定した仮定の中で翌日分布がどの程度整合したかだけを結論とする。
+Ceiling truncation, a finite Monte Carlo sample, EWMA half-life and factor count affect outcomes. Good coverage only measures agreement of the next-day distribution under these fixed assumptions. It cannot identify the true price process.
 
-## 結論の更新条件
+## When to revise a conclusion
 
-結論は、入力スナップショット、評価期間、特徴量、モデル設定、ブートストラップ条件または判定規則のいずれかが変わったときに別の実験として更新する。既存結果を上書きせず、実行マニフェストと成果物ハッシュによって条件を対応付ける。評価結果を見て仮説や主指標を変えた場合は、変更後の比較を探索的分析と明記する。
+Record a new experiment whenever the input snapshot, test period, features, model settings, bootstrap conditions or decision rules change. Preserve previous results and link settings to outcomes through run manifests and artifact hashes. Label any comparison based on hypotheses or primary measures revised after inspecting results as exploratory.

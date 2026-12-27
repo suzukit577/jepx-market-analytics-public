@@ -1,45 +1,49 @@
-# JEPX価格感応度データの取得・品質監査
+# JEPX price sensitivity data acquisition and quality audit
 
-更新日：2026-10-13
+[日本語](../ja/results/price-sensitivity-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-13
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | JEPX価格感応度データを30分市場データへ対応付け、後続分析に使える品質かを監査する。 |
-| 確認する必要があること | 取得範囲、基準価格の公表版差、追加売買量に対する仮想価格応答の向きと単調性。 |
-| 見るもの | 基準価格差、500・1,000・5,000 MW追加時の売り・買い応答、欠測と非単調行。 |
-| この結果から言えること | 公表された需給曲線上の仮想応答と品質上の注意点は記述できるが、約定価格、執行コスト、因果効果、Greeksは示さない。 |
+| Purpose | Match JEPX price sensitivity observations to 30-minute market intervals and assess their quality for subsequent analysis. |
+| Question | What period do the data cover? How do reference prices differ across releases? As additional sell or buy volume increases, do hypothetical prices move in the expected direction and change monotonically? |
+| Measures | Reference price differences, price responses to additional sales and purchases of 500, 1,000 and 5,000 MW, missing values and rows that fail the monotonicity check. |
+| Scope of the conclusion | The audit describes hypothetical responses along the published supply and demand curves and identifies data quality issues. It cannot establish actual execution prices, trading costs, causal effects or Greeks. |
 
-## 目的
+## Objective
 
-JEPXが公表する価格感応度データを一日前市場の30分値と対応付け、追加の売買量に対する仮想システムプライスの変化を確認した。ここでは市場状態を分類する前段階として、取得範囲、基準価格の整合性、仮想価格の応答形状を固定する。
+The audit matched the price sensitivity data published by JEPX to 30-minute day-ahead market observations and measured how hypothetical system prices change with additional sell or buy volume. It records coverage, reference price consistency and the shape of the hypothetical response before classifying market conditions.
 
-本書の価格感応度は、売買量を変えた場合の仮想価格応答である。デリバティブ評価関数の偏微分であるGreeksや、リスク計測で数量を割り当てる線形エクスポージャー係数とは異なる。
+Here, price sensitivity means the hypothetical price response to a change in trading volume. Greeks are partial derivatives of the function used to value a derivatives contract. Linear exposure coefficients specify quantities in the risk calculations. The analysis keeps these three concepts separate.
 
-## 入力と再現条件
+## Inputs and reproducibility
 
-- 提供元：[日本卸電力取引所（JEPX）](https://www.jepx.jp/)
-- 対象：価格感応度の年度CSV
-- 期間：2023年4月1日から2026年10月3日
-- 粒度：30分、61,536コマ
-- 元データ：Git管理外。取得したバイト列と取得記録をローカルの`data/raw/`に保存
-- 取得設定：`configs/sources/jepx-price-sensitivity-20261003.toml`
-- 取得設定SHA-256：`96017e4491fa7b4be9b06f2e7a105121a848e8c1603d171c972cbf270e6ae222`
-- ウェアハウス設定SHA-256：`62af0f3dae451dbe3bb78335b02d8476bdee1532dfb447beb6957029ca3c5ce2`
-- 実行ID：`public-market-v1-20261010T120500Z-cb1466e8`
-- 集計結果SHA-256：`77ce95ab008f5b29f04a69932398992bfd9216ab5352e73d6b12f7156a10b0da`
-- DuckDBファイル SHA-256：`43298890c460ba75140bd742bb11c0623d2fe6879f87738cfc03d40caa68ead8`
-- 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
-- 固定結果：[要約JSON](price-sensitivity-v1.json)
+| Item | Value |
+| --- | --- |
+| Provider | [Japan Electric Power Exchange (JEPX)](https://www.jepx.jp/) |
+| Dataset | Fiscal-year price sensitivity CSV files |
+| Period | April 1, 2023 to October 3, 2026 |
+| Resolution and count | 61,536 intervals of 30 minutes |
+| Raw data | Save downloaded bytes and retrieval records locally in `data/raw/`, outside Git. |
+| Acquisition configuration | `configs/sources/jepx-price-sensitivity-20261003.toml` |
+| Acquisition configuration SHA-256 | `96017e4491fa7b4be9b06f2e7a105121a848e8c1603d171c972cbf270e6ae222` |
+| Warehouse configuration SHA-256 | `62af0f3dae451dbe3bb78335b02d8476bdee1532dfb447beb6957029ca3c5ce2` |
+| Run ID | `public-market-v1-20261010T120500Z-cb1466e8` |
+| Aggregate results SHA-256 | `77ce95ab008f5b29f04a69932398992bfd9216ab5352e73d6b12f7156a10b0da` |
+| DuckDB file SHA-256 | `43298890c460ba75140bd742bb11c0623d2fe6879f87738cfc03d40caa68ead8` |
+| Logical fingerprint of the input database | `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6` |
+| Frozen results | [Summary JSON](price-sensitivity-v1.json) |
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成。
+The analysis uses processed data published by the Japan Electric Power Exchange (JEPX).
 
-JEPXの説明では原則として受渡日当日に公表されるが、ファイル内に公表時刻はない。時間順の検証では、受渡日の翌日0時を保守的な利用可能時刻として仮定する。これは実測した公表時刻ではない。
+JEPX states that it normally publishes the data on the delivery date. The files contain no publication timestamp. Chronological evaluations conservatively assume availability at 00:00 on the day after delivery. The actual publication time is unknown.
 
-## 指標
+## Measures
 
-受渡コマの集合を $\mathcal T$ 、追加量の集合を $\mathcal Q=\{500,1000,5000\}\subset\mathbb N$ MWとする。各 $t\in\mathcal T$ について、価格感応度CSV内の基準価格を $B_t\in\mathbb R$ 円/kWh、売り・買い追加時の仮想価格を $V^{\text{sell}}_t(q),V^{\text{buy}}_t(q)\in\mathbb R$ 円/kWhと定義した。
+Let $\mathcal T$ be the set of delivery intervals and $\mathcal Q=\{500,1000,5000\}\subset\mathbb N$ the set of additional volumes in MW. For each $t\in\mathcal T$ let $B_t\in\mathbb R$ denote the reference price in the price sensitivity CSV, and $V^{\text{sell}}_t(q),V^{\text{buy}}_t(q)\in\mathbb R$ the hypothetical prices for additional sales and purchases, respectively. All prices are in yen/kWh.
 
 ```math
 \Delta^{\text{sell}}_t(q)=V^{\text{sell}}_t(q)-B_t,
@@ -49,7 +53,7 @@ JEPXの説明では原則として受渡日当日に公表されるが、ファ�
 (t,q)\in\mathcal T\times\mathcal Q.
 ```
 
-現在配布されている一日前市場CSVのシステムプライスを $P_t\in\mathbb R$ 円/kWhとし、公表ファイル間の差を次式で確認した。
+Let $P_t\in\mathbb R$ be the system price in yen/kWh in the day-ahead market CSV available at the time of the audit. The difference between the published files is
 
 ```math
 d_t=B_t-P_t,
@@ -57,28 +61,28 @@ d_t=B_t-P_t,
 t\in\mathcal T.
 ```
 
-仮想価格の変化は $B_t$ から計算する。 $P_t$ へ置換すると、異なる公表版に由来する差が価格感応度へ混入するためである。
+The calculation uses $B_t$ as the reference for hypothetical price changes. Substituting $P_t$ would mix differences between releases into the sensitivity measure.
 
-## 結果
+## Results
 
-全期間の平均価格変化は次のとおりである。符号は基準価格からの変化方向を表す。
+The table shows mean price changes over the full period. The sign gives the direction of the change relative to the reference price.
 
-| 追加量 $q$ | 売り追加時の平均 $\Delta^{\text{sell}}(q)$ | 買い追加時の平均 $\Delta^{\text{buy}}(q)$ |
+| Additional volume $q$ | Mean response to additional sales $\Delta^{\text{sell}}(q)$ | Mean response to additional purchases $\Delta^{\text{buy}}(q)$ |
 | ---: | ---: | ---: |
-| 500 MW | -0.2512 円/kWh | 0.2556 円/kWh |
-| 1,000 MW | -0.5107 円/kWh | 0.5083 円/kWh |
-| 5,000 MW | -2.9282 円/kWh | 2.5416 円/kWh |
+| 500 MW | -0.2512 yen/kWh | 0.2556 yen/kWh |
+| 1,000 MW | -0.5107 yen/kWh | 0.5083 yen/kWh |
+| 5,000 MW | -2.9282 yen/kWh | 2.5416 yen/kWh |
 
-基準価格 $B_t$ と現在の市場CSVの $P_t$ は、2,434コマ（3.9554%）で一致しなかった。全期間の平均絶対差は0.01134円/kWh、最大絶対差は7.00円/kWhだった。
+The reference price $B_t$ differed from the market CSV price $P_t$ in 2,434 intervals (3.9554%). Across the full period, the mean absolute difference was 0.01134 yen/kWh and the maximum absolute difference was 7.00 yen/kWh.
 
-| 年度 | コマ数 | 不一致コマ | 不一致率 | 平均絶対差 | 最大絶対差 |
+| Fiscal year | Intervals | Mismatches | Mismatch rate | Mean absolute difference | Maximum absolute difference |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2023 | 17,568 | 0 | 0.000% | 0.00000 円/kWh | 0.00 円/kWh |
-| 2024 | 17,520 | 163 | 0.930% | 0.00679 円/kWh | 4.32 円/kWh |
-| 2025 | 17,520 | 2,271 | 12.962% | 0.03304 円/kWh | 7.00 円/kWh |
-| 2026（10月3日まで） | 8,928 | 0 | 0.000% | 0.00000 円/kWh | 0.00 円/kWh |
+| 2023 | 17,568 | 0 | 0.000% | 0.00000 yen/kWh | 0.00 yen/kWh |
+| 2024 | 17,520 | 163 | 0.930% | 0.00679 yen/kWh | 4.32 yen/kWh |
+| 2025 | 17,520 | 2,271 | 12.962% | 0.03304 yen/kWh | 7.00 yen/kWh |
+| 2026 (through October 3) | 8,928 | 0 | 0.000% | 0.00000 yen/kWh | 0.00 yen/kWh |
 
-単調性は、次の大小関係で判定した。
+The monotonicity check requires the following inequalities to hold for additional sales and purchases, respectively.
 
 ```math
 B_t
@@ -98,22 +102,22 @@ B_t
 t\in\mathcal T.
 ```
 
-この大小関係を満たさないコマは、売り側4,714コマ（7.6606%）、買い側5,068コマ（8.2358%）だった。公表値だけから原因を特定できないため、これらのコマを欠損や異常値として補正していない。
+The check failed in 4,714 intervals (7.6606%) on the sell side and 5,068 intervals (8.2358%) on the buy side. The published values alone cannot explain the failures. The audit retained these observations without treating them as missing values or correcting them as outliers.
 
-## DuckDBへの格納
+## Storage in DuckDB
 
-| 層 | テーブルまたはビュー | 内容 |
+| Layer | Table or view | Contents |
 | --- | --- | --- |
-| Bronze | `bronze.source_snapshot` | 年度、ファイル名、SHA-256、行数、取得先識別子 |
-| Silver | `silver.price_sensitivity_interval` | 検査済みの30分値、利用可能時刻の仮定、入力版 |
-| Gold | `gold.price_sensitivity` | 市場CSVとの結合、基準価格差、追加量別の価格変化 |
-| Gold | `gold.daily_price_sensitivity` | 日次の基準価格差と1,000 MW追加時の平均変化 |
+| Bronze | `bronze.source_snapshot` | Fiscal year, filename, SHA-256, row count and retrieval source identifier |
+| Silver | `silver.price_sensitivity_interval` | Validated 30-minute observations, assumed availability time and input version |
+| Gold | `gold.price_sensitivity` | Join with the market CSV, reference price difference and price changes by additional volume |
+| Gold | `gold.daily_price_sensitivity` | Daily reference price differences and mean changes for an additional 1,000 MW |
 
-価格感応度は現時点のVaRおよびExpected Shortfallの入力には使用していない。連系線データを追加した後、市場分断、連系線混雑、価格感応度の状態別に価格変化とリスク指標を比較する。
+The value at risk (VaR) and expected shortfall calculations currently exclude price sensitivity. After adding interconnector data, the next step is to compare price changes and risk measures across states defined by market splitting, interconnector congestion and price sensitivity.
 
-## 解釈上の制約
+## Limits of interpretation
 
-- 仮想価格はJEPXの再約定計算による公表値であり、実際の注文執行コストや因果効果を表さない。
-- 500 MW、1,000 MW、5,000 MWという離散点だけから、連続的な需給曲線の形状や局所微分を復元しない。
-- 基準価格の不一致は公表版間の差として記録した。訂正理由や計算過程は、このデータだけでは特定できない。
-- 公表時刻を復元できないため、この結果は事後分析である。時間順の予測評価では利用可能時刻の仮定を明示して扱う。
+- JEPX publishes hypothetical prices from a recalculation of market clearing. They do not measure actual order execution costs or causal effects.
+- The three discrete volumes of 500 MW, 1,000 MW and 5,000 MW are insufficient to reconstruct a continuous supply or demand curve or estimate its local derivative.
+- The audit records reference price mismatches as differences between releases. These data alone cannot establish the reason for a correction or the calculation process behind it.
+- The analysis is retrospective because the publication time cannot be recovered. Chronological forecast evaluations must state the assumed availability time.

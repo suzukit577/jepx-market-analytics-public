@@ -19,7 +19,7 @@ GIT_COMMIT_PATTERN = re.compile(r"^[0-9a-fA-F]{7,64}$")
 
 
 def _metadata_value(documents: Sequence[Document], names: Sequence[str]) -> object | None:
-    """正本に近いdocumentから順に、候補名と一致する最初の値を返す"""
+    """文書を渡された順に調べ、各文書で候補名の順に検索して最初に一致した値を返す"""
     for document in documents:
         flattened = flatten_document(document)
         for name in names:
@@ -38,7 +38,7 @@ def metadata_text(documents: Sequence[Document], names: Sequence[str]) -> str | 
 
 
 def metadata_sha256(documents: Sequence[Document], names: Sequence[str]) -> str | None:
-    """候補を正本順に調べ、形式が正しいSHA-256だけを採用する"""
+    """文書の順、次に候補名の順で検索し、SHA-256 の形式に合う最初の値を返す"""
     for document in documents:
         flattened = flatten_document(document)
         for name in names:

@@ -1,137 +1,139 @@
-# 分析設計
+# Analysis design
 
-更新日：2026-11-15
+[日本語](../ja/design/analysis-design.md) · [Documentation](../README.md)
 
-## この文書の役割
+Updated 2026-11-15
 
-この文書は、分析課題をデータ、観測単位、比較方法、評価基準へ対応付ける。個々の数式は各方法論、実行済みの数値は結果文書、データの利用条件はデータソース文書を正本とする。ここでは、なぜその分析を行うか、どの条件なら結論を更新するかを示す。
+## How to use this document
 
-分析対象と外部観測者の立場は[分析の範囲と前提](../overview/project.md)、主仮説と推測統計の契約は[評価設計と判定規則](evaluation-design.md)、採用済みの判断は[決定一覧](../reference/decisions.md)に記録している。
+Each research question determines the data, unit of observation, comparison and evaluation criteria. This document explains why each study is needed and what evidence would change its conclusions. Consult the methodology documents for equations, the result reports for measured values and the data source documents for terms of use.
 
-本編は[主題と章構成](../overview/project.md#主題と中心の問い)に沿って、市場構造、点予測、追加情報、購入コスト上振れ、予測とシナリオの接続を扱う。現在の点予測と日次シナリオは別々の評価であり、接続実験の実装と評価契約は未完了である。[ロードマップの比較方針](../reference/roadmap.md#接続実験の比較方針)を具体化してから、方法論と評価設計へ確定仕様を記録する。
+[Project scope and assumptions](../overview/project.md) describes what an outside observer can study. [Evaluation design and decision rules](evaluation-design.md) specifies the primary hypotheses and inference procedures. The [decision log](../reference/decisions.md) records the choices already made.
 
-## 共通方針
+The [main study](../overview/project.md#research-questions) covers market structure, point forecasts, additional information, increases in purchase costs and the link between forecasts and scenarios. The current studies evaluate point forecasts and daily scenarios separately. The combined experiment still needs an implementation and an evaluation protocol. After refining the [comparison proposed in the roadmap](../reference/roadmap.md#comparing-forecast-based-scenarios), record the final specifications in the methodology and evaluation documents.
 
-分析は次の順序で進める。
+## Common procedure
 
-1. データの提供元、公開条件、取得版を確認する。
-2. 欠損、重複、時刻、単位、値域を検査する。
-3. 分布と時系列構造を記述し、モデルが説明すべき問題を特定する。
-4. 単純な基準を固定し、同じ入力と評価期間で追加手法を比較する。
-5. 時間順の検証で、将来情報の混入と評価期間への過適合を避ける。
-6. 改善しなかった手法も条件とともに残し、結果を見て前提を変更しない。
-7. 固定結果から言える範囲と、必要な追加データを分けて記載する。
+Follow these steps in order.
 
-この順序を採る理由は、複雑なモデルを先に選ぶと、データ品質、季節性、時変分散、モデル固有の効果を区別できなくなるためである。
+1. Identify each provider, the conditions for publishing results and the version retrieved.
+2. Check missing values, duplicates, timestamps, units and ranges.
+3. Describe the distributions and time dependence to identify what a model must explain.
+4. Fix simple baselines and compare alternatives using the same inputs and evaluation dates.
+5. Evaluate chronologically to avoid look-ahead bias and overfitting to the evaluation period.
+6. Retain unsuccessful methods and their settings. Keep the assumptions fixed after seeing the results.
+7. Distinguish conclusions supported by the recorded results from questions requiring more data.
 
-## 分析課題と検証方法
+Choosing a complex model first makes it hard to disentangle the effects of data quality, seasonality, time-varying variance and the model itself.
 
-各分析は、先に目的と確認事項を定め、見る指標と結論の範囲を対応させる。観測単位、比較方式、数式は後続の節と方法論文書で定義する。
+## Research questions and tests
 
-| 分析 | 目的 | 確認する必要があること | 見るもの | この結果から言えること | 状態 |
+Define each purpose and question before choosing measures and specifying what conclusions they support. The sections below and the methodology documents define the observations, comparisons and equations.
+
+| Analysis | Purpose | Question | Measures | Scope of the conclusion | Status |
 | --- | --- | --- | --- | --- | --- |
-| 市場構造 | 全国共通の変動と地域固有の価格差を分けて記述する | 容量を判定できる同一母集団で、混雑・非混雑により価格分離が変わるか | 境界・30分コマの状態別率、価格差、価格応答 | 混雑と地域価格差の同時関係まで。因果効果や受渡前予測力は示さない | 実装済み |
-| 市場リスク | 損失分布と価格曲線生成の仮定を同じ単位エクスポージャーで比較する | 過去だけで推定した裾の頻度・大きさ・依存を再現できるか | VaR・Expected Shortfall、超過率・episode、区間被覆、CRPS・Energy Score | 分布仮定の相対差と未知期間の校正状態まで。実在事業者のリスクではない | ローリング検証まで実装済み |
-| ファンダメンタルズEDA | 公開市場要因の利用可能範囲と価格との共変動を把握する | 粒度、欠測、公表境界を保って比較可能な系列を作れるか | 件数、欠測、日次・月次Pearson相関 | 同時変動と候補データの範囲まで。因果効果や予測力は示さない | 実装済み |
-| ファンダメンタルズ増分価値 | 公表済み遅行実績が市場履歴に追加する翌日予測情報を分けて測る | 特徴群、表現、利用可能時点、モデル調整、期間を分けても損失差が残るか | 内側選択損失、外側日次MAE差区間、局面別誤差、分布移動、同日実績診断 | 固定した東京・期間・候補における増分予測価値まで。因果効果や予報値の性能は示さない | 実装・固定結果あり |
-| 翌日価格予測 | 公開情報だけで単純な時系列基準を上回れるかを測る | 時間順・共通条件で、地域や評価起点を変えても改善が残るか | MAE、RMSE、pinball loss、区間被覆率、対標本損失差区間 | 固定した地域・期間・目的関数での基準差まで。一般的な最良モデルは決めない | 複数起点まで実装済み |
-| 位相解析 | 価格曲線の位相的要約が通常統計にない情報を持つかを用途別に調べる | 入力とfiltrationを固定し、PH追加が時間順評価の損失を改善するか | diagram距離、日次損失差区間、遅延埋め込み指標、月次結合距離 | 現在のPH要約の増分価値まで。PH一般や別用途の有効性は否定しない | 推測統計まで実装済み |
-| 日次状態モデル | 翌日48コマの共同分布と累積購入損失を同じ状態定義で比較する | 周辺分布だけでなくコマ間依存と累積損失の裾を再現できるか | VaR被覆、点別被覆、CRPS、Energy Score、variogram score、生成曲線の相関 | v3でOUの依存実装を修正しても裾の校正不良が残る。平均スコアだけでは採用できない | v3固定結果・期間別診断あり |
+| Market structure | Separate national price movements from local spreads | Does price separation differ by congestion status within the same sample of observations with measurable capacity? | Rates by state for each boundary and half-hour, spreads, price responses | Contemporaneous association only. No causal or pre-delivery predictive effect follows. | Implemented |
+| Market risk | Compare loss distributions and curve assumptions under a common unit exposure | Do estimates based on past data reproduce tail frequencies, magnitudes and dependence? | VaR, expected shortfall, exceedance rates and episodes, interval coverage, CRPS, energy score | Relative differences between assumptions and out-of-sample calibration. No inference about an actual firm. | Rolling evaluation implemented |
+| Exploratory analysis of fundamentals | Identify usable public market factors and how they move with prices | Can the series be compared while respecting their resolution, missing values and publication times? | Counts, missingness, daily and monthly Pearson correlations | Co-movement and candidate data only. No causal or predictive inference. | Implemented |
+| Incremental value of fundamentals | Isolate the day-ahead information that published lagged observations add to market history | Do loss differences persist across feature groups, representations, availability times, tuning choices and periods? | Inner selection loss, outer intervals for daily MAE differences, errors by regime, distribution shifts, same-day diagnostics | Incremental value for Tokyo, the specified dates and candidates. No causal conclusions or evidence about forecast inputs. | Implemented with recorded results |
+| Day-ahead price forecasts | Test whether public data can outperform simple time-series baselines | Do gains persist across areas and origins under common chronological splits? | MAE, RMSE, pinball loss, interval coverage, intervals for paired loss differences | Differences from baselines for the selected areas, dates and objectives. No universal winner. | Multiple origins implemented |
+| Topological analysis | Test whether each topological summary adds information beyond conventional curve statistics | With inputs and filtration fixed, does adding persistent homology (PH) reduce chronological test loss? | Diagram distances, intervals for daily loss differences, delay-embedding measures, monthly merge distances | Incremental value of these PH summaries only. Other PH applications remain open. | Statistical inference implemented |
+| Daily state models | Compare the joint distribution of 48 next-day prices and cumulative purchase loss under a common state definition | Do the models reproduce the marginals, dependence across intervals and the tail of cumulative losses? | VaR coverage, pointwise coverage, CRPS, energy score, variogram score, correlations in simulated curves | Tail miscalibration persists after the v3 correction to OU dependence. Mean scores alone cannot justify adoption. | Recorded v3 results and diagnostics by period |
 
-## 市場構造分析
+## Market structure
 
-システムプライスと9エリア価格差を分ける。全国共通の価格変動と地域固有の価格差を同じ因子へ混ぜると、連系線制約との関係を説明しにくいためである。
+Analyze the system price separately from the 9 area spreads. Combining national movements and local deviations in one factor would obscure the relationship with interconnector constraints.
 
-OCCTOの5分値は、JEPXの30分受渡コマへ6点ずつ対応付ける。欠けた5分値や方向を確定できない行は補間しない。補間値を実績潮流として扱うと、混雑率と価格差の対応を人為的に作る可能性がある。
+Map 6 five-minute OCCTO observations to each JEPX half-hour delivery interval. Leave missing observations and rows of uncertain direction unresolved. Counting interpolated values as measured flows could create a spurious association between congestion rates and spreads.
 
-混雑状態と価格差は同時点の記述統計として比較する。実績混雑は受渡後に確定するため、現在の結果を混雑の因果効果や受渡前予測として解釈しない。予測へ使う場合は、各予測時点で公表済みだった計画値を復元できることを条件とする。
+Compare congestion and spreads descriptively at the same time. Actual congestion becomes known after delivery, so this comparison establishes neither causality nor predictive power before delivery. A forecasting study would need to reconstruct the schedules published by each forecast origin.
 
-数式、境界の向き、混雑閾値は[連系線混雑とエリア価格差](../results/interconnector-market-state-v1.md)を参照する。
+See [Interconnector congestion and area spreads](../results/interconnector-market-state-v1.md) for equations, boundary orientations and thresholds.
 
-## 市場リスク分析
+## Market risk
 
-東京エリア1 MWh購入を詳細分析の単位エクスポージャーとし、9エリア比較では各エリア1 MWh購入へ同じ手法を適用する。実在事業者の数量を仮定せず、分布仮定の差だけを比較するためである。
+The detailed analysis uses a hypothetical purchase of 1 MWh in Tokyo. Apply the same methods to a 1 MWh purchase in each of the 9 areas to isolate differences in distributional assumptions without assigning volumes to a real firm.
 
-市場因子はシステムプライスと9エリア価格差で構成し、前日同コマ差を使う。隣接する30分値との差では強い日内変化が損失系列へ入り、同じ受渡コマの価格変化と区別しにくいためである。MWh数量を市場因子へ割り当てる係数は線形エクスポージャー係数であり、Greeksではない。
+The market factors are the system price and 9 area spreads. Measure changes from the same interval a day earlier. Differences between adjacent half-hours would introduce strong intraday movements into losses, obscuring changes for a given delivery interval. The MWh weights on the factors are linear exposure coefficients. They are distinct from Greeks.
 
-全期間を一度だけ使う計測は実装整合性と分布差の確認に限定する。将来のリスク予測として評価する場合は、各評価日の直前365日だけで推定し、VaR超過率と連続性をバックテストする。
+Use a single full-sample estimate only to check implementation consistency and distributional differences. To evaluate forecasts of future risk, estimate on the preceding 365 days at each origin and backtest both the frequency and clustering of VaR exceedances.
 
-手法を追加する順序は、診断結果に対応させる。
+Introduce methods in response to diagnostics.
 
-- ヒストリカル法は、観測した非対称性とスパイクを残す基準とする。
-- 分散共分散法と正規モンテカルロ法は、同じ正規分布に対する解析解と乱数計算の整合性を確認する。
-- 季節・時間帯別方式は、超過の暦条件への集中を確認する。
-- EWMA方式は、全標本を維持しながら直近の分散水準を反映する。
-- 乗法・加法・EWMA再標本化、因子正規、コマ別日次OUを同じ翌日購入条件で比較し、価格曲線生成の仮定による幅を示す。
-- 5つの曲線生成規則は各評価日の直前365日で再校正し、累積購入損失のVaR超過と48コマ区間被覆を検証する。[修正版v3](../results/path-risk-v3.md)でもOUの裾の校正不良が残り、平均スコアだけでは方式を採用しない。公開済みv2は独立innovationの不備を含む履歴結果として維持する。
+- Historical simulation preserves observed asymmetry and price spikes as a baseline.
+- The variance–covariance and Gaussian Monte Carlo methods compare the analytical and simulated results for the same normal distribution.
+- Stratifying by season and time of day reveals whether exceedances cluster under specific calendar conditions.
+- Exponentially weighted moving averages (EWMA) reflect recent variance while retaining the full sample.
+- Compare multiplicative, additive and EWMA resampling, a Gaussian factor model and daily interval-specific Ornstein–Uhlenbeck (OU) dynamics for the same next-day purchase. Their spread shows how assumptions about curve generation affect results.
+- Recalibrate all 5 generators on the preceding 365 days at each origin. Check cumulative purchase-loss VaR exceedances and coverage across 48 intervals. OU tails remain poorly calibrated in [corrected v3](../results/path-risk-v3.md), so mean scores alone cannot justify adoption. Retain published v2 as a historical result with a known flaw in the independent innovations.
 
-現行の48コマは1つの評価時点から見た翌日の共同価格曲線であり、複数日にわたる価格軌跡ではない。隣接コマを順に生成する実装は曲線内依存の簡易表現であり、コマごとに市場情報を更新する取引過程とは解釈しない。将来の複数日価格面と合成ポートフォリオは、[検証ロードマップ](../reference/roadmap.md#次の拡張段階)の独立した分析段階として扱う。
+The 48 intervals form a joint next-day curve viewed from a single origin. They do not form a multi-day price path. Sequential generation of adjacent intervals approximates within-curve dependence without modeling a trading process that updates market information at each step. The [roadmap](../reference/roadmap.md#extensions) treats multi-day surfaces and synthetic portfolios as separate future studies.
 
-VaR、Expected Shortfall、検定、損失式は[リスク計測の定義](risk-methodology.md)を正本とする。
+See [Risk methodology](risk-methodology.md) for VaR, expected shortfall, statistical tests and loss equations.
 
-## 翌日価格予測
+## Day-ahead price forecasts
 
-市場基準の予測対象は9エリアそれぞれの翌日48コマとする。9エリアでは価格、約定量、暦情報を同じ期間と特徴量定義で使う。公開ファンダメンタルズの追加比較は、取得範囲が対応する東京エリアのケーススタディとし、十分にlagを置いた需要・気象・公開発電実績を比較する。日次オークション後に確定する実績混雑、当日実績、月次燃料統計を既知の特徴量として入れない。
+The market-history study targets all 48 next-day intervals in each of 9 areas. It uses the same dates and definitions of price, cleared volume and calendar features throughout. Coverage of public fundamentals limits the additional comparison to Tokyo. It uses sufficiently lagged demand, weather and reported generation. Actual congestion, same-day observations and monthly fuel statistics finalized after the daily auction are unavailable at forecast time.
 
-前日同コマ、前週同コマ、同曜日・同コマ中央値を基準に置く。電力価格には強い日内・週次周期があるため、これらを上回れないモデルを有用な改善とは評価しない。
+Use the same interval on the previous day, the same interval a week earlier and the median for the same weekday and interval as baselines. Strong daily and weekly cycles make beating these baselines a prerequisite for a useful improvement.
 
-学習モデルは、Ridgeを線形な加法関係、LightGBMを表形式特徴の非線形な相互作用、全結合NN（MLP）をニューラルネットワークによる滑らかな非線形写像の代表とする。勾配ブースティングとニューラルネットワークを各1方式に絞り、同じ仮説を複数の実装で重ねずに、地域と期間を変えたときの再現性へ計算量を使う。
+Ridge represents additive linear relationships, LightGBM nonlinear interactions among tabular features, and a fully connected multilayer perceptron (MLP) a smooth nonlinear mapping. Using 1 gradient boosting method and 1 neural network leaves more computation for checking reproducibility across areas and periods than testing multiple implementations of the same hypothesis.
 
-学習、検証、最終評価を日付順に分ける。標準化、スパイク閾値、早期終了、ハイパーパラメータ選択に最終評価期間を使わない。点予測だけでなく分位点区間も評価し、被覆率は区間幅と併記する。区間を広げるだけでも被覆率を上げられるためである。
+Split training, validation and final evaluation by date. Exclude the final test period from standardization, spike thresholds, early stopping and hyperparameter selection. Evaluate quantile intervals alongside point forecasts and report both coverage and width. Simply widening an interval can increase coverage.
 
-1つの評価起点で最良だったモデルを一般的な最良モデルとは扱わない。前日同コマ、前週同コマ、同曜日・同コマ中央値、Ridge、LightGBM、MLPの6候補を9エリアで共通に使う。東京では同じ6候補を非重複の90日評価期間4回で再学習し、前日同コマに対する日次損失差を検証する。候補集合を地域や評価起点で変えないことで、モデル差へ対象範囲の差を混ぜない。系列NNは専用の仮説と同じ複数起点条件を定めた場合に再検討し、現行候補から外したことを系列NN一般の否定とは扱わない。詳細は[翌日価格予測の定義と評価方法](forecast-methodology.md)を参照する。
+A win at 1 origin does not establish general superiority. Use the same 6 candidates in all 9 areas, comprising the 3 baselines, Ridge, LightGBM and MLP. In Tokyo, refit for 4 non-overlapping 90-day tests and compare daily losses against the previous-day baseline. A fixed candidate set prevents differences in area or origin coverage from distorting model comparisons. Reconsider sequence networks under a separate hypothesis with the same multiple-origin design. Their exclusion here says nothing about their general merit. See [Forecast methodology](forecast-methodology.md).
 
-## ファンダメンタルズ分析
+## Fundamentals
 
-需要、気象、ユニット別発電実績は、東京エリア価格と同じ30分軸へ結合する前に、提供元の粒度と時刻の意味を保つ。需要の1時間値は2つの30分コマへ対応付け、気象は観測区間の終了時刻を使う。発電実績の空欄は0と区別し、燃種別集計へ報告ユニット数と欠損数を残す。
+Preserve the original resolution and timestamp semantics of demand, weather and generation by unit before joining them to Tokyo half-hourly prices. Map each hourly demand value to 2 intervals and use the observation end time for weather. Distinguish blank generation values from zero and retain counts of reporting and missing units by fuel.
 
-財務省貿易統計の石炭・原油・LNGは、全国輸入金額を数量で割った月次CIF単価proxyとして扱う。燃料スポット価格、熱量換算価格、個別発電所の燃料費と同一視しない。月次公表の遅れと過去版の制約があるため、現行の翌日予測には加えない。
+For coal, crude oil and LNG, divide national import value by quantity in the Ministry of Finance trade statistics to obtain a monthly proxy for unit cost including insurance and freight (CIF). This differs from spot fuel prices, prices per unit of energy and individual plant costs. Monthly release delays and limited historical vintages preclude use in the current day-ahead forecasts.
 
-EDAでは同時点の相関と欠測構造を記述する。因果推論や予測特徴の採用判断は、季節・トレンド、情報時点、複数起点評価を別途検証してから行う。固定結果は[公開ファンダメンタルズと東京エリア価格](../results/fundamentals-eda-v1.md)に記録している。
+Exploratory data analysis (EDA) describes contemporaneous correlations and patterns of missing data. Before drawing causal conclusions or adopting predictive features, separately examine trends, seasonality, information timing and performance across origins. See [Public fundamentals and Tokyo prices](../results/fundamentals-eda-v1.md) for the recorded results.
 
-予測上の増分価値は、EDAの相関とは別の`fundamental-predictive-value-v1`で検証する。市場履歴だけの基準に対し、前週実績proxy、需要、気象、発電、全遅行実績、派生表現を同じ東京の評価日へ追加する。同日実績は将来情報を含むため、運用候補ではなく有限標本上の診断に限定する。
+The `fundamental-predictive-value-v1` study tests incremental predictive value separately from EDA correlations. On the same Tokyo dates, compare market history alone with additions of prior-week proxies, demand, weather, generation, all lagged observations and derived representations. Same-day observations contain future information. Use them only as a finite-sample diagnostic and exclude them from operational candidates.
 
-各特徴レシピはRidge、LightGBM、全結合NN（MLP）の同じモデル実装を使う。正則化と複雑度は外側学習期間内の時系列分割だけで選び、4つの非重複外側期間へ適用する。初回は解釈可能な少数候補を比較し、別の頑健性検証では同じ内側目的関数に限ってOptunaのTPEを使う。出力はモデル×特徴レシピの平均誤差だけでなく、全試行の条件と内側損失、起点別誤差、日次対標本差、信頼区間、局面別誤差、特徴分布移動と採用列を含む。これにより、固定ハイパーパラメータで全列を足した1回の結果を、外生情報全体の有効性へ一般化しない。
+Use the same Ridge, LightGBM and fully connected MLP implementations for each feature recipe. Select regularization and complexity using only time splits within each outer training period, then evaluate on 4 non-overlapping outer windows. Start with a small, interpretable set of candidates. A separate robustness check uses Optuna’s TPE with the same inner objective. For each model and recipe, retain mean error, settings and inner losses for all trials, errors by origin, paired daily differences, confidence intervals, errors by regime, feature distribution shifts and selected columns. A single run with all columns and fixed hyperparameters cannot establish the value of external information in general.
 
-この分析が答えるのは、固定した公開実績、lag、公表境界、モデル候補、期間における予測誤差の増分である。各変数の因果効果、予報値を使った性能、個別事業者の需給や収益への寄与は答えない。数式、判定規則、情報集合は[翌日価格予測の定義と評価方法](forecast-methodology.md#ファンダメンタルズの増分価値を分ける比較)と[評価設計](evaluation-design.md#ファンダメンタルズ増分価値の判定規則)を正本とする。
+The study estimates changes in forecast error for the specified public observations, lags, publication cutoffs, candidate models and dates. It cannot establish causal effects, performance with forecast inputs, or contributions to a particular firm’s supply, demand or earnings. See [Forecast methodology](forecast-methodology.md#isolating-the-incremental-value-of-fundamentals) and [Evaluation design](evaluation-design.md#decision-rules-for-the-incremental-value-of-fundamentals) for equations, decision rules and information sets.
 
-## 位相解析
+## Topological analysis
 
-Persistent Homologyは、入力とfiltrationが異なる4用途を別の分析として扱う。
+Treat the 4 applications of persistent homology separately because their inputs and filtrations differ.
 
-| 用途 | 入力 | filtration | 確認する内容 |
+| Application | Input | Filtration | Question |
 | --- | --- | --- | --- |
-| 日次曲線 | 48コマ価格曲線 | 1次元cubical sublevel | 谷と山の位置・深さ、類似日 |
-| 予測特徴 | 日次曲線diagramの過去要約 | 日次曲線と同じ | 通常特徴に対する追加情報 |
-| レジーム指標 | 時系列の遅延埋め込み | Vietoris–Rips | 周期的な市場リズムの持続 |
-| エリア構造 | 9エリア相関距離 | Vietoris–Rips | エリアが結合する距離と順序 |
+| Daily curve | 48 interval prices | 1-dimensional cubical sublevel | Where and how deep are the peaks and troughs? Which days are similar? |
+| Forecast features | Past summaries of daily curve diagrams | Same as daily curve | Is there additional information beyond standard features? |
+| Regime indicator | Delay embedding of the time series | Vietoris–Rips | How persistent are recurring market patterns? |
+| Area structure | Correlation distances across 9 areas | Vietoris–Rips | At what distances and in what order do areas merge? |
 
-合成信号による健全性確認と、実データによる有用性評価を分ける。合成サイン波で期待した穴が得られても、市場予測に有効とは限らないためである。予測利用ではTDA特徴なし／ありを同じ時系列分割で比較し、改善しない結果も残す。
+Separate synthetic checks from tests of usefulness on real data. Recovering the expected loop from a synthetic sine wave does not establish predictive power for market prices. Compare forecasts with and without topological data analysis (TDA) features on identical time splits and retain results even when they show no improvement.
 
-各用途の定義、前処理、情報時点は[Persistent Homologyの定義](topology-methodology.md)を正本とする。
+[Persistent homology methodology](topology-methodology.md) defines each application, its preprocessing and the information cutoff.
 
-## 先渡期間構造
+## Forward term structure
 
-Samuelson効果は、残存期間 $\tau=T-t$ に対するボラティリティ減衰として候補を定義する。パラメータ化はシナリオ生成を可能にするが、減衰率の根拠にはならない。
+Model the Samuelson effect as a possible decline in volatility as time to delivery $\tau=T-t$ increases. A parameterization allows simulation but supplies no evidence for the decay rate.
 
-仮定したパラメータを使う場合は感度分析と表示する。Samuelson効果を実データで検証したと述べるには、同一商品を複数の残存期間で追える先渡または先物価格履歴が必要である。一日前市場の48コマは受渡時刻が異なる商品であり、同一商品の残存期間履歴として扱わない。
+Label results based on assumed parameters as sensitivity analysis. Empirical validation requires forward or futures price histories that track the same contract at multiple times to delivery. The 48 day-ahead intervals represent different delivery times and cannot supply that history for a single contract.
 
-翌日価格曲線は48コマの日次状態モデルへ統一し、スポット価格のコマ順へSamuelson型倍率を置かない。Samuelson効果を検証する場合は、同一商品を複数の残存期間で追える先渡または先物履歴を別のデータ契約で用意する。
+Use a daily state of 48 prices for next-day scenarios. Do not apply Samuelson multipliers by spot interval order. To test the effect, establish a separate data contract for forward or futures observations of the same contract at different maturities.
 
-## 採用判断
+## Adoption criteria
 
-新しいデータまたは手法は、次の条件を満たす場合に公開分析へ加える。
+Include a new data set or method in the public analysis only if all of the following hold.
 
-- データ提供元、取得方法、公開条件、入力版を記録できる。
-- 分析対象の時点で利用可能だった情報を区別できる。
-- 観測単位、目的変数、比較対象、評価期間を設定と成果物に記録できる。
-- 既存の単純基準と同じ条件で比較できる。
-- 改善の有無を、評価指標と解釈上の制約を添えて報告できる。
+- The provider, acquisition procedure, publication terms and input version can be documented.
+- Information available at the time under study can be distinguished from later observations.
+- The observation unit, target, comparator and evaluation period can be recorded in configuration and artifacts.
+- A comparison with existing simple baselines is possible under identical conditions.
+- The report can state whether performance improved, with supporting measures and interpretive limits.
 
-結果が改善したことだけを採用理由にしない。複数の設定を試した場合は、試行範囲と選択方法を記録する。特定の期間やエリアでのみ改善した場合は、その条件を結果の一部として扱う。
+An improvement alone is insufficient. If multiple settings were tried, record the search space and selection procedure. Report gains confined to a particular area or period as conditional on that area or period.
 
-## 再現情報
+## Reproducibility
 
-各実行では、入力データのSHA-256、設定、対象期間、乱数seed、依存関係、実行IDを成果物へ保存する。元データ、DuckDB、実行成果物はGitへ含めず、公開文書には出典、集計条件、固定結果、再実行コマンドを残す。
+Save input SHA-256 hashes, settings, dates, random seed, dependencies and run ID with each run. Keep original data, DuckDB files and run artifacts out of Git. Publish the sources, aggregation rules, recorded results and commands for rerunning the analysis.
 
-取得から分析までの保存場所と時刻の扱いは[データフロー](../overview/data-flow.md)、実行方法は[実行ガイド](../guides/getting-started.md)を参照する。
+See [Data flow](../overview/data-flow.md) for storage and timing from acquisition through analysis and [Getting started](../guides/getting-started.md) for commands.

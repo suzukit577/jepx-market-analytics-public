@@ -1,69 +1,71 @@
-# 公開データの役割と採用範囲
+# Public data and their analytical uses
 
-更新日：2026-10-13
+[日本語](../ja/sources/data-landscape.md) · [Documentation](../README.md)
 
-この文書は、JEPX市場を公開情報から分析するために採用したデータを、価格形成、翌日価格予測、市場リスク、先渡構造へ対応付ける。取得済みのファイル範囲、列定義、履歴制約は[目的別データ取得範囲と定義](data-intake-inventory.md)、利用条件は[データソースと利用可否](data-sources.md)を正本とする。
+Updated 2026-10-13
 
-## 採用原則
+This document maps the public data selected for JEPX analysis to price formation, day-ahead forecasts, market risk and forward structure. Consult the [data inventory](data-intake-inventory.md) for retrieved files, fields and historical limits, and [Data sources and eligibility](data-sources.en.md) for terms of use.
 
-採用するデータは、公式提供元から無償・認証不要で取得でき、アクセス制限を回避せず、出典と加工を表示した分析結果を公開できるものに限る。元ファイルはGitへ含めず、取得時点のバイト列とSHA-256を保存する。
+## Selection criteria
 
-「取得できる」「過去の値を検索できる」「当時の版を復元できる」「予測起点で利用可能だった」は別の条件である。最終版しか得られない実績・計画値は事後分析へ使えるが、過去の翌日予測へ遡って入れない。当日画面が現在断面だけを返す場合は、取得時刻付きスナップショットとして前向きに蓄積する。
+Use data accessible from official providers without payment, authentication or circumvention of access controls, where findings can be published with attribution and disclosure of processing. Save original bytes and SHA-256 hashes and keep original files out of Git.
 
-## 目的とデータ層
+Check 4 conditions independently. Can the data be retrieved? Can past values be searched? Can the original vintage be reconstructed? Was it available at the forecast origin? Final-only observations and plans can support retrospective analysis but cannot be inserted into historical day-ahead forecasts. If a current-day page returns only the latest state, accumulate timestamped snapshots prospectively.
 
-| データ層 | 価格形成 | 翌日予測 | 市場リスク | 先渡構造 |
+## Data by research question
+
+| Data | Price formation | Day-ahead forecast | Market risk | Forward structure |
 | --- | --- | --- | --- | --- |
-| JEPX一日前価格・量 | 約定結果 | 目的変数、過去ラグ | 価格因子、損失分布 | スポット参照値 |
-| 入札カーブ・価格感応度 | 曲線形状、仮想応答 | 過去公表版を立証できないため入力外 | 薄い市場状態、スパイク条件 | 対象外 |
-| 時間前市場 | スポット後の価格調整 | D-1入力外 | 受渡接近時の流動性 | 対象外 |
-| 先渡・間接送電権・ベースロード | 対象外 | 対象外 | エリア差ヘッジ需要 | 商品期間、流動性、収束 |
-| OCCTO需要・供給力・予備率 | 需給ひっ迫 | 発表時点を確認できる断面 | 条件付き損失分布 | 対象外 |
-| HJKS停止・OCCTO潮流・系統容量・作業・故障 | 分断・容量低下 | 締切前の保存済み計画版 | エリア価格差、裾状態 | 間接送電権の背景 |
-| 発電実績・出力抑制 | 供給構成、余剰 | 実績は遅行値だけ | 低価格・負価格状態 | 対象外 |
-| 気象観測・予報 | 需要・再エネの外生条件 | 発表済み予報、過去観測lag | 季節・ひっ迫条件 | 対象外 |
-| 燃料輸入・市場カレンダー | 月次背景、暦条件 | 事前確定する暦だけ | 季節条件 | 受渡日定義 |
+| JEPX day-ahead prices and volumes | Auction outcomes | Targets and historical lags | Price factors and losses | Spot reference |
+| Bid curves and price sensitivity | Curve shape and hypothetical responses | Excluded without verifiable historical vintages | Thin markets and spike conditions | Outside scope |
+| Intraday market | Price adjustment after the spot auction | Excluded from D−1 inputs | Liquidity near delivery | Outside scope |
+| Forwards, indirect transmission rights and baseload | Outside scope | Outside scope | Demand for hedging area spreads | Contract period, liquidity and convergence |
+| OCCTO demand, supply capability and reserve margin | Supply tightness | Snapshots with verified release times | Conditional losses | Outside scope |
+| HJKS outages, OCCTO flows, grid capacity, maintenance and failures | Market separation and reduced capacity | Archived schedules preceding the deadline | Area spreads and tail conditions | Context for transmission rights |
+| Generation and curtailment | Supply mix and surplus | Lagged observations only | Low and negative price states | Outside scope |
+| Weather observations and forecasts | External drivers of demand and renewable generation | Published forecasts and lagged observations | Seasonal and tight-supply conditions | Outside scope |
+| Fuel imports and market calendar | Monthly context and calendar conditions | Only calendar facts known in advance | Seasonal conditions | Delivery day definitions |
 
-## JEPX市場データ
+## JEPX markets
 
-[JEPX](https://www.jepx.jp/)の年度CSVは、一日前市場、日次指数、価格感応度、時間前、先渡、間接送電権、ベースロード、FIT/FIP関係、非化石価値を公開開始年度から取得した。入札カーブと分断エリアは2022年6月1日以降の日別CSVを取得した。
+Annual [JEPX](https://www.jepx.jp/) CSVs were retrieved from the first published year for day-ahead trading, daily indices, price sensitivity, intraday trading, forwards, indirect transmission rights, baseload, FIT/FIP series and non-fossil value. Daily CSVs of bid curves and market splitting areas begin on 2022-06-01.
 
-一日前市場は30分ごとのシステム価格、9エリア価格、入札量、約定量を持つ。価格感応度は、実際の入札状態へ価格0.01円/kWhの売り入札または999円/kWhの買い入札を所定MW追加し、再度約定計算した仮想システムプライスである。実注文の約定結果や連続微分として扱わない。
+The day-ahead market provides half-hour system and 9 area prices, bid volumes and cleared quantities. Price sensitivity is the hypothetical system price after adding a prescribed MW quantity to actual bids as a sell order at 0.01 yen/kWh or a buy order at 999 yen/kWh and clearing again. It represents neither a real execution nor a continuous derivative.
 
-入札カーブは価格点ごとの売り・買い累積MWと分断エリア連番を持つ。曲線の単調性、同一価格の複数行、システム曲線と分断曲線の対応を保ったまま扱い、機械的に補間して個別注文板を作らない。
+Bid curves report cumulative sell and buy MW at each price and the split area sequence number. Preserve monotonicity, multiple rows at the same price and the correspondence between system and split curves. Avoid interpolating an order book of individual bids.
 
-時間前市場CSVは受渡コマごとの始値、高値、安値、終値、平均、約定量、約定件数である。個別約定時刻を持たないため、秒・分単位の市場微細構造分析には使えない。
+The intraday CSV gives opening, high, low, closing and average prices, cleared volume and trade count by delivery interval. Without timestamps for individual trades it cannot support second- or minute-level microstructure analysis.
 
-先渡市場は商品、受渡開始・終了、取引価格、件数、約定量を持つ。無約定の`-`を価格0または量0と同一視しない。間接送電権は連系線方向と対象期間を持つ別商品であり、スポット価格差そのものではない。ベースロード、非化石価値も開催頻度と商品定義が異なるため、30分スポット系列へ直接結合しない。
+Forward records contain contract, delivery start and end, trade prices, counts and volumes. Distinguish the no-trade marker `-` from a zero price or volume. Indirect transmission rights are separate contracts with a direction and period. Their prices differ conceptually from spot spreads. Baseload and non-fossil value also have distinct trading frequencies and contract definitions. Avoid direct joins to half-hour spot prices.
 
-## OCCTO需給・系統データ
+## OCCTO supply, demand and grid data
 
-[OCCTOの系統情報サービス等](https://www.occto.or.jp/institution/keitoujouhou/)から、10エリアの需要見通し・需要実績・予備率・地内基幹系統・作業停止・故障・再エネ出力抑制・補正料金算定指標と、13連系線・フェンスの翌々日／翌日／当日容量計画・受付停止を取得する。ユニット別発電実績は10エリア・9燃種を取得する。
+Use [OCCTO grid information services](https://www.occto.or.jp/institution/keitoujouhou/) for demand outlooks and observations, reserve margins, internal trunk networks, maintenance outages, failures, renewable curtailment and adjustment charge indices across 10 areas. Also retrieve 2-day-ahead, day-ahead and same-day capacity plans and trading suspensions for 13 interconnectors and fences, and generation by unit for 10 areas and 9 fuel types.
 
-需給見通しには策定日と対象日がある。策定時刻がない行をJEPX一日前市場の締切前に利用できたと断定しない。翌々日・翌日予備率は公式検索可能期間を保存する。当日予備率、地内基幹送電線当日容量、当日補正指標、1時間前取引受付停止は過去日入力を無視して現在断面を返すため、取得時点スナップショットだけを保存する。
+Supply and demand outlooks have preparation and target dates. Without the time of preparation, availability by the JEPX day-ahead deadline remains uncertain. Retain all searchable 2-day-ahead and day-ahead reserve margins. Same-day reserve margins, internal same-day transmission capacity, same-day adjustment indices and one-hour-ahead trading suspensions ignore past date requests and return only current values. Save them solely as retrieval-time snapshots.
 
-連系線容量計画は事前情報、5分の連系線潮流実績は事後情報である。両方に運用容量や計画潮流が含まれても、取得可能時点と改訂状態が異なるため同じrelationへ上書きしない。潮流実績は公式検索下限の2025-04-01以降を全13区間について取得し、30分価格との比較では6本の実績値を欠測のまま集約する。
+Interconnector capacity plans are prospective, while actual 5-minute flows are retrospective. Even when both contain operating capacity or scheduled flows, preserve separate relations because timing and revision states differ. Retrieve actual flows for all 13 boundaries starting at the official search limit of 2025-04-01. For half-hour price comparisons aggregate groups of 6 observations without filling gaps.
 
-地内基幹送電線は、取得時点の当日運用容量、対象日ごとの実績断面の運用容量・予想潮流、30分潮流実績を別系列で保存する。設備ごとの潮流をエリア価格の原因と断定せず、内部制約が強い日の事後状態を記述する。
+For internal trunk lines, store separately the same-day operating capacity at retrieval, historical operating capacity and forecast flow by target date, and measured half-hour flows. Use them to describe days with tight internal constraints retrospectively. A facility’s flow alone cannot establish the cause of an area price.
 
-ユニット別発電実績は原則100 MW以上の公表対象に限られ、全発電量を表さない。発電所名を使った個別設備の採算評価は行わず、燃種・エリア単位の供給構成へ集約する。空欄は停止を意味する0と区別する。
+Reported unit generation generally covers eligible facilities of at least 100 MW and omits other generation. Aggregate by fuel and area to describe supply mix. Do not evaluate named plants’ profitability. Preserve blanks separately from zero output during outages.
 
-## 気象、燃料、暦
+## Weather, fuel and calendars
 
-[気象庁](https://www.jma.go.jp/jma/kishou/info/coment.html)の札幌、仙台、東京、名古屋、金沢、大阪、広島、高松、福岡、那覇について、気温、平均風速、日照時間、全天日射量と品質情報を時間単位で取得する。各地点はエリアの代表官署であり、エリア全体の人口重み付き気象ではない。
+Retrieve hourly temperature, average wind speed, sunshine duration, global solar radiation and quality information from the [Japan Meteorological Agency](https://www.jma.go.jp/jma/kishou/info/coment.html) for Sapporo, Sendai, Tokyo, Nagoya, Kanazawa, Osaka, Hiroshima, Takamatsu, Fukuoka and Naha. Each station represents a location. It does not measure population-weighted weather across an entire electricity area.
 
-府県天気予報JSONは10エリアの代表区域を同じ発表時刻で保存する。保存開始前の短期予報vintageは復元できないため、前向き評価だけに使う。現在の予報を過去日へ複製せず、再予報を当時予報の代用にしない。
+Save prefectural weather forecast JSON for representative zones in 10 areas with the same issue time. Earlier short-range vintages cannot be reconstructed, so use the archive only for prospective evaluation. Never copy a current forecast to earlier dates or substitute reforecasts for forecasts as issued.
 
-財務省貿易統計の石炭・原油・LNGは、全国輸入金額を数量で割った月次CIF単価proxyとして扱う。燃料スポット価格、熱量換算価格、個別発電所の燃料費ではない。月次の公表遅れがあるため翌日予測へ直接入れない。
+Divide national import value by quantity for coal, crude oil and LNG in Ministry of Finance trade statistics to obtain monthly CIF unit value proxies. They differ from fuel spot prices, energy-adjusted prices and plant-specific costs. Monthly publication delays preclude direct day-ahead use.
 
-予測日の暦は、内閣府の祝休日とJEPX年度公開スケジュールの先渡昼間型商品受渡除外日を統合した市場カレンダーを使う。JEPX固有の「その他」除外日を祝日と別列にし、先渡受渡除外日をスポット休場日と解釈しない。
+The forecast calendar combines Cabinet Office holidays and delivery exclusions for daytime forwards from JEPX annual schedules. Keep JEPX-specific other exclusions separate from holidays. A forward exclusion implies no spot market closure.
 
-## 公開条件により取得しない範囲
+## Data excluded under current terms
 
-インバランス料金は加工結果の公開条件を確定できない。需給調整市場は自動的大量取得に事前承諾が必要である。JPX/JSCCの継続的な電力先物履歴は有償である。発電用LNG在庫は公式画面の自動取得制限を回避しない。これらは現在の公開・無償・再現可能という契約では取得しない。
+Terms for publishing derived imbalance charge results are uncertain. Automated bulk collection from the balancing market requires prior consent. Continuous JPX/JSCC electricity futures history is paid. Respect official restrictions on automated retrieval of LNG stocks for power generation. Exclude these data under the current public, free and reproducible acquisition conditions.
 
-電力調査統計、FIT・FIP設備導入状況、容量市場、電力取引報は、制度・設備の長期背景にはなるが、4目的の必須観測ではない。データの多さを分析の充実とみなさず、価格・量・制約・予測時点へ対応しない統計は標準Rawアーカイブへ加えない。
+Electricity statistics, FIT/FIP deployment, capacity markets and electricity trading reports can supply long-term institutional and capacity context. The 4 research objectives do not require them directly. Omit statistics without a defined link to prices, volumes, constraints or information timing from the standard Raw archive.
 
-## 解釈上の境界
+## Interpretation limits
 
-取得範囲が広がっても、相関を因果効果、単位エクスポージャーを実在事業者の損益、JEPX先渡を金融先物、実績値を事前情報と呼ばない。新しいRawは既存分析結果を自動的に更新しない。Silver契約、情報時点、時間順評価を別の変更で固定した後に分析へ投入する。
+Broader coverage does not turn correlations into causal effects, unit exposure into a real firm’s profit and loss, JEPX forwards into financial futures or observed outcomes into prior information. New Raw files leave existing results unchanged. Establish Silver contracts, timing and chronological evaluation in a separate change before using the new data.

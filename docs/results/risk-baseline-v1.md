@@ -1,69 +1,71 @@
-# JEPX価格変動のベースラインリスク計測
+# Baseline risk estimates for JEPX price changes
 
-実行日：2026-10-04
+[日本語](../ja/results/risk-baseline-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Run date 2026-10-04
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 同じ東京エリア1 MWh購入損失に対し、分布仮定によってVaRとExpected Shortfallがどう変わるかを確認する。 |
-| 確認する必要があること | 経験分布と正規近似の裾の差、および正規モンテカルロ計算が解析解と整合するか。 |
-| 見るもの | 95%・99%のVaRとExpected Shortfall、分散共分散法と正規モンテカルロ法の差。 |
-| この結果から言えること | 対象全期間では正規近似が99%の上側裾を経験分布より小さく見積もるが、将来時点での校正や実在事業者の損失は評価していない。 |
+| Purpose | Measure how the assumed distribution changes value at risk (VaR) and expected shortfall (ES) for the same loss on a 1 MWh purchase in Tokyo. |
+| Question | How do the tails of the empirical and Gaussian distributions differ? Does Gaussian Monte Carlo agree with the analytical result? |
+| Measures | VaR and ES at 95% and 99%, and the differences between the variance–covariance and Gaussian Monte Carlo estimates. |
+| Scope of the conclusion | Over the full sample, the Gaussian approximation gives lower estimates of the 99% upper tail than the empirical distribution. The study does not assess future calibration or any actual firm’s losses. |
 
-## 分析目的
+## Objective
 
-同一のJEPX実績値と単位エクスポージャーに対して、ヒストリカル法、分散共分散法、正規モンテカルロ法が損失分布の上側をどのように評価するかを比較した。
+The comparison uses the same observed JEPX prices and unit exposure to assess how historical simulation, the variance–covariance method and Gaussian Monte Carlo estimate the upper tail of the loss distribution.
 
-## 計算条件
+## Calculation settings
 
-| 項目 | 値 |
+| Item | Value |
 | --- | --- |
-| データ提供元 | JEPX |
-| 受渡期間 | 2023-04-01〜2026-10-03 |
-| 観測数 | 61,488コマ |
-| 因子変化 | 同一30分コマの前日差： $\Delta f_t=f_t-f_{t-48}$ |
-| 比較単位 | 東京エリア1 MWh購入 |
-| 損失単位 | 円 |
-| 信頼水準 | 95%、99% |
-| モンテカルロ法 | 100,000シナリオ、乱数シード20261004 |
-| データ設定のSHA-256 | `019e8946dc6ae740b13d47cc6c73c9904f098096823559de6882706b8b2856bb` |
-| リスク設定のSHA-256 | `7cf29c376b06970bb4de2b5e09d2e292b09d62d234fbc0c92f8f454e0b77ae56` |
-| 実行ID | `risk-baseline-v1-20261004T005247Z-774de129` |
+| Data provider | JEPX |
+| Delivery period | 2023-04-01 to 2026-10-03 |
+| Observations | 61,488 intervals |
+| Factor change | Difference from the same 30-minute interval on the previous day, $\Delta f_t=f_t-f_{t-48}$ |
+| Unit exposure | Purchase of 1 MWh in Tokyo |
+| Loss unit | Yen |
+| Confidence levels | 95% and 99% |
+| Monte Carlo | 100,000 scenarios, random seed 20261004 |
+| Data configuration SHA-256 | `019e8946dc6ae740b13d47cc6c73c9904f098096823559de6882706b8b2856bb` |
+| Risk configuration SHA-256 | `7cf29c376b06970bb4de2b5e09d2e292b09d62d234fbc0c92f8f454e0b77ae56` |
+| Run ID | `risk-baseline-v1-20261004T005247Z-774de129` |
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成。
+The analysis uses processed data published by the Japan Electric Power Exchange (JEPX).
 
-表中では、任意の市場因子成分を $f_t\in\mathbb R$ とし、前日の同じコマを参照できる時点を $t\in\mathcal T_\Delta$ とする。市場因子ベクトル、時点集合および損失の定義域は、[リスク計測の定義](../design/risk-methodology.md#記号と定義域)を正本とする。
+In the table, $f_t\in\mathbb R$ denotes any component of the market factor vector. The index $t\in\mathcal T_\Delta$ ranges over times for which the same interval on the previous day is available. [Notation and domains](../design/risk-methodology.md#notation-and-domains) defines the market factor vector, time sets and domain of the loss function.
 
-## 結果
+## Results
 
-| 計算方法 | 水準 | VaR | Expected Shortfall |
+| Method | Level | VaR (yen) | Expected shortfall (yen) |
 | --- | ---: | ---: | ---: |
-| ヒストリカル法 | 95% | 5,940円 | 10,083円 |
-| 分散共分散法 | 95% | 6,529円 | 8,186円 |
-| 正規モンテカルロ法 | 95% | 6,539円 | 8,228円 |
-| ヒストリカル法 | 99% | 12,550円 | 17,047円 |
-| 分散共分散法 | 99% | 9,231円 | 10,575円 |
-| 正規モンテカルロ法 | 99% | 9,299円 | 10,619円 |
+| Historical simulation | 95% | 5,940 | 10,083 |
+| Variance–covariance | 95% | 6,529 | 8,186 |
+| Gaussian Monte Carlo | 95% | 6,539 | 8,228 |
+| Historical simulation | 99% | 12,550 | 17,047 |
+| Variance–covariance | 99% | 9,231 | 10,575 |
+| Gaussian Monte Carlo | 99% | 9,299 | 10,619 |
 
-正規モンテカルロ法は分散共分散法と同じ平均と共分散を使うため、両者は近い値になった。乱数生成から損失への換算が解析解と整合することは確認できる。一方、両手法が同じ分布仮定を共有するため、この一致は価格スパイクや時系列依存に対する説明力を示すものではない。
+Gaussian Monte Carlo and the variance–covariance method use the same mean and covariance, so their estimates are close. The analytical solution provides a check on the conversion from simulated draws to losses. Because both methods share a distributional assumption, their agreement provides no evidence about how well either captures price spikes or serial dependence.
 
-99%水準では、ヒストリカル法のVaRが分散共分散法より約36%、Expected Shortfallが約61%大きい。この標本期間と損失定義のもとでは、正規近似が観測された価格上昇側の裾を過小評価した。
+At the 99% level, historical simulation gives a VaR about 36% higher and an ES about 61% higher than the variance–covariance method. For this sample period and loss definition, the Gaussian approximation understates the observed upper tail of price increases.
 
-## 解釈上の制約
+## Limits on interpretation
 
-全期間を一度に使って推定した記述的な結果であり、将来時点のリスク予測ではない。30分値には時系列依存があるため、61,488コマを互いに独立な標本ともみなさない。
+These descriptive estimates use the entire sample at once. They do not forecast risk at a future date. Serial dependence in the 30-minute series also precludes treating the 61,488 intervals as independent observations.
 
-1 MWhは計算方法を比べるための単位であり、実在事業者のポジションや損益ではない。また、現在の正規モンテカルロ法は価格スパイク、非対称性、市場状態の移り変わりを明示的には扱っていない。
+The 1 MWh exposure serves as a benchmark for comparing methods. It does not represent the position or profit and loss of any actual firm. The current Gaussian Monte Carlo model does not explicitly capture price spikes, asymmetry or transitions between market states.
 
-VaR超過率とKupiec検定のコードは実装済みだが、各評価時点より前のデータだけでVaRを計算していないため、今回の数値には適用していない。
+The implementation can calculate VaR exceedance rates and the Kupiec test. This analysis omits both because the estimates use observations beyond those available before each evaluation time.
 
-## 実行方法
+## Reproduction
 
-元データはリポジトリへ含めていない。公式データを取得し、設定に記録したSHA-256と一致することを確認してから実行する。
+The repository excludes the raw data. Obtain the official files and verify their SHA-256 hashes against the configuration before running the command.
 
 ```sh
 uv run --locked jepx-market run-risk configs/risk.toml
 ```
 
-後続検証では推定期間を時間順に移動させ、3つの無条件方式に季節・時間帯別方式とEWMA方式を加え、同一の実現損失に対してバックテストしている。
+The [subsequent rolling backtest](risk-backtest-v1.md) moves the estimation window forward through time. It compares the three unconditional methods with two additional methods on the same realized losses. One groups observations by season and time of day. The other filters historical losses using an exponentially weighted moving average (EWMA).

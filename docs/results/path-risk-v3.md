@@ -1,80 +1,82 @@
-# 翌日価格曲線シナリオのOU修正と再評価
+# Reassessing next-day price scenarios after correcting the OU model
 
-更新日：2026-11-15
+[日本語](../ja/results/path-risk-v3.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-11-15
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 日次OUの48コマinnovation共分散を修正し、同じ368日で価格分布と累積購入損失の校正を再評価する。 |
-| 確認する必要があること | コマ間依存の修正後も、VaR超過頻度・連続性、周辺分布、季節別の不適合が残るか。 |
-| 見るもの | 95%・99%日次VaR超過、被覆検定、点別区間被覆、CRPS、Energy Score、variogram score、生成曲線の相関、高価格日の予測確率。 |
-| この結果から言えること | OUの裾の過小評価は緩和したが、両水準で校正不良が残る。加法・EWMAの全期間検定は棄却されなかったが、季節別の安定性やESの適合を保証しない。 |
+| Purpose | Correct the innovation covariance across 48 intervals in the daily Ornstein–Uhlenbeck (OU) model. Reassess calibration of prices and cumulative purchase losses over the same 368 days. |
+| Question | After correcting dependence across intervals, do problems remain in the frequency and clustering of value at risk (VaR) exceedances, marginal distributions or seasonal fit? |
+| Measures | Daily 95% and 99% VaR exceedances, coverage tests, pointwise interval coverage, continuous ranked probability score (CRPS), energy score, variogram score, correlations in generated curves and predicted probabilities of high-price days. |
+| Scope of the conclusion | The correction reduced OU tail underestimation, but calibration remained poor at both levels. Full-period tests did not reject the additive and EWMA bootstraps. They cannot establish seasonal stability or fit of expected shortfall (ES). |
 
-## 条件と旧版との対応
+## Conditions and comparability with v2
 
-[旧v2](path-risk-v2.md)は変更せず、同じ東京の2025-10-01〜2026-10-03の368日を再評価した。日次OUだけが独立に生成していた48コマのinnovationを、直前校正窓から推定した共分散で同時生成する。モデル式は[リスク方法論](../design/risk-methodology.md#翌日価格曲線シナリオの比較)、判定規則は[評価設計](../design/evaluation-design.md#確率価格曲線シナリオのローリング検証)を参照する。
+The study preserved [v2](path-risk-v2.md) and reevaluated the same 368 Tokyo delivery days from 2025-10-01 through 2026-10-03. Only daily OU had generated the 48 innovations independently. The correction draws them jointly using the covariance estimated from the immediately preceding calibration window. See [risk measurement](../design/risk-methodology.md#comparing-next-day-price-curve-scenarios) for equations and [evaluation design](../design/evaluation-design.md#rolling-evaluation-of-probabilistic-price-curves) for decision rules.
 
-| 固定条件 | 値 |
+| Fixed condition | Value |
 | --- | --- |
-| 対象と損失 | 東京、翌日48コマで各1 MWh購入、前日同コマ価格からの累積購入コスト変化 |
-| ローリング校正 | 各評価日の直前365暦日、各方式2,000曲線 |
-| 固定時点比較 | 2023-04-01〜2026-10-03で校正、翌日について各方式100,000曲線 |
-| EWMA・因子正規 | 半減期30日、初期化20日、5因子 |
-| 価格境界 | 下限0.01円/kWh、分析上限1,000円/kWh |
-| 乱数 | 基本seed 20261008、ローリングでは受渡日と方式で固定 |
-| 補助診断 | 次数0.5のvariogram score、全コマ対の平均相関、直前窓の日最大価格95%分位点を超える確率 |
+| Market and loss | Tokyo. The unit-exposure benchmark buys 1 MWh in each of the next day’s 48 intervals. Loss is the cumulative change in purchase cost from the previous day’s prices in the same intervals. |
+| Rolling calibration | 365 calendar days immediately before each evaluation day, 2,000 curves per method |
+| Fixed-origin comparison | Calibrate on 2023-04-01 through 2026-10-03 and generate 100,000 next-day curves per method |
+| EWMA and Gaussian factors | Exponentially weighted moving average (EWMA) with a 30-day half-life and 20-day initialization, 5 factors for the Gaussian model |
+| Price bounds | Floor of 0.01 JPY/kWh, analytical ceiling of 1,000 JPY/kWh |
+| Randomness | Base seed 20261008, fixed by delivery day and method in rolling runs |
+| Supplementary diagnostics | Variogram score of order 0.5, average correlation across all interval pairs and probability of exceeding the preceding window’s 95th percentile of daily maximum prices |
 
-旧v2と比較すると、再標本化3方式のローリング要約は全項目が一致した。因子正規の超過数、被覆率、分布スコアと検定結果も一致し、金額の集計差は浮動小数点の丸め差（ $10^{-10}$ 円未満）だった。これら4方式の条件は変更していない。旧OUとの比較は実装修正の影響を確認するものであり、新しい未使用期間での改善証拠ではない。
+Every rolling summary statistic for the 3 bootstrap methods matched v2. For the Gaussian factor model, exceedance counts, coverage, distribution scores and test results also matched. Differences in monetary aggregates were below $10^{-10}$ JPY and attributable to floating-point rounding. Conditions for these 4 methods were unchanged. Comparing the old and corrected OU results measures the effect of the implementation change on the same data. It provides no evidence of improvement in a previously unseen period.
 
-## 全期間の校正
+## Full-period calibration
 
-OUの95% VaR超過は旧v2の170日（46.20%）から74日（20.11%）へ減少した。ただし想定の5%を大きく上回り、99%でも30日（8.15%）が超過した。依存を保つ修正だけでは、日次購入損失の裾を十分に表せていない。
+The number of days exceeding the OU 95% VaR fell from 170 (46.20%) in v2 to 74 (20.11%). The exceedance rate still far exceeded the nominal 5%. Even at 99% VaR, 30 days (8.15%) exceeded the estimate. Preserving dependence alone did not capture the tail of daily purchase losses adequately.
 
-| 方式 | 95%超過率 | 99%超過率 | 95%点別被覆率 | CRPS | Energy Score | Variogram score |
+| Method | 95% VaR exceedance rate | 99% VaR exceedance rate | 95% pointwise coverage | CRPS | Energy score | Variogram score |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 乗法再標本化 | 2.72% | 0.82% | 92.12% | 2.629 | 3.708 | 1.714 |
-| 加法再標本化 | 6.25% | 1.90% | 89.44% | 2.469 | 3.332 | 1.121 |
-| EWMA再標本化 | 4.08% | 1.63% | 92.99% | 2.384 | 3.189 | 1.107 |
-| 因子正規 | 7.61% | 4.08% | 88.28% | 2.449 | 3.280 | 1.143 |
-| 日次OU | 20.11% | 8.15% | 87.91% | 2.296 | 3.039 | 0.948 |
+| Multiplicative bootstrap | 2.72% | 0.82% | 92.12% | 2.629 | 3.708 | 1.714 |
+| Additive bootstrap | 6.25% | 1.90% | 89.44% | 2.469 | 3.332 | 1.121 |
+| EWMA bootstrap | 4.08% | 1.63% | 92.99% | 2.384 | 3.189 | 1.107 |
+| Gaussian factor model | 7.61% | 4.08% | 88.28% | 2.449 | 3.280 | 1.143 |
+| Daily OU | 20.11% | 8.15% | 87.91% | 2.296 | 3.039 | 0.948 |
 
-分布スコアの単位はいずれも円/kWhで、小さい方がよい。OUは3スコアで最小だったが、点別被覆は名目95%を下回り、累積損失の校正も不良である。平均スコアの順位と裾の適合は区別する。方式間のスコア差の有意性は検定していない。
+All 3 distribution scores are in JPY/kWh. Lower scores are better. OU had the lowest average score on each measure, yet its pointwise coverage fell short of 95% and its cumulative loss distribution remained poorly calibrated. A high ranking on mean scores cannot establish tail fit. The study did not test differences between methods’ scores for statistical significance.
 
-| 方式 | 水準 | 超過日数 | Kupiec p値 | 独立性 p値 | 条件付き被覆 p値 |
+| Method | Level | Exceedance days | Kupiec p-value | Independence p-value | Conditional coverage p-value |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 乗法再標本化 | 95% | 10 | 0.0284 | 0.454 | 0.0684 |
-| 乗法再標本化 | 99% | 3 | 0.713 | 0.824 | 0.912 |
-| 加法再標本化 | 95% | 23 | 0.289 | 0.68 | 0.523 |
-| 加法再標本化 | 99% | 7 | 0.122 | 0.602 | 0.264 |
-| EWMA再標本化 | 95% | 15 | 0.401 | 0.258 | 0.371 |
-| EWMA再標本化 | 99% | 6 | 0.265 | 0.655 | 0.487 |
-| 因子正規 | 95% | 28 | 0.0324 | 0.919 | 0.101 |
-| 因子正規 | 99% | 15 | 8.29e-06 | 0.258 | 2.56e-05 |
-| 日次OU | 95% | 74 | 1.9e-24 | 2.16e-07 | 3.56e-29 |
-| 日次OU | 99% | 30 | 4.24e-18 | 0.0071 | 1.25e-18 |
+| Multiplicative bootstrap | 95% | 10 | 0.0284 | 0.454 | 0.0684 |
+| Multiplicative bootstrap | 99% | 3 | 0.713 | 0.824 | 0.912 |
+| Additive bootstrap | 95% | 23 | 0.289 | 0.68 | 0.523 |
+| Additive bootstrap | 99% | 7 | 0.122 | 0.602 | 0.264 |
+| EWMA bootstrap | 95% | 15 | 0.401 | 0.258 | 0.371 |
+| EWMA bootstrap | 99% | 6 | 0.265 | 0.655 | 0.487 |
+| Gaussian factor model | 95% | 28 | 0.0324 | 0.919 | 0.101 |
+| Gaussian factor model | 99% | 15 | 8.29e-06 | 0.258 | 2.56e-05 |
+| Daily OU | 95% | 74 | 1.9e-24 | 2.16e-07 | 3.56e-29 |
+| Daily OU | 99% | 30 | 4.24e-18 | 0.0071 | 1.25e-18 |
 
-有意水準5%では、OUと因子正規は95%・99%、乗法再標本化は95%で校正不良となる。OUは超過の独立性も両水準で棄却された。加法・EWMA再標本化は両水準でいずれの検定も棄却されなかったが、特に99%は期待超過日数が3.68日しかなく、非棄却を正しさの証明とはしない。ESについては超過日の残差をJSONへ残し、正式な適合判定は保留する。
+At 5% significance, the tests indicated miscalibration at both 95% and 99% for OU and the Gaussian factor model and at 95% for the multiplicative bootstrap. The tests also rejected independence of OU exceedances at both levels. No test rejected the additive or EWMA bootstrap at either level. The expected number of exceedance days was just 3.68 at 99%, so failure to reject is particularly weak evidence of fit there. The JSON retains ES residuals on exceedance days. Formal assessment of ES fit remains pending.
 
-## 依存構造と高価格日
+## Dependence and high-price days
 
-全方式・全起点で1,128コマ対の相関が定義できた。次の平均相関は生成分布の記述であり、実績との相関の一致を示す指標ではない。高価格日の実現率は全方式共通で47日／368日（12.77%）である。
+Correlations were defined for all 1,128 interval pairs at every origin for every method. The means below describe the generated distributions. They do not measure agreement with observed correlations. All methods share the same observed high-price frequency of 47 days out of 368 (12.77%).
 
-| 方式 | 平均コマ間相関 | 高価格日の平均予測確率 |
+| Method | Mean correlation between intervals | Mean predicted probability of a high-price day |
 | --- | ---: | ---: |
-| 乗法再標本化 | 0.243 | 25.12% |
-| 加法再標本化 | 0.248 | 15.67% |
-| EWMA再標本化 | 0.275 | 17.61% |
-| 因子正規 | 0.228 | 14.03% |
-| 日次OU | 0.308 | 5.07% |
+| Multiplicative bootstrap | 0.243 | 25.12% |
+| Additive bootstrap | 0.248 | 15.67% |
+| EWMA bootstrap | 0.275 | 17.61% |
+| Gaussian factor model | 0.228 | 14.03% |
+| Daily OU | 0.308 | 5.07% |
 
-OUはコマ間の正相関を持つ曲線を生成するようになったが、高価格日の平均予測確率は実現率を下回る。乗法再標本化では逆方向の差が大きい。閾値は直前365日の日最大価格の95%分位点であり、実現率が必ず5%になる定義ではない。この平均確率と実現率だけでは条件付き校正を認定しない。
+The corrected OU now generates curves with positive correlation across intervals, but its mean predicted probability of a high-price day falls below the observed frequency. The multiplicative bootstrap shows a large gap in the opposite direction. The threshold is the 95th percentile of daily maximum prices in the preceding 365 days. That definition does not force an observed rate of 5%. Average predicted and observed frequencies alone cannot establish conditional calibration.
 
-## 期間・季節別の診断
+## Diagnostics by quarter and season
 
-次の表は95%日次VaRの超過日数である。各行の分母は共通であり、期間を選別せず末尾3日も残した。
+The tables count days exceeding 95% daily VaR. Each row uses a common denominator for all methods. All periods are retained, including the last 3 days.
 
-| 四半期 | 日数 | 乗法 | 加法 | EWMA | 因子正規 | OU |
+| Quarter | Days | Multiplicative | Additive | EWMA | Gaussian factor | OU |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2025-Q4 | 92 | 0 | 1 | 1 | 1 | 1 |
 | 2026-Q1 | 90 | 4 | 8 | 9 | 8 | 11 |
@@ -82,37 +84,37 @@ OUはコマ間の正相関を持つ曲線を生成するようになったが、
 | 2026-Q3 | 92 | 0 | 4 | 3 | 7 | 26 |
 | 2026-Q4 | 3 | 0 | 0 | 0 | 0 | 0 |
 
-| 季節 | 日数 | 乗法 | 加法 | EWMA | 因子正規 | OU |
+| Season | Days | Multiplicative | Additive | EWMA | Gaussian factor | OU |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 冬（12〜2月） | 90 | 0 | 2 | 3 | 2 | 2 |
-| 春（3〜5月） | 92 | 10 | 16 | 8 | 17 | 35 |
-| 夏（6〜8月） | 92 | 0 | 1 | 1 | 3 | 25 |
-| 秋（9〜11月） | 94 | 0 | 4 | 3 | 6 | 12 |
+| Winter (December–February) | 90 | 0 | 2 | 3 | 2 | 2 |
+| Spring (March–May) | 92 | 10 | 16 | 8 | 17 | 35 |
+| Summer (June–August) | 92 | 0 | 1 | 1 | 3 | 25 |
+| Autumn (September–November) | 94 | 0 | 4 | 3 | 6 | 12 |
 
-OUの超過は2026年第2四半期に36日／91日、第3四半期に26日／92日となった。加法・EWMAも春と夏で超過頻度が異なり、全期間の非棄却から季節別の安定性へ一般化できない。OUのCRPSは2025年第4四半期〜2026年第2四半期で最小だった一方、2026年第3四半期では因子正規・EWMA・加法が下回った。期間別の全指標は[集計CSV](path-risk-v3-periods.csv)に残す。
+OU had 36 exceedance days out of 91 in 2026 Q2 and 26 out of 92 in Q3. The additive and EWMA bootstraps also had different exceedance frequencies in spring and summer. Full-period non-rejection cannot establish seasonal stability. OU had the lowest CRPS from 2025 Q4 through 2026 Q2. In 2026 Q3, the Gaussian factor model, EWMA and additive methods all had lower CRPS. The [period summary CSV](path-risk-v3-periods.csv) contains every metric by period.
 
-四半期と季節は同じ368日を別の区切りで集計した記述診断であり、独立した反復検証ではない。秋は評価区間の両端を含む。季節内で離れた日をつないだ独立性検定は行わず、3日しかない末尾期間から結論を出さない。
+Quarters and seasons partition the same 368 days in different ways. They are descriptive diagnostics with no independent replication. Autumn includes both ends of the evaluation period. The study did not join noncontiguous days within a season for independence tests or draw conclusions from the final 3-day period.
 
-## 解釈と残る検証
+## Interpretation and remaining tests
 
-この再評価により、旧OUの独立innovationによる不備と、修正後も残る分布仮定の問題を区別できた。全期間平均では加法・EWMAのVaR被覆を棄却できなかったが、全方式の95%点別区間被覆は名目値を下回る。季節・状態に応じた校正、正式なES検定、価格境界・EWMA半減期・因子数・シナリオ数への頑健性は未検証である。
+The reevaluation separates the old implementation’s independent innovations from the remaining problems in the corrected model’s distributional assumptions. Although the full-period tests did not reject VaR coverage for additive or EWMA resampling, every method fell short of nominal 95% pointwise coverage. Calibration by season and market state, formal ES testing and sensitivity to price bounds, EWMA half-life, factor count and scenario count remain untested.
 
-点予測モデルとの接続は実施していない。[公開済み予測v1](price-forecast-rolling-v1.md)の目的関数差と探索的再分析の制約も維持する。期間や損失が異なる点予測のMAEから、この日次購入損失の改善を推定しない。次は[ロードマップ](../reference/roadmap.md#次の検証)に沿って既存成果を整理し、共通の情報時点と評価日を定めた接続実験へ進む。
+The study has not linked these scenarios to a point forecast model. The [published v1 forecasts](price-forecast-rolling-v1.md) retain the limitations of their different objectives and exploratory reanalysis. Mean absolute errors from point forecasts with different periods or loss definitions cannot establish an improvement in daily purchase losses. The next steps in the [roadmap](../reference/roadmap.md#comparing-forecast-based-scenarios) are to consolidate existing findings and test the connection under common information cutoffs and evaluation dates.
 
-## 来歴と再生成
+## Provenance and reproduction
 
-- 実行ID：`path-risk-v3-20261114T234722Z-3779a04f`
-- 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
-- 設定SHA-256：`6edc5faed3abfdb045ec316d89c63efdf6f69111fdd1859fcf8a2a235d897f59`
-- 依存lock SHA-256：`9383abf850c432f4b23240a7c5ebaa0b10e15bd1b87157ced79f6c9d12b2d799`
-- 基点commit：`bfc8f35e294febd3b8e6b7c74c863460eeacfeb9`。診断追加後の未コミットtreeで実行し、各パッケージファイルのSHA-256を要約JSONへ保存した。基点commitだけでは追加診断を再生成できない。
-- Python 3.13.6。再実行で数値成果物5ファイルのSHA-256が一致した。
-- 固定成果物：[要約JSON](path-risk-v3.json)、[固定時点CSV](path-risk-v3.csv)、[期間別CSV](path-risk-v3-periods.csv)。元市場データと日別・コマ別明細は含めない。
+- Run ID `path-risk-v3-20261114T234722Z-3779a04f`
+- Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
+- Configuration SHA-256 `6edc5faed3abfdb045ec316d89c63efdf6f69111fdd1859fcf8a2a235d897f59`
+- Dependency lockfile SHA-256 `9383abf850c432f4b23240a7c5ebaa0b10e15bd1b87157ced79f6c9d12b2d799`
+- Base commit `bfc8f35e294febd3b8e6b7c74c863460eeacfeb9`. The run used an uncommitted working tree after the diagnostics were added. The summary JSON records the SHA-256 of every package file. The base commit alone cannot reproduce the added diagnostics.
+- The run used Python 3.13.6. Repeating it reproduced the SHA-256 hashes of all 5 numerical artifacts.
+- Archived artifacts include the [summary JSON](path-risk-v3.json), [fixed-origin CSV](path-risk-v3.csv) and [period CSV](path-risk-v3-periods.csv). They exclude raw market data and daily and interval-level detail.
 
 ```sh
 make path-risk
 ```
 
-既存のv2図と静的ダッシュボードは履歴結果を表示する。本v3の固定値はこの文書とリンク先のJSON・CSVを参照する。
+The existing v2 figures and static dashboard show historical results. Use this report and its linked JSON and CSV files for the archived v3 values.
 
-出典：[日本卸電力取引所（JEPX）](https://www.jepx.jp/)公表データを加工して作成。利用条件と入力版は[データソース](../sources/data-sources.md#jepx)と設定を参照する。
+The analysis uses processed data published by the [Japan Electric Power Exchange (JEPX)](https://www.jepx.jp/). See [data sources](../sources/data-sources.en.md#jepx) and the configuration for terms of use and input versions.

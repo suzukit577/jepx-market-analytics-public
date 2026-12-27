@@ -1,78 +1,80 @@
-# 東京エリア翌日価格予測の複数期間比較
+# Tokyo day-ahead price forecasts across 4 evaluation periods
 
-更新日：2026-12-17
+[日本語](../ja/results/price-forecast-rolling-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-12-17
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 単一の固定期間で得た東京エリア翌日予測の改善が、別の評価起点でも続くかを調べる。 |
-| 確認する必要があること | 過去だけで再学習した4つの非重複期間で、各候補が前日同コマ基準を安定して上回るか。 |
-| 見るもの | 起点別・平均MAE、順位、日次絶対誤差の対標本差と7日ブロック再標本化区間。 |
-| この結果から言えること | 3学習モデルの基準に対する改善は4期間集約で確認できるが、再分析かつ目的関数が異なるv1から最良モデルは選べない。 |
+| Purpose | Check whether improvements in Tokyo day-ahead forecasts from a single fixed period persist at other forecast origins. |
+| Question | Across 4 non-overlapping periods with training restricted to past data, does each candidate consistently outperform the previous-day price for the same interval? |
+| Measures | Mean absolute error (MAE) at each origin and across origins, ranks, paired differences in daily absolute error and intervals from resampling 7-day blocks. |
+| Scope of the conclusion | Aggregating the 4 periods shows improvement over the baseline for all 3 fitted models. Reuse of the evaluation periods and different objectives in v1 preclude a definitive choice of model. |
 
-## 目的
+## Objective
 
-1つの固定期間で得たモデル順位が別の時期にも続くかを確認するため、東京エリアの翌日48コマを4つの非重複期間で評価した。各時間分割では、過去だけで列選択と学習を行い、検証期間でLightGBMの反復数とMLPのエポック数を選んだあと、学習期間と検証期間を合わせて再学習した。
+The study forecast the 48 next-day prices in Tokyo over 4 non-overlapping periods to check whether the ranking from a single fixed period persisted. Each split used only past data for column selection and training. After selecting the LightGBM iteration count and the multilayer perceptron (MLP) epoch count on the validation period, the models were refit on the combined training and validation periods.
 
-この履歴結果は曜日、年周期、週末までの暦特徴で生成しており、後から追加した内閣府の祝休日特徴を含まない。新しい共通市場カレンダーの効果は同じ既観測期間で確認的に主張せず、凍結後の前向き評価で測る。
+The historical calendar features covered day of week, annual cycles and weekends. They excluded the Cabinet Office holiday features added later. The effect of the new common market calendar will be measured prospectively after the specification is frozen. Reusing these previously examined periods cannot establish that effect in a confirmatory test.
 
-## 時間分割
+## Time splits
 
-| 起点 | 学習 | 検証 | 評価 |
+| Origin | Training | Validation | Evaluation |
 | ---: | --- | --- | --- |
-| 0 | 2023-05-01〜2025-06-30 | 2025-07-01〜2025-09-28 | 2025-09-29〜2025-12-27 |
-| 1 | 2023-05-01〜2025-09-28 | 2025-09-29〜2025-12-27 | 2025-12-28〜2026-03-27 |
-| 2 | 2023-05-01〜2025-12-27 | 2025-12-28〜2026-03-27 | 2026-03-28〜2026-06-25 |
-| 3 | 2023-05-01〜2026-03-27 | 2026-03-28〜2026-06-25 | 2026-06-26〜2026-09-23 |
+| 0 | 2023-05-01 to 2025-06-30 | 2025-07-01 to 2025-09-28 | 2025-09-29 to 2025-12-27 |
+| 1 | 2023-05-01 to 2025-09-28 | 2025-09-29 to 2025-12-27 | 2025-12-28 to 2026-03-27 |
+| 2 | 2023-05-01 to 2025-12-27 | 2025-12-28 to 2026-03-27 | 2026-03-28 to 2026-06-25 |
+| 3 | 2023-05-01 to 2026-03-27 | 2026-03-28 to 2026-06-25 | 2026-06-26 to 2026-09-23 |
 
-## 結果
+## Results
 
-| モデル | 平均MAE | 起点間標準偏差 | 最小〜最大MAE | 平均順位 | 最小MAEの起点数 |
+| Model | Mean MAE | Standard deviation across origins | MAE range | Mean rank | Origins with lowest MAE |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| MLP | **2.478** | 1.194 | 1.094〜4.195 | **1.25** | **3** |
-| Ridge | 2.510 | **1.175** | 1.155〜4.211 | 2.75 | 0 |
-| LightGBM | 2.555 | 1.189 | 1.145〜4.149 | 2.00 | 1 |
-| 前日同コマ | 3.058 | 1.559 | 1.415〜5.394 | 4.00 | 0 |
-| 前週同コマ | 3.444 | 1.692 | 1.444〜5.644 | 5.00 | 0 |
-| 同曜日・同コマ中央値 | 5.143 | 2.997 | 1.603〜8.222 | 6.00 | 0 |
+| MLP | **2.478** | 1.194 | 1.094–4.195 | **1.25** | **3** |
+| Ridge | 2.510 | **1.175** | 1.155–4.211 | 2.75 | 0 |
+| LightGBM | 2.555 | 1.189 | 1.145–4.149 | 2.00 | 1 |
+| Previous day, same interval | 3.058 | 1.559 | 1.415–5.394 | 4.00 | 0 |
+| Previous week, same interval | 3.444 | 1.692 | 1.444–5.644 | 5.00 | 0 |
+| Median for the same weekday and interval | 5.143 | 2.997 | 1.603–8.222 | 6.00 | 0 |
 
-MAEの単位は円/kWhである。3つの学習モデルは、4期間の平均で前日同コマ基準を下回った。MLPは4期間中3期間で最小だったが、公開済みv1ではMLPが条件付き中央値、RidgeとLightGBMが条件付き平均を狙う異なる目的関数で学習されている。この順位をモデル構造だけの差とは解釈せず、候補集合を整理する前から同じ期間を参照しているため、確認的なモデル選択にも使わない。
+MAE is in JPY/kWh. All 3 fitted models had lower MAE than the previous-day baseline on average over the 4 periods. The MLP had the lowest error in 3 of the 4. Published v1 used different objectives. The MLP targeted the conditional median, while Ridge and LightGBM targeted conditional means. Architecture alone cannot explain the ranking. The same periods had been examined before the candidate set was revised, so they cannot support confirmatory model selection.
 
-![翌日価格予測の複数期間比較](../assets/forecast-rolling-v1.svg)
+![Day-ahead forecast comparison across evaluation periods](../assets/forecast-rolling-v1.svg)
 
-## 対標本区間
+## Paired intervals
 
-日ごとの48コマ絶対誤差を平均し、候補から前日同コマ基準を引いた。7日移動ブロック、2,000回、乱数シード577による各比較の95%区間を示す。
+For each day, absolute errors were averaged over the 48 intervals. The paired difference is the candidate’s daily error minus the previous-day baseline’s error. The table gives 95% intervals for each comparison using a moving-block bootstrap with 7-day blocks, 2,000 replicates and random seed 577.
 
-| 候補 | 平均差 | 95%区間 | 読み方 |
+| Candidate | Mean difference | 95% interval | Interpretation |
 | --- | ---: | ---: | --- |
-| MLP | **-0.580** | [-0.799, -0.431] | 基準より小さい |
-| Ridge | -0.548 | [-0.740, -0.411] | 基準より小さい |
-| LightGBM | -0.503 | [-0.702, -0.357] | 基準より小さい |
-| 前週同コマ | +0.387 | [+0.089, +0.719] | 基準より大きい |
-| 同曜日・同コマ中央値 | +2.085 | [+1.431, +2.692] | 基準より大きい |
+| MLP | **-0.580** | [-0.799, -0.431] | Lower than baseline |
+| Ridge | -0.548 | [-0.740, -0.411] | Lower than baseline |
+| LightGBM | -0.503 | [-0.702, -0.357] | Lower than baseline |
+| Previous week, same interval | +0.387 | [+0.089, +0.719] | Higher than baseline |
+| Median for the same weekday and interval | +2.085 | [+1.431, +2.692] | Higher than baseline |
 
-区間は各候補対基準のpointwise 95%区間であり、family-wiseな多重比較補正は行っていない。学習モデル相互の差も検定していない。
+Each 95% interval is pointwise for one candidate against the baseline. The study applied no family-wise correction for multiple comparisons and did not test differences among the fitted models.
 
-## 再分析であること
+## Why this is an exploratory reanalysis
 
-同じ4評価期間では、以前にCatBoostを含む候補集合を比較し、CatBoostが3期間で最小だった。現在は重複するGBDT実装をLightGBMへ絞り、MLPを追加し、再学習契約も変更している。このため、現在の表は既に見た期間の探索的な再分析である。比較履歴は[候補試行台帳](forecast-candidate-ledger-v1.csv)に残した。
+An earlier comparison of the same 4 evaluation periods included CatBoost, which had the lowest MAE in 3 periods. The revised comparison retained only LightGBM among overlapping gradient-boosted decision tree implementations, added the MLP and changed the refitting procedure. The tables therefore describe an exploratory reanalysis of previously examined periods. The [candidate trial ledger](forecast-candidate-ledger-v1.csv) preserves the comparison history.
 
-2026年10月4日開始の設定は当時の計画例である。確認的な結論は、仕様を固定した後に得られる未観測の90日以上を1度だけ採点して判断する。[前向き予測評価](../guides/operations.md#前向き予測評価)に固定期限と採点手順を記載した。
+The configuration starting on 2026-10-04 was a planning example at the time. A confirmatory conclusion requires scoring at least 90 previously unseen days obtained after the specification is frozen, with a single scoring pass. See [prospective forecast evaluation](../guides/operations.md#prospective-forecast-evaluation) for the freeze deadline and scoring procedure.
 
-## 来歴と再生成
+## Provenance and reproduction
 
-- 実行ID：`price-forecast-rolling-v1-20261011T135208Z-83379468`
-- 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
-- 設定SHA-256：`9484f093cc33d972bc604c8524dde074c8e1bf314a8ec6a2ea0c13df4ea7c182`
-- 固定結果：[要約JSON](price-forecast-rolling-v1.json)・[対標本比較CSV](price-forecast-rolling-v1.csv)
+- Run ID `price-forecast-rolling-v1-20261011T135208Z-83379468`
+- Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
+- Configuration SHA-256 `9484f093cc33d972bc604c8524dde074c8e1bf314a8ec6a2ea0c13df4ea7c182`
+- Archived results include the [summary JSON](price-forecast-rolling-v1.json) and [paired comparison CSV](price-forecast-rolling-v1.csv).
 
 ```sh
 git worktree add ../jepx-market-analytics-forecast-v1 192da4e
 make -C ../jepx-market-analytics-forecast-v1 rolling-forecast
 ```
 
-現行HEADの`make rolling-forecast`は5 seedと目的関数統一を含む`price-forecast-rolling-v2`を実行する。
+At the current HEAD, `make rolling-forecast` runs `price-forecast-rolling-v2` with 5 seeds and aligned objectives.
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成
+The analysis uses processed data published by the Japan Electric Power Exchange (JEPX).

@@ -1,46 +1,48 @@
-# OCCTO連系線潮流データの取得・品質監査
+# Acquiring and checking OCCTO interconnector flows
 
-更新日：2026-10-13
+[日本語](../ja/results/interconnector-data-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-13
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | OCCTO連系線潮流実績をJEPXの30分コマへ安全に対応付けられるデータ契約を固定する。 |
-| 確認する必要があること | 取得範囲、5分値の欠測、方向・容量列、2026年3月の区分変更を補間や誤連結なしで扱えるか。 |
-| 見るもの | 原行数、欠測数、30分集計の観測数、設備コードと有効期間、入力ファイルの来歴。 |
-| この結果から言えること | 欠測と設備区分の境界を保持した分析用データは構築できるが、元ファイルがなければ過去入力版の完全再現は保証できない。 |
+| Purpose | Specify how to align observed OCCTO interconnector flows with 30-minute JEPX slots. |
+| Question | Can the pipeline handle coverage, missing five-minute observations, direction and capacity fields, and the March 2026 reclassification without interpolation or spurious joins? |
+| Measures | Raw rows, missing observations, counts in each half-hour aggregate, facility codes and validity periods, and input provenance. |
+| Scope of the conclusion | The resulting dataset preserves missing observations and changes in facility definitions. Exact reconstruction of past inputs may be impossible without the original files. |
 
-## 対象
+## Subject
 
-OCCTOの公式一括ダウンロード画面から、2025年4月1日から2026年10月3日までの連系線潮流実績を取得した。13区間を選択し、15万行の出力上限を超えないよう暦月ごとの19ファイルに分けた。元CSVはGitへ含めず、対象月、取得時刻、ファイルサイズ、SHA-256を記録している。
+The official OCCTO bulk download service supplied flow observations for 13 sections from April 1, 2025 through October 3, 2026. Splitting by calendar month produced 19 files within the 150,000-row export limit. Git excludes the original CSVs. The records retain month, retrieval time, file size and SHA-256.
 
-出典：電力広域的運営推進機関（OCCTO）公表データを加工して作成。
+Derived from data published by the Organization for Cross-regional Coordination of Transmission Operators, Japan (OCCTO).
 
-## 取得結果
+## Download results
 
-| 項目 | 結果 |
+| Item | Results |
 | --- | ---: |
-| 月次スナップショット | 19 |
-| CSVの原行数 | 1,863,957 |
-| Silver層へ保存する5分行 | 1,687,716 |
-| Gold層の設備別30分行 | 281,286 |
-| 全数値列が空の行 | 176,241 |
-| 不完全な設備・日グループ | 36 |
-| CSVに存在しない5分行 | 6,603 |
-| 潮流実績が欠測の保存行 | 1,487 |
-| 順・逆方向の運用容量が欠測の保存行 | 各324 |
+| Monthly snapshots | 19 |
+| Raw CSV rows | 1,863,957 |
+| Five-minute rows stored in Silver | 1,687,716 |
+| Half-hour rows by facility in Gold | 281,286 |
+| Rows with all numeric fields blank | 176,241 |
+| Incomplete facility-day groups | 36 |
+| Five-minute rows absent from the CSV | 6,603 |
+| Stored rows missing observed flow | 1,487 |
+| Stored rows missing forward or reverse operating capacity | 324 each |
 
-CSVはCP932の16列で、時刻は5分区間の終了時刻として記録されている。読み込み時に区間開始へ変換し、6つの5分値を1つのJEPX受渡コマへ対応付ける。元行のない時刻、全数値列が空の行、個別列の欠測は補間しない。30分集計には観測数と非欠測数を残し、運用容量が0または欠測の場合は利用率を計算しない。
+The 16-column CP932 CSV timestamps each five-minute interval at its end. Ingestion converts these to start times and assigns six readings to each JEPX delivery slot. Missing rows, rows with every numeric field blank and missing individual values remain unfilled. Half-hour aggregates retain observation and non-null counts. Utilization is undefined when operating capacity is zero or missing.
 
-## 2026年3月の区分変更
+## March 2026 reclassification
 
-2026年3月には、中部・関西・北陸間の旧3区間から、北陸・中部・関西の各フェンスを使う区分へ移行した。月次CSVには、更新を終えた旧区間の空行と、月途中から始まる新しい区間が混在する。区間を1つの連続系列へ機械的に連結せず、OCCTOの名称とコードをそのまま保持する。
+In March 2026 the old three sections between Chubu, Kansai and Hokuriku gave way to a classification using the Hokuriku, Chubu and Kansai fences. The monthly CSV contains blank rows for retired sections and new sections starting mid-month. Retain the OCCTO names and codes and keep the series distinct.
 
-JEPXエリアとの対応は`configs/interconnector-boundaries.toml`へ固定した。旧3区間は2026年3月12日、新しい中部・関西フェンスは3月13日までの有効行をそれぞれ使い、空行をまたいで系列を連結しない。北陸フェンスを含む複数エリア境界では、片側のエリア価格が一致するコマだけ価格差を定義する。
+`configs/interconnector-boundaries.toml` defines the mapping to JEPX areas. The [boundary summary](interconnector-boundary-summary-v1.csv) records March 12, 2026 as the last day for the three old sections and March 13 as the first day for the new Chubu and Kansai fences. The series remain separate across blank rows. For boundaries with multiple areas on one side, including the Hokuriku fence, spreads are defined only when prices agree within each side.
 
-## 再現条件と制約
+## Reproducibility and limitations
 
-入力版は`configs/sources/occto-interconnector-20261003.toml`に固定した。取得コードは認証不要の公式画面を低頻度で使用し、要求間に1秒以上置く。公表元は仕様、URL、公表値を予告なく変更する場合があり、訂正前の値を再取得できるとは限らない。そのため、同じハッシュの元ファイルがない環境では過去の入力版を完全には再現できない。
+`configs/sources/occto-interconnector-20261003.toml` identifies the input versions. The downloader accesses the official site without authentication at low frequency, leaving at least one second between requests. Specifications, URLs and published values may change without notice. Earlier values may become unavailable after revisions. Reproducing a particular version exactly requires source files with matching hashes.
 
-この文書は取得形式と欠測の監査を対象とする。価格差、価格感応度、計画潮流利用率を同じ30分コマで比較した結果は[連系線混雑とエリア価格差](interconnector-market-state-v1.md)に分けて記録した。
+This report audits download formats and missing data. See [interconnector congestion and area spreads](interconnector-market-state-v1.md) for the half-hour comparison of spreads, price sensitivity and scheduled utilization.

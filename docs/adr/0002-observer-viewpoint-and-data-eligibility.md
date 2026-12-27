@@ -1,35 +1,37 @@
-# ADR 0002：外部観測者の立場と公開データの採用条件
+# ADR 0002 – An outside observer’s perspective and criteria for public data
 
-日付：2026-10-04
+[日本語](../ja/adr/0002-observer-viewpoint-and-data-eligibility.md) · [Documentation](../README.md)
 
-状態：採用
+Date 2026-10-04
 
-## 背景
+Status accepted
 
-公開市場データだけでは、事業者固有の需要、発電量、費用、契約、運用制約、ヘッジを確認できない。これらを仮定してVaRや収益を計算すると、公開情報から得た結果と仮定した事業者像が混ざる。
+## Context
 
-また、ウェブサイトから無償で取得できるデータでも、加工結果を公開できるとは限らない。個人開発として継続取得できることと、公開成果物へ結果を掲載できることの両方を確認する必要がある。
+Public market data alone cannot establish an operator’s demand, generation, costs, contracts, operating constraints or hedges. Estimates of VaR or earnings based on assumptions about these inputs would mix public observations with a hypothetical operator profile.
 
-## 決定
+Free access to a website does not necessarily permit publication of derived results. An independent project needs to establish both ongoing access and permission to publish its findings.
 
-このプロジェクトは、市場参加者の外側から公開情報を観測する立場を取る。市場価格、取引量、エリア価格差、発電停止、需給、系統、気象を分析し、参加者固有の損益やヘッジ効果を推定しない。
+## Decision
 
-1 MWh購入は市場価格変化を円建てにする単位エクスポージャーとし、結果を手法比較のベンチマークとして扱う。実在事業者のVaRまたは収益とは呼ばない。
+Study publicly observable prices, volumes, area spreads, outages, supply and demand, grid conditions and weather from outside market participants’ businesses. Exclude estimates of individual profit, loss and hedge effectiveness.
 
-公開分析には、公式かつ無償・認証不要の経路から取得でき、出典表示などの条件を守れば加工結果を公開でき、入力版を記録できるデータだけを採用する。公開利用に許諾が必要なデータは、取得コードが存在しても公開結果へ使わない。
+A 1 MWh purchase converts price changes into yen for comparing methods. The benchmark gives no estimate of a particular operator’s VaR or earnings.
 
-## 用語の区別
+Include data only if an official channel provides free access without authentication, the input version can be recorded and the terms permit publishing derived results subject to requirements such as attribution. If public use requires permission, exclude the data from published results even when a downloader exists.
 
-エクスポージャーへ依存しない市場因子分析は、それだけでは先渡分析または将来予測ではない。
+## Terminology
 
-- 先渡分析には、商品、取引日、受渡期間、残存期間、流動性を持つ先渡価格履歴が必要である。
-- 将来時点の分析には、その時点までに公表されていた情報だけを使う必要がある。
-- Earnings at Riskには、価格に加えて数量、収益、費用、契約、ヘッジが必要である。
+An exposure-independent market factor analysis by itself says nothing about forwards or future outcomes.
 
-## 影響
+- Forward analysis requires a price history with contracts, trading dates, delivery periods, time to maturity and liquidity.
+- Forecasts may use only information published by the forecast origin.
+- Earnings at Risk requires quantities, revenue, costs, contracts and hedges in addition to prices.
 
-- READMEと結果文書で、分析の立場と1 MWhの意味を明記する。
-- データソースごとに取得条件と公開利用条件を記録する。
-- 東京エリア需給は、公開利用の許諾または代替ソースを確認するまで公開結果へ使わない。
-- VaRとExpected Shortfallは、損失分布を作るモデルと分けて説明する。
-- 先渡モデルと事業者収益モデルは、必要な実データを確保できる場合に別の分析として設計する。
+## Consequences
+
+- State the perspective and meaning of 1 MWh in the README and reports.
+- Document terms of access and public use for each source.
+- Exclude Tokyo supply and demand from public results until permission or an alternative source is confirmed.
+- Explain VaR and expected shortfall separately from the model used to construct the loss distribution.
+- Design forward and operator earnings models as separate studies if the required observations become available.

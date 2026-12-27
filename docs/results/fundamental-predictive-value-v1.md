@@ -1,25 +1,27 @@
-# 公開ファンダメンタルズの増分予測価値
+# Incremental predictive value of public fundamentals
 
-更新日：2026-10-16
+[日本語](../ja/results/fundamental-predictive-value-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-16
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 公開された需要・気象・発電実績が、市場履歴だけの翌日価格予測へ追加する情報を測る |
-| 確認する必要があること | 特徴群、表現、モデル条件、評価期間を分けても日次予測誤差の改善が残るか |
-| 見るもの | 4つの非重複評価期間における日次MAE差、95%区間、採用したモデル条件、局面別誤差、入力分布の変化 |
-| この結果から言えること | 全遅行実績と派生特徴は3モデルすべてで悪化を支持した。需要・気象・前週proxyの一部はLightGBMで市場履歴との差を区別できず、将来期間で検証する候補として残る |
+| Purpose | Measure what published demand, weather and generation observations add to day-ahead price forecasts based on market history. |
+| Question | Do improvements in daily forecast error persist across feature groups, representations, model settings and evaluation periods? |
+| Measures | Differences in daily MAE, 95% intervals, selected model configurations, errors by market condition and changes in input distributions across four non-overlapping evaluation windows. |
+| Scope of the conclusion | The results support deterioration for all three models with the full lagged set and derived features. For LightGBM, some demand, weather and prior-week proxy results were indistinguishable from market history alone. They remain candidates for prospective evaluation. |
 
-## 目的と仮説
+## Purpose and hypothesis
 
-旧比較は27個の外生特徴を一度に追加し、各モデルの条件を固定していた。その結果だけでは、情報に予測価値がない場合と、特徴表現またはモデル条件が合わない場合を区別できない。本分析では同じ東京エリアの翌日48コマ予測を、次の3段階に分けた。
+The earlier experiment added 27 exogenous features at once with fixed settings for each model. It could not distinguish a lack of predictive information from a poor choice of features or settings. This study revisits the same 48 day-ahead slots in Tokyo in three steps.
 
-1. 需要、気象、発電を別々に追加し、どの情報群が誤差へ作用するかを確認する
-2. 全遅行実績と派生表現を比較し、単純な全列追加と非線形変換を分ける
-3. 各外側起点の学習期間内だけでハイパーパラメータを選び、未知の90日で評価する
+1. Add demand, weather and generation separately to see which groups affect error.
+2. Compare all lagged observations with derived features to distinguish simple inclusion of all columns from nonlinear transformations.
+3. Select hyperparameters entirely within the training period for each outer origin, then test on 90 days held out from selection.
 
-候補 $c$ と市場履歴基準 $b$ の評価日 $d$ における損失差は、48コマの平均絶対誤差を使って次のように定義した。
+The loss difference between candidate $c$ and market-history baseline $b$ on evaluation day $d$ uses the mean absolute error across 48 slots.
 
 ```math
 \Delta_{c,d}
@@ -31,79 +33,79 @@
 \left|y_{d,s}-\widehat y^{(b)}_{d,s}\right|.
 ```
 
-$\Delta_{c,d}<0$ は追加特徴による改善、 $\Delta_{c,d}>0$ は悪化を表す。日次系列の依存を残すため、平均差の95%区間は7日移動ブロック・ブートストラップを2,000回行って推定した。
+A value of $\Delta_{c,d}<0$ indicates improvement from the additional features and $\Delta_{c,d}>0$ indicates deterioration. To retain dependence between days, the 95% interval for the mean difference uses 2,000 moving-block bootstrap replicates with seven-day blocks.
 
-## 比較条件
+## Comparison design
 
-| レシピ | 市場履歴以外の入力 | 予測時に利用可能か | 有効入力数 |
+| Feature set | Inputs beyond market history | Available at forecast time? | Effective inputs |
 | --- | --- | --- | ---: |
-| `weekly_proxy` | 需要、気象、発電の7日前実績 | 可 | 59 |
-| `demand` | 需要の2、7、14日前実績 | 可 | 53 |
-| `weather` | 気温、風速、日射量の2、7、14日前実績 | 可 | 59 |
-| `generation` | 水力、石炭、ガス、石油、その他発電の3、7、14日前実績 | 可 | 65 |
-| `all_raw` | 上記の遅行実績すべて | 可 | 77 |
-| `all_derived` | 遅行実績、期間差、気温非線形、発電量合計 | 可 | 107 |
-| `oracle_all` | 対象日の需要、気象、発電実績 | 不可 | 59 |
+| `weekly_proxy` | Demand, weather and generation seven days earlier | Yes | 59 |
+| `demand` | Demand 2, 7 and 14 days earlier | Yes | 53 |
+| `weather` | Temperature, wind speed and solar radiation 2, 7 and 14 days earlier | Yes | 59 |
+| `generation` | Hydro, coal, gas, oil and other generation 3, 7 and 14 days earlier | Yes | 65 |
+| `all_raw` | All lagged observations above | Yes | 77 |
+| `all_derived` | Lagged observations, differences over time, nonlinear temperature features and total generation | Yes | 107 |
+| `oracle_all` | Actual demand, weather and generation on the target day | No | 59 |
 
-全レシピは50個の市場・暦特徴を共有する。公開発電実績のうち原子力、太陽光、風力は対象期間にモデル入力として使える有限値がそろわず、学習期間だけで除外した。このため、ここでいう発電特徴は公開発電量の全電源を表さない。
+All sets share 50 market and calendar features. The training data alone determined exclusions. Nuclear, solar and wind generation lacked sufficient finite observations for use as model inputs during the study period. The generation features therefore cover only part of the published mix.
 
-`oracle_all`は運用できない同日実績診断である。有限標本の候補モデルへ追加変数を強制する比較なので、理論上の情報価値上限ではない。悪化しても、同日ファンダメンタルズに情報がないことや、予報値が無効であることは示さない。
+`oracle_all` uses same-day observations that are unavailable in operation. Adding variables to a finite sample with a fixed set of candidate models cannot establish a theoretical upper bound on information value. Worse results would rule out neither information in same-day fundamentals nor the usefulness of forecast inputs.
 
-Ridgeは4個の正則化係数、LightGBMと全結合ニューラルネットワークは各3条件を比較した。外側評価は互いに重ならない90日を4回、内側選択は各外側学習期間の末尾に置いた30日評価を3回使った。全結合ニューラルネットワークの外側予測は3 seedの平均である。
+The comparison covers four Ridge penalties and three configurations each for LightGBM and a fully connected neural network. Four non-overlapping 90-day windows form the outer evaluation. Selection uses three 30-day validation windows at the end of each outer training period. The neural network’s outer forecast averages three seeds.
 
-## 集約結果
+## Aggregate results
 
-表は市場履歴だけの同一モデルに対するMAE変化率を示す。括弧内は95%区間による判定である。
+The table gives the change in MAE relative to the same model using market history alone. Parentheses show conclusions from the 95% intervals.
 
-| 追加特徴 | Ridge | LightGBM | 全結合NN |
+| Additional features | Ridge | LightGBM | Fully connected NN |
 | --- | ---: | ---: | ---: |
-| 前週実績proxy | +0.61%（悪化） | +0.43%（区別できず） | +1.36%（悪化） |
-| 需要 | +1.14%（悪化） | +0.49%（区別できず） | +1.71%（悪化） |
-| 気象 | +0.28%（区別できず） | +0.10%（区別できず） | +0.93%（悪化） |
-| 発電 | +2.67%（悪化） | +1.19%（悪化） | +3.73%（悪化） |
-| 全遅行実績 | +3.51%（悪化） | +1.78%（悪化） | +5.64%（悪化） |
-| 全遅行実績＋派生 | +5.23%（悪化） | +2.29%（悪化） | +6.30%（悪化） |
-| 同日実績・非運用 | +9.48%（悪化） | +12.04%（悪化） | +2.99%（区別できず） |
+| Prior-week proxy | +0.61% (worse) | +0.43% (inconclusive) | +1.36% (worse) |
+| Demand | +1.14% (worse) | +0.49% (inconclusive) | +1.71% (worse) |
+| Weather | +0.28% (inconclusive) | +0.10% (inconclusive) | +0.93% (worse) |
+| Generation | +2.67% (worse) | +1.19% (worse) | +3.73% (worse) |
+| All lagged observations | +3.51% (worse) | +1.78% (worse) | +5.64% (worse) |
+| All lagged observations and derived features | +5.23% (worse) | +2.29% (worse) | +6.30% (worse) |
+| Same-day observations, diagnostic only | +9.48% (worse) | +12.04% (worse) | +2.99% (inconclusive) |
 
-![公開ファンダメンタルズの増分予測価値](../assets/fundamental-predictive-value-v1.svg)
+![Incremental predictive value of public fundamentals](../assets/fundamental-predictive-value-v1.svg)
 
-## 何が言えるか
+## Interpretation
 
-### 1. 固定ハイパーパラメータだけが悪化の原因ではない
+### 1. Tuning alone did not reverse the deterioration
 
-採用条件は起点と特徴レシピによって変わった。LightGBMでは市場履歴だけの条件で4起点中3回`compact_regularized`、全遅行実績では4起点中3回`strong_regularization`が選ばれた。全結合ニューラルネットワークでも候補は入れ替わった。特徴数に応じた条件選択は実際に働いたが、全遅行実績と派生特徴の集約悪化は残った。
+The selected configurations varied by origin and feature set. LightGBM chose `compact_regularized` at three of four origins using only market history and `strong_regularization` at three of four with all lagged observations. The selected neural network also changed. Even after allowing settings to adapt to feature count, aggregate performance deteriorated with the full lagged set and derived features.
 
-### 2. 追加価値は期間によって変わる
+### 2. Incremental value varies over time
 
-最初の評価期間ではLightGBMの前週実績proxy・需要と、全結合ニューラルネットワークの前週実績proxy・需要・気象が市場履歴を改善した。2番目ではLightGBMの6レシピ中6個、全結合ニューラルネットワークの前週実績proxy・発電、Ridgeの発電が改善した。3番目では3モデルの全レシピが悪化し、4番目ではRidgeとLightGBMの一部だけが改善した。したがって「常に無効」ではなく、固定した4期間を集約したときに一貫した改善を確認できなかったと解釈する。
+In the first window, the prior-week proxy and demand improved LightGBM. The prior-week proxy, demand and weather improved the neural network. In the second window all six feature sets improved LightGBM, the prior-week proxy and generation improved the neural network, and generation improved Ridge. In the third window every set worsened all three models. In the fourth, only some sets improved Ridge and LightGBM. Across these four windows the results show no consistent gain, leaving open the possibility of gains in specific periods.
 
-### 3. 局面別の改善を全期間へ一般化できない
+### 3. Gains in particular market conditions do not generalize
 
-特定起点のスパイクまたは高価格局面では改善した組み合わせがある一方、別起点の高価格局面で大きく悪化した。例えば全結合ニューラルネットワークの全遅行実績は、最初の起点のスパイク局面でMAEを0.197円/kWh改善したが、3番目の起点の高価格局面では0.572円/kWh悪化した。局面別の符号が安定しないため、平均値だけで状態依存モデルを採用しない。
+Some combinations improved performance during spikes or high prices at one origin and performed much worse during high prices at another. Adding all lagged observations to the neural network reduced MAE by 0.197 JPY/kWh during spikes at the first origin but increased it by 0.572 JPY/kWh during high prices at the third. Given these reversals, averages alone cannot justify adopting a model conditional on market state.
 
-### 4. 市場側を含む入力分布の変化が大きい
+### 4. Input distributions shifted even for market features
 
-4番目の評価期間では、前日最大価格の標準化平均差が3.04、前日最大エリア差が3.31となり、後者は評価日の30%で学習範囲外だった。これは外生特徴だけの問題ではない。市場履歴基準にも分布変化があり、追加特徴の有効性を固定期間の属性から切り離せない。
+In the fourth window, standardized mean differences reached 3.04 for the previous day’s maximum price and 3.31 for its maximum area spread. The latter fell outside the training range on 30% of evaluation days. Even the market baseline experienced distribution shifts, complicating attempts to separate feature value from the choice of period.
 
-## 判断
+## Decision rationale
 
-現時点では、`all_raw`と`all_derived`を標準予測へ採用しない。需要、気象、前週実績proxyはLightGBMで差を区別できなかったため、情報時点を復元できる翌日需要予測・気象予報を入手できた場合に、事前登録した将来期間で再検証する候補とする。実績lagの結果を予報入力の性能へ読み替えない。
+The standard forecast excludes `all_raw` and `all_derived` for now. LightGBM results for demand, weather and the prior-week proxy were inconclusive. Retest them over a preregistered future period if day-ahead demand and weather forecasts with reconstructible publication times become available. Results for lagged observations cannot establish forecast input performance.
 
-この分析は、既に観測した期間を使って仮説と候補集合を作った探索的再分析である。多重比較補正を行っておらず、東京1エリア、4起点、限定したモデル候補に依存する。因果効果、他エリアへの一般化、将来の運用成績は示さない。
+This exploratory reanalysis used previously observed periods to formulate hypotheses and candidates. It uses no multiple-comparison adjustment and covers one area (Tokyo), four origins and a limited set of models. It establishes no causal effect, transfer to other areas or future operational performance.
 
-## 固定成果物と再生成
+## Saved artifacts and reproduction
 
-- 実行ID：`fundamental-predictive-value-v1-20261015T203540Z-3548ec65`
-- 入力DB論理フィンガープリント：`d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe`
-- 設定SHA-256：`6eed7f761904d3e5d92f02651ec21dd449c90753052e52fb31e336b18a8539ce`
-- 実行時間：2,391.98秒
-- 固定結果：[要約JSON](fundamental-predictive-value-v1.json)・[対標本比較CSV](fundamental-predictive-value-comparisons-v1.csv)・[起点別指標CSV](fundamental-predictive-value-origins-v1.csv)・[局面別指標CSV](fundamental-predictive-value-slices-v1.csv)
+- Run ID `fundamental-predictive-value-v1-20261015T203540Z-3548ec65`
+- Input database logical fingerprint `d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe`
+- Configuration SHA-256 `6eed7f761904d3e5d92f02651ec21dd449c90753052e52fb31e336b18a8539ce`
+- Runtime 2,391.98 seconds
+- Saved results in [summary JSON](fundamental-predictive-value-v1.json), [paired comparisons CSV](fundamental-predictive-value-comparisons-v1.csv), [metrics by origin CSV](fundamental-predictive-value-origins-v1.csv) and [metrics by market condition CSV](fundamental-predictive-value-slices-v1.csv)
 
-ローカル実行成果物には、320件の内側候補評価、8,640件の日次損失、96組の30分予測値、欠測・分布移動、採用・除外列と全結合ニューラルネットワークのseed間標準偏差も保存する。個別予測値と大きな診断表はGitへ含めない。
+Local artifacts also include 320 inner candidate evaluations, 8,640 daily losses, 96 sets of half-hourly forecasts, missingness and distribution shifts, selected and excluded columns, and standard deviations across neural network seeds. Git excludes individual predictions and large diagnostic tables.
 
 ```sh
 make fundamental-study
 make figures
 ```
 
-出典：[日本卸電力取引所（JEPX）](https://www.jepx.jp/)、[電力広域的運営推進機関（OCCTO）](https://www.occto.or.jp/institution/keitoujouhou/)、[気象庁「過去の気象データ・ダウンロード」](https://www.data.jma.go.jp/risk/obsdl/)の公表データを加工して作成
+Derived from data published by [JEPX](https://www.jepx.jp/), [OCCTO](https://www.occto.or.jp/institution/keitoujouhou/) and the [Japan Meteorological Agency’s historical weather download service](https://www.data.jma.go.jp/risk/obsdl/).

@@ -1,104 +1,106 @@
-# データフロー
+# Data flow
 
-更新日：2026-12-17
+[日本語](../ja/overview/data-flow.md) · [Documentation](../README.md)
 
-## 取得から分析まで
+Updated 2026-12-17
+
+## From acquisition to analysis
 
 ```mermaid
 flowchart TD
-  J[JEPX<br/>市場・価格感応度] --> R[Raw<br/>元バイト列・取得記録]
-  O[OCCTO<br/>連系線・需要・発電] --> R
-  W[気象庁<br/>東京観測] --> R
-  F[財務省 e-Stat<br/>燃料輸入] --> R
-  H[内閣府祝休日・JEPX先渡受渡除外日<br/>固定市場カレンダー] --> Q
-  R --> B[Bronze<br/>入力版・SHA-256・取得時刻]
-  R --> S[Silver<br/>検査済み原子データ]
+  J[JEPX<br/>Market and price sensitivity] --> R[Raw<br/>Original bytes and retrieval records]
+  O[OCCTO<br/>Interconnectors, demand and generation] --> R
+  W[Japan Meteorological Agency<br/>Tokyo observations] --> R
+  F[Ministry of Finance via e-Stat<br/>Fuel imports] --> R
+  H[Cabinet Office holidays and JEPX forward exclusions<br/>Fixed market calendar] --> Q
+  R --> B[Bronze<br/>Input version, SHA-256 and retrieval time]
+  R --> S[Silver<br/>Validated atomic observations]
   B --> S
-  C[設定<br/>境界方向・閾値] --> Q[Reference]
-  S --> G[Gold<br/>共有する結合・集計]
+  C[Configuration<br/>Boundary directions and thresholds] --> Q[Reference]
+  S --> G[Gold<br/>Shared joins and aggregates]
   Q --> G
   S --> V[Warehouse validation]
   Q --> V
   G --> V
-  V --> P[検査済みDuckDBを原子的に公開]
-  P --> E[市場・ファンダメンタルズEDA]
-  P --> M[翌日予測<br/>naive・Ridge・LightGBM・MLP]
-  P --> T[Persistent Homology<br/>4用途]
-  P --> K[リスク<br/>VaR検証・5つの日次状態モデル]
-  E --> A[版管理した分析artifact]
+  V --> P[Atomic publication of validated DuckDB]
+  P --> E[Market and fundamentals EDA]
+  P --> M[Day-ahead forecasts<br/>Naive, Ridge, LightGBM and MLP]
+  P --> T[Persistent homology<br/>4 applications]
+  P --> K[Risk<br/>VaR tests and 5 daily state models]
+  E --> A[Versioned analysis artifacts]
   M --> A
   T --> A
   K --> A
-  P --> Z[9エリア横断比較]
+  P --> Z[9-area comparison]
   M --> Z
   K --> Z
   Z --> A
-  A --> I[ローカル実験台帳<br/>hash検証・検索]
-  I --> Y[run一覧・共通指標比較]
-  A --> D[結果文書・静的ダッシュボード・公開文書用図]
+  A --> I[Local experiment registry<br/>Hash checks and search]
+  I --> Y[Run list and common metric comparisons]
+  A --> D[Reports, static dashboard and public figures]
 ```
 
-Raw、Bronze、Silver、Reference、Goldの責務と品質検査は[メダリオンアーキテクチャ](../design/medallion-architecture.md)を正本とする。元CSV、DuckDB、実行成果物はGit管理外に置き、公開リポジトリには取得・変換コード、固定設定、集計結果、入力ハッシュを残す。
+[Medallion architecture](../design/medallion-architecture.md) specifies responsibilities and checks for Raw, Bronze, Silver, Reference and Gold. Keep original CSVs, DuckDB and run artifacts out of Git. Retain retrieval and transformation code, fixed settings, aggregates and input hashes in the public repository.
 
-分析成果物は実行ごとの変更しない正本として残し、ローカル実験台帳はそのマニフェスト、設定、環境、要約を横断検索する派生索引として再構築する。台帳は市場データの変換層には加えず、分析成果物より後の管理境界に置く。状態判定、4表の粒度、指標比較とGit境界は[実験成果物と台帳](../design/experiment-management.md)に記載する。
+Keep each run’s analysis artifacts unchanged. Rebuild the local experiment registry as a searchable index of their manifests, settings, environments and summaries. This registry manages outputs after analysis, outside the market data transformation layers. [Experiment artifacts and registry](../design/experiment-management.md) describes status checks, the grain of its 4 tables, metric comparisons and Git exclusions.
 
-## 2つのWarehouse
+## Two warehouses
 
-中核Warehouseとファンダメンタルズ拡張を分ける。
+The core warehouse and the fundamentals extension serve separate purposes.
 
-| 保存先 | 入力 | 目的 |
+| Location | Inputs | Purpose |
 | --- | --- | --- |
-| `data/public-warehouse/market.duckdb` | JEPX市場・価格感応度、OCCTO連系線 | 市場構造、基準EDA、TDA、リスクの最短再現経路 |
-| `data/fundamentals-warehouse/market.duckdb` | 中核DB＋OCCTO需要・発電、気象庁、財務省 | 市場要因EDAと予測特徴の追加比較 |
+| `data/public-warehouse/market.duckdb` | JEPX market and price sensitivity data, OCCTO interconnectors | Shortest route to reproducing market structure, baseline EDA, TDA and risk |
+| `data/fundamentals-warehouse/market.duckdb` | Core database plus OCCTO demand and generation, weather agency and finance ministry data | Fundamentals EDA and additional forecast features |
 
-拡張DBを構築するときは、検査済みの中核DBを新しい実行用ディレクトリにコピーし、SilverとGoldを追加する。中核と拡張の両方の検査に合格した版だけで、日常の参照に使うDBを置き換える。拡張DBは約710 MBで、ユニット別発電実績の約592万行が大半を占める。全件を個人用PCで再構築できる。
+To build the extension, copy the checked core database into a new run directory and add Silver and Gold relations. Replace the routine database only after the core and extension checks pass. Most of the roughly 710 MB extended database consists of about 5.92 million unit-level generation rows. A personal computer can rebuild the full data set.
 
-## 層間の主な変換
+## Main transformations
 
-| 入力 | Silverで保持する値 | Goldで行う処理 |
+| Input | Silver | Gold |
 | --- | --- | --- |
-| JEPX一日前市場 | 受渡30分コマ、価格、入札・約定量 | 9エリアlong化、日次集計 |
-| JEPX価格感応度 | 基準価格、追加量別の仮想価格 | 同一ファイルの基準価格に対する応答 |
-| OCCTO連系線 | 5分の計画・実績潮流、容量、空容量 | 30分集約、方向対応、混雑・価格差結合 |
-| OCCTO需要 | 東京の1時間電力量 | 同じ時間内の2つの30分コマへ対応 |
-| OCCTOユニット別発電 | 設備・30分・燃種・発電量・更新時刻 | 東京・燃種別へ集約し報告数と欠損数を保存 |
-| 気象庁観測 | 東京の1時間値と品質情報 | 観測区間終了時刻を市場コマへ対応 |
-| 財務省貿易統計 | 石炭・原油・LNGの月次数量・金額 | 全国CIF輸入単価proxyと東京月次価格を結合 |
+| JEPX day-ahead market | Half-hour delivery interval, price, bid and cleared volumes | Reshape the 9 areas into long format and aggregate daily |
+| JEPX price sensitivity | Reference price and hypothetical prices by volume change | Compute responses relative to the reference price in the same file |
+| OCCTO interconnectors | Scheduled and actual 5-minute flows, capacity and remaining capacity | Aggregate to half-hours, align directions, join congestion and spreads |
+| OCCTO demand | Hourly energy in Tokyo | Map to both half-hours in that hour |
+| OCCTO generation by unit | Facility, half-hour, fuel, output and update time | Aggregate by Tokyo fuel type and retain reporting and missing counts |
+| Weather agency observations | Tokyo hourly observations and quality information | Match interval end times to market intervals |
+| Ministry of Finance trade statistics | Monthly quantities and values of coal, crude oil and LNG | Join national CIF import unit price proxies to monthly Tokyo prices |
 
-需要CSVの日集計行、燃料CSVの未公表月を表す0埋め、方向不明の連系線行は原子観測へ混ぜない。発電実績の空欄は0へ補完しない。気象の孤立欠測を予測用の過去lagで補間する場合だけ、その処理をモデル入力側へ限定する。
+Exclude daily demand summary rows, zero placeholders for unpublished fuel months and interconnector records of uncertain direction from atomic observations. Keep blank generation records separate from zero. Where isolated weather gaps are interpolated in historical lags for forecasting, confine interpolation to model inputs.
 
-## 分析経路
+## Analysis paths
 
 ```mermaid
 flowchart LR
-  G[Gold] --> E1[価格分布・季節性・相関]
-  G --> E2[需要・気象・発電・燃料EDA]
-  G --> X[前日までの遅行値・移動集計]
-  X --> N[naive・Ridge・LightGBM・MLP]
-  G --> PH1[日次曲線 Cubical H0]
-  G --> PH2[遅延埋め込み Rips H1]
-  G --> PH3[9エリア相関 Rips H0]
-  PH1 --> AB[予測への追加効果]
-  G --> L[前日同コマ差の線形損失]
-  L --> BT[365日rolling VaR]
-  BT --> TEST[Kupiec・Christoffersen]
-  G --> PATH[翌日価格曲線<br/>日次再標本化・因子正規・日次OU]
-  PATH --> SCENARIO[全期間校正の曲線シナリオ比較]
-  PATH --> PATHBT[365日窓で評価日ごとに再校正]
-  PATHBT --> TAIL[累積損失VaR超過・48コマ区間被覆]
+  G[Gold] --> E1[Price distribution, seasonality and correlation]
+  G --> E2[Demand, weather, generation and fuel EDA]
+  G --> X[Lags and moving summaries through the preceding day]
+  X --> N[Naive, Ridge, LightGBM and MLP]
+  G --> PH1[Daily curves, cubical H0]
+  G --> PH2[Delay embedding, Rips H1]
+  G --> PH3[9-area correlations, Rips H0]
+  PH1 --> AB[Incremental predictive value]
+  G --> L[Linear loss from the daily change in the same interval]
+  L --> BT[365-day rolling VaR]
+  BT --> TEST[Kupiec and Christoffersen]
+  G --> PATH[Next-day curves<br/>Daily resampling, Gaussian factors and daily OU]
+  PATH --> SCENARIO[Curve comparison calibrated on the full sample]
+  PATH --> PATHBT[Recalibration in a 365-day window for each test day]
+  PATHBT --> TAIL[Cumulative-loss VaR exceedances and coverage over 48 intervals]
 ```
 
-市場基準予測は9エリアそれぞれについて、対象エリア価格、システム価格、約定量、共通市場カレンダーだけを使う。カレンダーは週末、内閣府の祝休日、両者の複合区分とJEPX先渡昼間型商品の受渡可否を分け、予測には対象日前に確定している需要側の暦列だけを使う。先渡受渡可否はスポット価格予測へ入れない。横断比較では同じ時間分割と特徴量を適用し、東京固有のファンダメンタルズを混ぜない。ファンダメンタルズ比較は需要・気象の2日以上前、発電実績の3日以上前の値を加える。実績混雑、当日実績、同月の燃料輸入統計は予測時点で既知としない。
+For each of 9 areas, the market baseline uses only the local price, system price, cleared volume and shared calendar. The calendar distinguishes weekends, Cabinet Office holidays, their union and JEPX daytime forward delivery eligibility. Only demand-related calendar fields known before the target day enter spot forecasts. Apply identical time splits and features across areas without Tokyo-specific fundamentals. The separate fundamentals comparison adds demand and weather lagged at least 2 days and generation lagged at least 3 days. Actual congestion, same-day observations and same-month fuel imports are unknown at the forecast origin.
 
-TDAは、日次曲線、遅延埋め込み、予測特徴、エリア相関で入力、フィルトレーション、ホモロジー次数を分ける。同じ「PH特徴」として1つにまとめない。
+Topological data analysis (TDA) distinguishes daily curves, delay embeddings, forecast features and area correlations by input, filtration and homology degree. Keep the resulting PH measures separate.
 
-リスクには2つの計算経路がある。ローリングVaRは前日同コマ差の損失を各評価日の直前365日だけで推定し、実現値でバックテストする。価格曲線シナリオ比較は同じ窓から48次元の日次変化を推定し、乗法・加法・EWMA再標本化、因子正規、コマ別日次OUで翌日48コマを同時に生成する。368個の日次起点について、翌日累積コストのVaR・Expected Shortfallとコマごとの予測区間被覆率をローリング評価し、曲線生成規則ごとの差を示す。複数日価格面と先渡曲線はこの経路に含めない。
+Risk follows 2 paths. Rolling VaR estimates loss from changes relative to the same interval yesterday using only the preceding 365 days, then backtests against realized outcomes. Curve scenarios estimate 48-dimensional daily changes from the same window and generate all 48 next-day prices jointly using multiplicative, additive or EWMA resampling, Gaussian factors or daily OU by interval. Across 368 daily origins, compare the methods on VaR and expected shortfall of cumulative next-day cost and coverage by interval. This path excludes multi-day surfaces and forward curves.
 
-## 時刻と情報時点
+## Timestamps and information availability
 
-受渡日時、提供元の更新日時、取得日時、分析実行日時を区別する。公表日時がない場合、取得日時を過去の利用可能時刻として扱わない。
+Distinguish delivery, provider update, retrieval and analysis timestamps. When publication time is missing, retrieval time cannot establish historical availability.
 
-受渡コマ集合を $\mathcal T\subseteq\mathbb Z$ とし、エリア集合を $\mathcal A$ とする。エリア $a\in\mathcal A$ の価格とシステム価格との差は次である。
+Let $\mathcal T\subseteq\mathbb Z$ be the set of delivery intervals and $\mathcal A$ the set of areas. The spread between the price in area $a\in\mathcal A$ and the system price is
 
 ```math
 p_{a,t},p_{\mathrm{system},t},b_{a,t}\in\mathbb R,
@@ -108,7 +110,7 @@ b_{a,t}=p_{a,t}-p_{\mathrm{system},t},
 (a,t)\in\mathcal A\times\mathcal T.
 ```
 
-前日同コマが存在する集合を次で定義する。
+Define the subset of intervals with an observation in the matching interval one day earlier.
 
 ```math
 \mathcal T_\Delta
@@ -118,12 +120,12 @@ b_{a,t}=p_{a,t}-p_{\mathrm{system},t},
 \mathcal T.
 ```
 
-任意の市場因子 $f_t\in\mathbb R$ の前日差は $\Delta f_t=f_t-f_{t-48}$ とする。比較元が欠ける場合は計算から外し、隣接コマで補間しない。
+For any market factor $f_t\in\mathbb R$ the difference $\Delta f_t=f_t-f_{t-48}$ measures the day-over-day change. Exclude comparisons with missing references without interpolating from adjacent intervals.
 
-過去時点の公開版を復元できないデータは、現在得られる最終値による事後分析へ限定する。予測へ使う場合は、lagを置くだけで十分か、公表時刻別アーカイブが必要かをデータごとに判断する。
+If historical publication vintages cannot be reconstructed, restrict the latest available values to retrospective analysis. For each prospective forecasting input, determine whether a lag suffices or an archive by publication time is necessary.
 
-## 表示とAPI
+## Presentation and APIs
 
-GitHubではDuckDB本体を配布せず、[中核カタログ](../results/data-catalog-v1.md)と[ファンダメンタルズカタログ](../results/fundamentals-data-catalog-v1.md)でrelation、件数、期間、列を確認できる。ローカルではDuckDB UIへ読み取り専用で接続する。
+The [core catalog](../results/data-catalog-v1.en.md) and [fundamentals catalog](../results/fundamentals-data-catalog-v1.en.md) expose relations, counts, dates and columns on GitHub without distributing the databases. Connect locally to the DuckDB UI in read-only mode.
 
-静的ダッシュボードとREADMEのSVGは固定したJSONから生成する。ダッシュボードはデータ利用可否台帳も読み、閲覧時に分析APIや提供元へ接続しない。現在の利用形態は再現可能な個人分析であり、外部クライアントへ安定した操作を提供するサービス境界がないためREST APIは置かない。外部利用者、認証、SLA、オンライン予測が必要になった場合に、CLI・内部関数とは別のAPI契約を設計する。
+Generate the static dashboard and README SVGs from recorded JSON. The dashboard also reads the data eligibility register at build time and contacts neither an analysis API nor providers during viewing. Reproducible personal analysis currently has no external clients needing a stable service interface, so there is no REST API. If external users, authentication, service levels or online predictions become necessary, define an API contract separately from the CLI and internal functions.

@@ -1,106 +1,108 @@
-# 検証ロードマップ
+# Evaluation roadmap
 
-更新日：2026-12-17
+[日本語](../ja/reference/roadmap.md) · [Documentation](../README.md)
 
-研究の目的と章構成は[分析の範囲と前提](../overview/project.md#主題と中心の問い)、その理由は[ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md)に記した。以下では、更新日時点で何を実装し、どこまで検証したかと、次の作業に必要な条件を示す。
+Updated 2026-12-17
 
-## 現状
+[Project scope and assumptions](../overview/project.md#research-questions) describes the questions and chapters. [ADR 0005](../adr/0005-analysis-story-and-prospective-validation.md) explains their selection. This roadmap distinguishes implementation from validation as of the update date and records prerequisites for the next steps.
 
-公開条件を確認したJEPXの全市場系列・入札カーブ、OCCTOの10エリア需給・発電・予備率・系統制約、気象庁の10代表地点観測・発表時刻付き予報、財務省燃料輸入をコードから取得できる。中核DBとファンダメンタルズ拡張DBを分け、Raw、Bronze、Silver、Reference、Gold、分析成果物の契約を固定した。追加Rawは既存結果へ暗黙に混ぜず、情報時点を持つSilver契約を固定した分析だけが参照する。
+## Current status
 
-分析は次まで実装した。
+The code can retrieve all JEPX market series and bid curves cleared for public analysis, OCCTO supply and demand, generation, reserve margins and grid constraints across 10 areas, observations at 10 representative weather stations and forecasts with issue times, and Ministry of Finance fuel imports. The core and extended warehouses are separate. Contracts cover Raw, Bronze, Silver, Reference, Gold and analysis artifacts. Additional Raw files do not enter existing results implicitly. Only studies with a defined Silver contract for information timing can use them.
 
-- 市場価格の分布、季節性、自己相関、9エリア相関
-- 連系線混雑、方向別価格差、JEPX価格感応度
-- 5方式のローリングVaRとKupiec・Christoffersen検定
-- 9エリア共通の3つの単純基準、Ridge、LightGBM、全結合NN（MLP）による翌日価格予測
-- 東京の同じ6候補による4つの非重複ローリング起点比較
-- 日次曲線、遅延埋め込み、予測特徴、エリア相関のPersistent Homology
-- 需要・気象・燃種別公開発電・燃料輸入単価のEDA
-- 需要・気象・発電を8つの情報条件へ分けた3モデル・4外側起点の増分価値分析と内側モデル選択
-- 乗法・加法・EWMA日次ベクトル再標本化、因子正規、コマ別日次OUの翌日価格曲線シナリオ、固定抽出シナリオ曲線と48コマの点別分位分布
-- 5方式の368日ローリング校正と累積購入損失・48コマ区間・CRPS・Energy Scoreの検証
-- 不変runの成果物、パラメータ、指標を索引化するローカルDuckDB実験台帳
+The following capabilities are implemented.
 
-## 確認できたこと
+- Price distributions, seasonality, autocorrelation and correlations among 9 areas
+- Interconnector congestion, directional spreads and JEPX price sensitivity
+- Rolling VaR with 5 methods and Kupiec and Christoffersen tests
+- Day-ahead forecasts across 9 areas with 3 shared simple baselines, Ridge, LightGBM and a fully connected MLP
+- The same 6 candidates at 4 Tokyo origins with non-overlapping test windows
+- Persistent homology for daily curves, delay embeddings, predictive features and area correlations
+- Exploratory analysis of demand, weather, public generation by fuel and import unit prices
+- Incremental value of demand, weather and generation under 8 information sets, with 3 models, 4 outer origins and inner model selection
+- Next-day curves using multiplicative, additive and EWMA daily vector resampling, Gaussian factors and interval-specific daily OU, including fixed sample curves and pointwise quantiles across 48 intervals
+- Rolling calibration of 5 methods over 368 days and checks of cumulative purchase losses, coverage over 48 intervals, CRPS and energy score
+- A local DuckDB registry indexing immutable run artifacts, parameters and metrics
 
-[ローリングVaRバックテスト](../results/risk-backtest-v1.md)では、EWMAフィルタード・ヒストリカル法が無条件の超過頻度を期待値へ近づけたが、超過の連続性は残った。時変分散だけでは高変動状態の持続を十分に説明しない。
+## Findings to date
 
-[東京の複数起点予測](../results/price-forecast-rolling-v1.md)では、Ridge、LightGBM、MLPの日次MAEが4起点集約で前日同コマ基準を下回り、個別比較の対標本区間の上端も0未満となった。MLPは3起点、LightGBMは1起点で最小だった。候補集合と再学習手順を既に見た期間へ適用した探索的な再分析であり、モデル相互の差は検定していない。
+In the [rolling VaR backtest](../results/risk-backtest-v1.md), EWMA-filtered historical simulation brought unconditional exceedance frequency closer to its target, but exceedances still clustered. Time-varying variance alone did not adequately explain persistent high volatility.
 
-[日次曲線PHの追加比較](../results/market-topology-v1.md)では、通常の曲線統計を条件としても回帰と分類の損失が悪化した。現在の前処理と東京の固定期間では、PHの増分価値を支持しない。
+In the [Tokyo multiple-origin study](../results/price-forecast-rolling-v1.md), Ridge, LightGBM and MLP achieved lower daily MAE than the previous-day baseline over 4 pooled origins. All paired intervals against that baseline ended below zero. MLP had the lowest MAE at 3 origins and LightGBM at 1. The revised candidate set and refitting procedure were applied to dates already examined. This exploratory reanalysis did not test differences among fitted models.
 
-[市場要因EDA](../results/fundamentals-eda-v1.md)では、月次燃料輸入単価の期間が短く、全国CIF単価の代理指標であることを確認した。同月相関を燃料費の因果寄与や翌日予測力と解釈せず、東京で得られなかった風力・太陽光のユニット別公開値は欠測として残した。
+[Adding daily curve PH](../results/market-topology-v1.md) worsened regression and classification losses even after including conventional curve statistics. The current preprocessing and fixed Tokyo period provide no evidence of incremental value.
 
-[ファンダメンタルズ増分価値](../results/fundamental-predictive-value-v1.md)では、群別特徴とモデル条件を外側学習期間内で選び、非重複90日を4回評価した。全遅行実績と派生特徴はRidge、LightGBM、全結合NNの全てで悪化を支持した。需要・気象・前週実績proxyの一部はLightGBMで市場履歴との差を区別できず、翌日予報・計画値を取得できた場合の将来検証候補として残る。
+The [fundamentals EDA](../results/fundamentals-eda-v1.md) found that the short monthly fuel series proxies national CIF import unit prices. Same-month correlations cannot establish causal fuel-cost effects or day-ahead predictive power. Missing public wind and solar unit observations for Tokyo remain missing.
 
-[翌日価格曲線シナリオの再評価](../results/path-risk-v3.md)では、48コマのinnovation共分散を修正したOUを同じ368日で検証した。OUのVaR超過は減少したが、95%・99%で被覆と独立性が棄却され、校正不良が残った。加法・EWMA再標本化は全期間の検定で棄却されなかったが、季節別の超過頻度と点別区間被覆には課題が残る。依存診断と期間別結果を記録し、平均スコアの最小値だけでは採用しない。
+The [incremental fundamentals study](../results/fundamental-predictive-value-v1.md) used feature groups and model settings selected within outer training and evaluated 4 disjoint 90-day periods. All lagged observations together and derived features each supported deterioration for Ridge, LightGBM and the fully connected network. For LightGBM, some demand, weather and previous-week proxies were indistinguishable from market history. They remain candidates for future studies with next-day forecasts or schedules.
 
-## データ基盤の実践検証
+The [next-day curve reanalysis](../results/path-risk-v3.md) tested the OU correction to the 48-interval innovation covariance on the same 368 days. OU exceedances fell, but coverage and independence were rejected at 95% and 99%. Additive and EWMA resampling survived the full-period tests, though seasonal exceedance rates and pointwise coverage still raise concerns. Retain dependence diagnostics and period results. The lowest mean score cannot justify adoption by itself.
 
-2026-11-22に、入力の版、品質検査、検査済みデータの反映を確認する[実践手順](../guides/data-engineering-practice.md)を追加した。変更したのは反映処理（publisher）の単体テスト、実践ガイド、開発・レビュー手順と文書索引からのリンクである。データの取得・変換・保存の仕様と分析結果は変えていない。
+## Data infrastructure exercise
 
-合成入力で、同じ実行結果を再度反映できること、品質検査に失敗しても旧版を守れることを確かめる。DBと台帳を置き換える途中で例外を発生させ、読み取りの停止と再反映による復旧も検証する。文書のリンクと既存テストの確認を含めて完了とする。取得からDB構築までの処理は既存の結合テストで確認する。入力条件や失敗時の状態、復旧の判定方法を本人が説明できるかは未確認である。
+On 2026-11-22 a [practical guide](../guides/data-engineering-practice.md) was added for input versions, quality checks and publication of validated data. Changes covered publisher unit tests, the guide and links from development and review procedures and the documentation index. Acquisition, transformation and storage specifications and analytical results were unchanged.
 
-実践ガイドと、再反映・旧版保護・置換失敗を調べる4ケースを追加した。対象の42件のテスト、Ruff、mypy、パッケージのビルドはすべて成功した。全件の再構築と検査済みデータの反映は従来どおり別の処理である。この検証では全テストの実行、実データの取得、強制終了や電源断の再現は行っていない。
+Use synthetic inputs to verify repeat publication of a run and protection of the prior version after quality failure. Inject exceptions during database and catalog replacement to test read stoppage and recovery by republication. Completion includes checking document links and existing tests. Existing integration tests cover acquisition through database construction. The user’s ability to explain inputs, failure states and recovery criteria remains unverified.
 
-## 次の検証
+The guide and 4 cases for republication, prior-version protection and replacement failures were added. All 42 targeted tests, Ruff, mypy and the package build passed. Full rebuilding and publication remain separate operations. This exercise did not run the entire suite, retrieve real data or reproduce forced termination or power loss.
 
-### 本編の作業順と完了条件
+## Next evaluations
 
-分析はA1からA4の順で進める。掲載した結果はローカルで計算した。予測時点の版を後から取得できないデータは、取得時に保存することを優先する。
+### Main study sequence and completion criteria
 
-前向き評価では、初日の価格を知ってから候補を固定できないようにする。受渡初日の前日10時（日本時間）以降に作成した評価条件は保存時と読込み時に拒否する。採点は事前に決めた最終日まで全日がそろった時点に限る。通常の入札締切の直前・同時刻・直後と、90日以上でも最終日が欠ける場合をテストし、過去の評価期間と固定結果は変更しない。
+Proceed from A1 through A4. Published results were computed locally. Prioritize saving inputs at retrieval whenever the version available at the forecast origin cannot be recovered later.
 
-| 作業 | 目的と範囲 | 依存関係 | 現在の状態 | 完了条件と残す証拠 |
+Prospective evaluation must prevent candidate selection after learning the first day’s prices. Reject specifications frozen at or after 10:00 JST the day before first delivery, both on save and load. Score only when every date through the prespecified last day is available. Test just before, at and just after the normal deadline and test a period with at least 90 days but no final day. Preserve past windows and fixed results.
+
+| Task | Objective and scope | Dependencies | Status | Completion criteria and evidence |
 | --- | --- | --- | --- | --- |
-| A1. 既存結果と評価条件の整合 | 公開済みv1の目的関数差・探索的評価を整理し、日次OU修正版v3を再評価する | 既存の方法論、設定、固定結果 | 完了。[v3固定結果・依存診断・期間別集計](../results/path-risk-v3.md)を記録し、2回の数値成果物hashが一致 | 過去版を保存し、修正版の同一368評価日での結果、依存診断、期間・季節別の挙動、実行条件を追跡できる。既存期間の再分析を確認的結果としない |
-| A2. 第1〜4章の成果整理 | 市場構造、点予測、追加情報、上振れリスクの評価がどう関係するかを説明する | A1の評価条件整理。修正版の結論を使う場合は再評価完了 | 章構成を決定。統合報告は未作成 | 各章から根拠、結論、適用範囲、未確認事項へ進める。修正版未評価の箇所は保留と明記して既存成果を一区切りにできる |
-| A3. 第5章の接続実験 | 東京・翌日48コマで点予測と価格シナリオを接続する | A1・A2、共通の情報時点・対象日・損失定義、事前に固定した比較条件 | 比較方針のみ。評価契約の詳細、実装、実験は未完了 | 点予測、価格分布、購入コスト上振れの差を別々に報告し、改善・悪化・判定不能・期間依存を区別する。候補と全試行、入力版、設定、実行結果を保存する |
-| A4. 前向き評価と地域一般化 | 固定した接続方式を未使用期間で評価し、その後に9エリアへ広げる | A3での方式固定、予測時点の入力版と出力の保存。追加予報を使う場合はその取得契約と蓄積 | 接続方式の前向き評価・地域一般化は未実施 | [前向き予測評価](../guides/operations.md#前向き予測評価)に従い候補を固定し、結果を見た後の変更は別版にする。9エリアを同条件で比較し、東京だけの結論と区別する |
-| C1. 予測時点の入力データの保存 | 予測に使える版を記録し、検査済みの入力を再現する | データの利用条件、取得頻度、公表時刻の確認 | 自動収集は未検証 | 取得漏れや遅延、再実行時の結果の一致、復旧手順と実費を記録する |
+| A1. Reconcile results and protocols | Explain v1 objective differences and exploratory evaluation, then reevaluate corrected daily OU in v3 | Existing methods, configurations and results | Complete. [Recorded v3 results, dependence diagnostics and period summaries](../results/path-risk-v3.md). Numerical artifact hashes matched across 2 runs. | Preserve earlier versions. Trace corrected results for the same 368 days, dependence, periods, seasons and settings. Keep retrospective reanalysis distinct from confirmation. |
+| A2. Synthesize chapters 1–4 | Connect market structure, point forecasts, additional information and cost risk | A1 protocol review and completed reevaluation before using corrected conclusions | Chapter structure decided. Integrated report pending. | Link each chapter to evidence, conclusions, scope and open questions. Mark any unevaluated corrections as pending when closing out the existing studies. |
+| A3. Combined experiment for chapter 5 | Link point forecasts to scenarios for Tokyo’s next 48 intervals | A1, A2, common information time, dates and loss definition, prespecified comparisons | Comparison outline only. Detailed protocol, implementation and experiments pending. | Separately report changes in point predictions, price distributions and higher purchase costs. Distinguish improvement, deterioration, inconclusive results and period dependence. Save candidates, all trials, input versions, settings and results. |
+| A4. Prospective and regional evaluation | Test the fixed combined method on unseen dates, then extend to 9 areas | Method fixed in A3, archived inputs and outputs at forecast time, acquisition contracts and history for any added forecasts | Neither prospective nor regional evaluation of the combined method has run. | Freeze candidates under the [prospective procedure](../guides/operations.md#prospective-forecast-evaluation). Version any changes made after inspection separately. Compare all 9 areas under common conditions and distinguish Tokyo-only conclusions. |
+| C1. Archive forecast-time inputs | Record available vintages and reproduce validated inputs | Check permission, retrieval frequency and publication times | Automated collection untested | Document missed or delayed retrievals, agreement across reruns, recovery steps and actual costs. |
 
-各作業を進めたら、この表の状態と対応する結果・検証記録へのリンクを更新する。実装完了、実験未実行、検証失敗を同じ完了状態にしない。本編は、公開情報から予測できる範囲と残る不確実性を示した時点で一区切りとし、接続による改善や全候補の実行を完成条件にしない。
+Update status and links to results or checks as each task advances. Distinguish a finished implementation, an experiment yet to run and failed validation. The main study can close once it explains what public data can predict and what uncertainty remains. Completion requires neither an improvement from combining methods nor running every candidate.
 
-### 接続実験の比較方針
+### Comparing forecast-based scenarios
 
-以下はA3で評価契約を作るための方針であり、現在の[評価設計](../design/evaluation-design.md)へ適用済みの仕様ではない。実装前に、方式の定義を予測・リスク方法論へ、仮説、評価期間、主要指標、判定規則を評価設計へ記録する。
+These proposals guide the A3 protocol. They have not yet been applied to the [evaluation design](../design/evaluation-design.md). Before implementation, record method definitions in the forecast and risk documents and hypotheses, test dates, key measures and decision rules in the evaluation design.
 
-1. 東京・翌日48コマについて、予測の締切時刻、利用可能な入力、欠測除外規則、共通評価日、学習・校正・評価期間を固定する。通常時と高価格時の区分は過去の学習データだけで定義し、評価実績による層別は事後診断と明記する。
-2. 日次損失は[前日同コマ価格を基準とした累積購入コスト変化](../design/evaluation-design.md#問いと損失)を維持する。各コマ1 MWhの数量も固定し、高価格、予測の上振れ誤差、購入コスト増加を区別する。
-3. 最初の接続候補は、点予測に、過去の時間順評価で得た48コマの予測誤差ベクトルを組み合わせる方式とする。残差は各対象日を学習していない予測から作り、最終評価日は校正へ使わない。コマ間依存を保つ生成方法と、価格の値域・残差偏りの扱いを事前に定める。
-4. 単純基準の点予測を使う条件と、市場履歴から学習する点予測を使う条件で、残差の構成・校正手順をそろえる。既存の加法・EWMA再標本化も、同じ情報境界と評価日にそろえた参照として残す。点予測と誤差分布の変更を区別し、接続方式の差をMAE改善の因果効果とは呼ばない。
-5. 価格水準はMAE、周辺分布はCRPSと区間被覆・幅、共同分布はEnergy Scoreと依存診断、購入コスト上振れは日次VaR超過と裾の診断で評価する。主比較と補助診断、必要な標本数と判定不能条件を先に定める。Expected Shortfallは形式的な検証が整うまで診断だけで適合を認定しない。
-6. 点予測だけの改善、分布・上振れ評価も含む改善、悪化、差を区別できない場合、特定期間だけの改善を別々に報告する。既存期間での方式選択は探索的とし、確認はA4の未使用期間へ渡す。
-7. 需要予測・気象予報・発電計画の追加は、当時版と公表・取得時刻を確認できる系列に限る。市場履歴による接続比較を基準に、情報追加の効果を別の比較として測る。未保存の過去版や後日の実績で代用しない。
+1. For Tokyo’s 48 next-day intervals, fix the forecast deadline, available inputs, missing-data exclusions, common dates and training, calibration and test periods. Define normal and high-price conditions from training history alone. Label stratification by observed test outcomes as retrospective.
+2. Keep daily loss as the [cumulative change in purchase costs from the same intervals yesterday](../design/evaluation-design.md#question-and-loss). Hold each interval’s quantity at 1 MWh. Distinguish high prices, upward forecast errors and higher purchase costs.
+3. First try combining point forecasts with 48-interval forecast error vectors from historical chronological tests. Derive residuals from forecasts trained without the corresponding target day. Exclude final test dates from calibration. Specify how to preserve interval dependence and handle price ranges and residual bias in advance.
+4. Match residual construction and calibration for simple point baselines and point forecasts learned from market history. Retain additive and EWMA resampling as references under common information limits and dates. Separate changes in point forecasts from changes in error distributions. Differences between combined methods cannot establish the causal effect of MAE improvements.
+5. Evaluate price levels with MAE, marginals with CRPS and interval coverage and width, joint distributions with energy score and dependence diagnostics, and higher costs with daily VaR exceedances and tail diagnostics. Prespecify primary comparisons, supplementary checks, sample requirements and inconclusive conditions. Do not certify expected shortfall from diagnostics alone before formal validation is available.
+6. Report separately gains in point accuracy only, gains extending to distributions and cost risk, deterioration, indistinguishable results and gains confined to particular periods. Treat selection on existing dates as exploratory and reserve confirmation for A4.
+7. Add demand forecasts, weather forecasts and generation schedules only where the original vintage and publication and retrieval times can be verified. Measure the effect of extra information separately against the combined market-history baseline. Do not substitute later observations or unarchived historical versions.
 
-### 追加候補の位置づけ
+### Additional candidates
 
-以下の候補から、各段階の検証結果に応じて次の実験を選ぶ。一覧の順にすべて実行するわけではない。予測の比較はA1・A3・A4、確率の校正はA1・A3、入力データの継続的な保存はC1で扱う。
+Choose the next experiment in light of each stage’s evidence. The list is not a mandatory sequence. A1, A3 and A4 cover forecast comparisons, A1 and A3 probability calibration, and C1 continuous input archiving.
 
-ファンダメンタルズ増分価値については、手動候補を含むLightGBM・MLP各20試行のOptuna設定を実装済みである。モデル探索範囲による結論の変化を確認する場合に、同じ4つの外側期間で頑健性検証を実行し、内側最良値だけでなく外側損失、手動探索との差、選択条件の起点間安定性、計算時間を記録する。この結果も探索的であり、結論を見た後に探索範囲を追加して同じ期間の最良値だけを更新しない。
+The fundamentals robustness configuration implements 20 Optuna trials each for LightGBM and MLP, including the manual candidates. To test sensitivity to search space, use the same 4 outer periods and record the best inner value, outer loss, differences from manual search, stability of settings across origins and computation time. This remains exploratory. Do not widen the search after seeing results and report only a revised optimum on those dates.
 
-1. 1日・7日の直接確認済み時間尺度と、2日・14日・28日の仮説的時間尺度を3つの特徴量レシピへ分け、各外側学習期間内の時系列分割だけで選択する。既存期間による比較は探索的な再分析と明記する。
-2. 東京で固定した複数期間比較を9エリアへ広げ、コマ別予測と日別誤差を保存する。全国集約を主結果、エリア×モデルの比較を補助結果とし、エリアごとに評価結果を見てモデルを切り替えない。
-3. v1には系列NNを追加しない。電力価格予測ではLEAR・Lasso系と単純な全結合NNも強い基準となり、約3.5年の日次標本は約1,280日であるため、系列構造が一貫した改善をもたらすとは仮定しない。次版の独立仮説では、まず電力価格予測で標準的なLEARまたはElasticNetを現行Ridgeと比較する。その後、同じ過去情報から翌日48コマを一括出力するMLPを基準とし、過去14〜28日×48コマを直接読む小型LSTMまたはGRUを1方式だけ、9エリア共有、複数の乱数シード、現行と同じローリング条件で比較する。複数の系列モデルを同時に並べない。
-4. 遅行実績の群別比較、派生表現、同日oracle、分布移動診断を踏まえ、発表時刻を復元できる需要予測・気象予報・発電計画が利用可能かを確認する。実績lagの改善有無を予報入力の性能へ読み替えない。
-5. 分位点予測を検証期間だけで校正し、評価期間の被覆率、区間幅、分位点交差を比較する。
-6. 翌日価格曲線シナリオでは、季節・日内構造を除いた残差、条件付き分散、累積損失と48コマ区間を同時に校正する。Expected Shortfallは形式的な検定を追加する。
-7. レジーム方式を潜在状態モデルへ拡張する場合は、状態識別、遷移安定性、区間被覆とVaR超過率の改善を採用条件とする。
-8. EWMA半減期、初期化日数、因子数と価格上限の比較格子を評価設定に明記し、全組み合わせの結果を残す。
-9. 日次曲線PHは前処理、ローリング起点、対象エリアを評価設定に明記し、通常の曲線統計に対する増分価値と安定性を再検証する。
+1. Divide the observed 1- and 7-day scales and hypothetical 2-, 14- and 28-day scales among 3 feature recipes. Select using only chronological splits within each outer training period. Label reuse of existing dates as exploratory reanalysis.
+2. Extend the fixed Tokyo multi-period design to 9 areas. Save interval forecasts and daily errors. Make the national aggregate primary and area-by-model comparisons supplementary. Avoid switching models by area after seeing scores.
+3. Keep sequence networks out of v1. LEAR, Lasso variants and simple fully connected networks can be strong electricity-price baselines. About 3.5 years provide only about 1,280 daily observations, so consistent gains from sequence models cannot be assumed. As a separate hypothesis in a later version, first compare standard LEAR or ElasticNet against Ridge. Then use an MLP predicting all 48 prices jointly from the same history as a baseline. Compare just 1 small LSTM or GRU reading the preceding 14–28 days of 48 intervals directly. Share it across 9 areas, use multiple seeds and retain the current rolling design. Do not add several sequence architectures at once.
+4. Use the group comparisons, derived representations, same-day oracle and shift diagnostics to assess demand forecasts, weather forecasts and generation schedules with recoverable issue times. Gains or failures with lagged observations do not establish performance with forecasts.
+5. Calibrate quantiles only on validation data. Compare coverage, width and quantile crossing on the test set.
+6. For next-day curves, jointly calibrate residuals after removing seasonal and intraday patterns, conditional variance, cumulative loss and intervals for all 48 prices. Add formal tests for expected shortfall.
+7. If extending regimes to latent state models, require identifiable states, stable transitions and improvements in coverage and VaR exceedance rates.
+8. Prespecify a grid of EWMA half-lives, initialization lengths, factor counts and price ceilings. Keep results for every combination.
+9. Specify daily curve PH preprocessing, rolling origins and areas in the evaluation configuration. Recheck incremental value over standard curve statistics and stability.
 
-## 次の拡張段階
+## Extensions
 
-第1段階の価格曲線再校正はA1・A3の詳細を示す。第2段階以降は本編の東京・翌日48コマから対象を広げる発展課題であり、本編の完了条件には含めない。追加ライブラリやモデル数を先に増やさず、分析対象を次の順に広げる。
+The first stage details A1 and A3. Stages 2 onward extend the main Tokyo study beyond the next 48 intervals and are outside its completion criteria. Expand the research scope in the order below before adding libraries or increasing model counts.
 
-### 1. 翌日価格曲線の再校正
+### 1. Recalibrate next-day price curves
 
-現在の48コマ出力は、1つの評価時点から見た翌日の共同価格曲線である。乗法・加法・EWMA再標本化、因子正規、日次OUの5方式を実装している。48次元innovation共分散を持つv3の368日再計算と、累積購入損失、コマ別周辺分布、コマ間相関、variogram score、高価格日の診断はA1で完了した。次はA3の比較条件を固定し、日内季節成分を除いた残差や状態条件付き再標本化を検討する。
+The 48 output prices form a joint next-day curve viewed from one origin. The 5 implemented methods are multiplicative, additive and EWMA resampling, a Gaussian factor model and daily OU. A1 completed the 368-day v3 recalculation with a 48-dimensional innovation covariance and diagnostics for cumulative purchase losses, interval marginals, correlations, variogram score and high-price days. Next fix the A3 comparison and consider residuals stripped of intraday seasonality or resampling conditional on market state.
 
-### 2. 公開発電形状の市場価値
+### 2. Market value of public generation profiles
 
-公表対象と欠測を確認できる燃種に限り、価格と発電量の30分値からcapture price（発電量加重平均価格）を記述する。受渡日集合を $\mathcal D$ 、発電量を $G_{d,h}\in\mathbb R_{\ge0}$ とし、 $\sum_{h\in\mathcal H}G_{d,h}>0$ を満たす日だけを対象にすると、
+Estimate capture price, the generation-weighted mean price, from half-hourly prices and output. Limit the calculation to fuels with known reporting scope and missingness. Let $\mathcal D$ index delivery days and $G_{d,h}\in\mathbb R_{\ge0}$ denote generation. Include a day only if $\sum_{h\in\mathcal H}G_{d,h}>0$ holds.
 
 ```math
 \text{CapturePrice}_d
@@ -111,23 +113,23 @@
 d\in\mathcal D.
 ```
 
-日平均価格を $\overline P_d=48^{-1}\sum_{h\in\mathcal H}P_{d,h}$ とし、 $\overline P_d\ne0$ の場合は $\text{CaptureRate}_d=\text{CapturePrice}_d/\overline P_d$ も併記する。これは公開された集約発電形状の市場価値であり、個別発電所の収益、燃料費、停止制約、ヘッジ後損益ではない。設備単位または燃種単位の欠測を0とみなさず、比較可能な期間と地域だけを対象にする。
+Use the daily mean price $\overline P_d=48^{-1}\sum_{h\in\mathcal H}P_{d,h}$ to compute the capture rate. Whenever $\overline P_d\ne0$ holds, report $\text{CaptureRate}_d=\text{CapturePrice}_d/\overline P_d$ alongside the capture price. These measures describe the market value of a published aggregate generation profile. They do not identify plant earnings, fuel costs, outage constraints or hedged profit and loss. Leave missing units or fuels distinct from zero and restrict comparisons to comparable regions and periods.
 
-### 3. 複数日価格面
+### 3. Multi-day price surfaces
 
-受渡日数を $D\in\mathbb N$ とし、将来の価格を $\left(P_{d+k,h}\right)_{k\in\{0,\ldots,D-1\},h\in\mathcal H}\in\mathbb R^{D\times48}$ として定義する。最初の基準は、隣接日と週周期を保つ日曲線単位の移動ブロック・ブートストラップとする。その後に、日内曲線の少数因子、暦条件、条件付き分散、スパイク状態を分離したモデルを比較する。 $D=7$ から始め、コマ別分布だけでなく、日をまたぐ自己相関、スパイクの持続、複数日累積コストの被覆を検証してから $D=30$ 以上へ広げる。
+For $D\in\mathbb N$ delivery days use the matrix $\left(P_{d+k,h}\right)_{k\in\{0,\ldots,D-1\},h\in\mathcal H}\in\mathbb R^{D\times48}$ to represent future prices. Begin with a moving-block bootstrap of daily curves preserving adjacent days and weekly cycles. Then compare models separating a few intraday factors, calendar effects, conditional variance and spike states. Start with $D=7$ and test interval distributions, cross-day autocorrelation, spike persistence and coverage of cumulative multi-day costs before extending to $D=30$ or more.
 
-### 4. 合成ポートフォリオ
+### 4. Synthetic portfolios
 
-市場シナリオへ、公開情報だけでは得られない数量と契約を暗黙に埋め込まない。需要または発電の合成ポートフォリオを別設定で定義し、物理・契約制約、価格と数量の確率仮定、意思決定ルールを分ける。数量リスク、日内形状リスク、エリアbasis、燃料、停止、ヘッジを損益写像へ段階的に加え、無ヘッジ、単純ヘッジ、制約付き方策を同じ市場シナリオで比較する。現在の東京1 MWh結果は、この段階のポートフォリオVaRではなく単位エクスポージャーの基準である。
+Keep quantities and contracts unavailable in public data out of implicit market assumptions. Configure synthetic demand or generation portfolios separately, distinguishing physical and contractual constraints, probabilistic price and volume assumptions and decision rules. Add volume risk, intraday shape risk, area basis, fuel, outages and hedges to the profit-and-loss mapping in stages. Compare unhedged, simply hedged and constrained policies on common scenarios. Current Tokyo 1 MWh estimates provide a unit benchmark only. They cannot represent portfolio VaR for this stage.
 
-### 5. 先渡・デリバティブ
+### 5. Forwards and derivatives
 
-先渡は観測時点 $t$ と受渡時点 $T$ を持つ $F(t,T)$ として、商品、受渡期間、load profile、約定価格、出来高、利用可能時点を保持する。取得済みのJEPX先渡全履歴について、無約定、商品継続性、残存期間をSilver契約で明示し、実測できる範囲でスポットとの収束と流動性を記述する。予測・リスクに用いる $\mathbb P$ とデリバティブ評価に用いる $\mathbb Q$ を分け、無料履歴または利用許諾がない金融先物のbid・ask、清算値、建玉をJEPX約定結果や代理変数で置き換えない。
+For each combination of observation time $t$ and delivery time $T$ record the forward price $F(t,T)$ alongside contract, delivery period, load profile, cleared price, volume and availability. For the retrieved full JEPX forward history, specify treatment of no-trade observations, contract continuity and time to maturity in Silver. Describe spot convergence and liquidity within the observable range. Separate $\mathbb P$ for forecasting and risk from $\mathbb Q$ for pricing derivatives. If free historical data or permission is missing, leave financial futures bids, asks, settlement prices and open interest unavailable. Do not substitute JEPX trades or proxies.
 
-## モデル候補と採用条件
+## Candidate models and adoption criteria
 
-価格を季節成分、平均回帰する残差成分、スパイク成分の和として表す場合、将来モデルの時点集合を $\mathcal T$ とし、各成分を次のように置く。
+For a candidate decomposition into seasonal, mean-reverting residual and spike components, let $\mathcal T$ index the times of the future model. Write the components as
 
 ```math
 P_t,S_t,X_t,J_t\in\mathbb R,
@@ -137,20 +139,20 @@ P_t=S_t+X_t+J_t,
 t\in\mathcal T.
 ```
 
-| 診断で確認する問題 | 候補 | 採用前の確認 |
+| Diagnostic finding | Candidate | Check before adoption |
 | --- | --- | --- |
-| 日内・週次・季節パターン | 決定論的季節項、条件付き平均 | 層別化より安定した時間順カバレッジ |
-| 条件付き分散の変化 | 分散モデル、変動率レジーム | 季節項との識別と裾リスクの改善 |
-| 厚い裾と孤立したスパイク | ジャンプ過程、極値理論 | 閾値安定性と有効標本数 |
-| 30分値の依存 | 日曲線単位のブロック・ブートストラップ | 予測期間と累積損失の定義 |
-| 季節調整後の平均回帰 | Ornstein–Uhlenbeck型過程 | 定常性、回帰速度、残差構造 |
-| 持続的な状態変化 | レジームスイッチング | 状態識別と遷移安定性 |
+| Intraday, weekly and seasonal patterns | Deterministic seasonal terms, conditional mean | More stable chronological coverage than stratification |
+| Changes in conditional variance | Variance model or volatility regimes | Separation from seasonality and improvement in tail risk |
+| Heavy tails and isolated spikes | Jump process or extreme value theory | Threshold stability and effective sample size |
+| Half-hour dependence | Block bootstrap of daily curves | Forecast horizon and cumulative loss definition |
+| Mean reversion after seasonal adjustment | Ornstein–Uhlenbeck process | Stationarity, reversion speed and residual structure |
+| Persistent state changes | Regime switching | State identification and transition stability |
 
-正規モンテカルロ法は1期間の正規損失を生成する基準であり、価格曲線を生成しない。現在は乗法・加法・EWMA日次ベクトル再標本化、因子正規、コマ別日次OUをローリング検証まで実装している。方式ごとに平均分布スコアと裾校正の結論が異なるため、表の採用条件を満たすまでは5方式をシナリオ比較として扱う。
+Gaussian Monte Carlo supplies a single-period Gaussian loss benchmark and generates no price curves. Rolling tests are implemented for multiplicative, additive and EWMA daily vector resampling, Gaussian factors and daily OU by interval. Because mean distribution scores and tail calibration yield different conclusions, treat these 5 methods as a scenario comparison until the adoption criteria above are met.
 
-## Samuelson効果のデータ要件
+## Data requirements for the Samuelson effect
 
-先渡商品の受渡時点を $T$ 、観測時点を $t$ とし、残存期間を $\tau=T-t\in\mathbb R_{\ge0}$ とする。残存期間別ボラティリティの候補を次の指数減衰でパラメータ化できる。
+For a forward with delivery time $T$ and observation time $t$ the difference $\tau=T-t\in\mathbb R_{\ge0}$ measures time to delivery. A candidate exponential decay for volatility by maturity is
 
 ```math
 \sigma(\tau)
@@ -164,6 +166,6 @@ t\in\mathcal T.
 \kappa\in\mathbb R_{>0}.
 ```
 
-$\sigma_{\text{long}}$ は遠い限月に残る変動率、 $\sigma_{\text{near}}$ は受渡接近時に加わる変動率、 $\kappa$ は減衰率である。減衰の半減期は $h=\log 2/\kappa$ として報告する。長期限の変動率をゼロへ固定しないため、純粋な $\sigma_0e^{-\kappa\tau}$ よりこの形を初期候補とする。
+$\sigma_{\text{long}}$ is the long-maturity volatility, $\sigma_{\text{near}}$ the additional volatility near delivery and $\kappa$ the decay rate. Report $h=\log 2/\kappa$ as the half-life. This is the initial candidate in preference to pure $\sigma_0e^{-\kappa\tau}$ because it allows nonzero volatility at long maturities.
 
-現行の日次状態モデルは、実際の $T-t$ ではないコマ順へSamuelson型倍率を置かない。校正には、同一商品の価格を複数の残存期間で追える履歴、受渡区分、流動性が必要になる。一日前市場は同じ商品を残存期間に沿って継続観測するデータではないため、現在のスポット価格から $\kappa$ を推定しない。
+The current daily state model applies no Samuelson multiplier by interval order because interval order does not measure how much time $T-t$ remains until delivery. Calibration requires price histories for the same contract at different maturities, delivery categories and liquidity data. Day-ahead data do not repeatedly observe a single contract as maturity declines, so do not estimate $\kappa$ from current spot prices.

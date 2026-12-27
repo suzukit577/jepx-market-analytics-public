@@ -1,16 +1,18 @@
-# JEPXスポット価格に対するPersistent Homology
+# Persistent homology of JEPX spot prices
 
-更新日：2026-10-09
+[日本語](../ja/design/topology-methodology.md) · [Documentation](../README.md)
 
-## 分析の位置付け
+Updated 2026-10-09
 
-Persistent Homology（PH）は、フィルトレーションの閾値を動かしたときに連結成分や穴が生まれ、消える位置を記録する。出力するパーシステンス図は生成値と消滅値の組であり、寿命が長い点ほど広い閾値範囲で残る。
+## Scope
 
-本実装では、入力とフィルトレーションが異なる4用途を別の分析として扱う。日次価格曲線の0次PH、遅延埋め込み点群の1次PH、予測特徴の追加効果を比較する分析、9エリア相関距離の0次PHを、1つの「市場レジーム」へまとめない。以前の[翌日価格予測](../results/price-forecast-v1.md)で使った9次元の日次市場状態点群も別方式であり、この4用途の結果へ読み替えない。
+Persistent homology (PH) records when connected components and holes appear and disappear as a filtration threshold changes. The resulting persistence diagram contains birth–death pairs. A longer lifetime means a feature survives over a wider range of thresholds.
 
-## 用途1：日次曲線と類似日
+The implementation separates 4 applications by input and filtration. Degree-zero PH of daily price curves, degree-one PH of delay embeddings, tests of incremental predictive features and degree-zero PH of 9-area correlation distances do not describe a single market regime. The 9-dimensional point cloud of daily market states used in the earlier [day-ahead study](../results/price-forecast-v1.md) is a separate method. Its results cannot be substituted for these 4 analyses.
 
-日次曲線と遅延埋め込みの対象系列は、システムプライスまたは9エリアから設定で選ぶ。固定結果は東京エリアを使う。受渡日集合を $\mathcal D$ 、30分コマの添字集合を $\mathcal S=\{1,\ldots,48\}$ とする。日次価格曲線は次のベクトルである。
+## 1. Daily curves and similar days
+
+Configure daily curves and delay embeddings to use the system price or any of the 9 areas. Recorded results use Tokyo. Let $\mathcal D$ denote delivery days and $\mathcal S=\{1,\ldots,48\}$ the set of half-hour indices. Define a daily price curve as the vector
 
 ```math
 \mathbf p_d=(p_{d,1},\ldots,p_{d,48})^{\mathsf T}\in\mathbb R^{48},
@@ -18,7 +20,7 @@ Persistent Homology（PH）は、フィルトレーションの閾値を動か�
 d\in\mathcal D.
 ```
 
-前処理後の1次元関数を $f_d:\mathcal S\to\mathbb R$ とし、隣接するコマだけを辺で結ぶ。閾値 $u\in\mathbb R$ のsublevel setは次の頂点を含む。
+Let $f_d:\mathcal S\to\mathbb R$ be the preprocessed 1-dimensional function. Connect only adjacent intervals with edges. The sublevel set at threshold $u\in\mathbb R$ includes these vertices.
 
 ```math
 K_d(u)
@@ -26,7 +28,7 @@ K_d(u)
 \{s\in\mathcal S\mid f_d(s)\leq u\}.
 ```
 
-閾値を上げると、谷で0次成分が生まれ、より深い谷の成分とつながる峠で消える。価格の山は符号を反転した $-f_d$ に同じ処理を行う。谷と山のパーシステンス図を次のように分ける。
+As the threshold rises, a degree-zero component is born at a trough and dies at the saddle where it joins the component of a deeper trough. Apply the same operation to the sign-reversed function $-f_d$ to study peaks. Define separate diagrams for troughs and peaks.
 
 ```math
 D_d^{\text{valley}}=\text{PH}_0(f_d),
@@ -34,9 +36,9 @@ D_d^{\text{valley}}=\text{PH}_0(f_d),
 D_d^{\text{peak}}=\text{PH}_0(-f_d).
 ```
 
-1次元区間では無限に残る0次成分が1つある。日ごとの距離を有限にするため、deathをその関数の日内最大値で打ち切る。deathとbirthが等しい寿命0の点は除く。
+One degree-zero component survives indefinitely on a 1-dimensional interval. Cap its death at the function’s intraday maximum to keep distances between days finite. Exclude points with equal birth and death and thus zero lifetime.
 
-前処理は`raw`、`log`、`mean_ratio`、`zscore`、`rank`から選べる。形状検索の固定結果は日次zスコアを使う。
+Choose `raw`, `log`, `mean_ratio`, `zscore` or `rank` preprocessing. The recorded shape search uses daily z-scores.
 
 ```math
 f_d(s)
@@ -46,9 +48,9 @@ f_d(s)
 \bar p_d=\frac{1}{48}\sum_{s\in\mathcal S}p_{d,s}.
 ```
 
-生価格は水準差を含み、zスコアと順位変換は水準を捨てる。どちらが正しいかは検索目的によるため、前処理名を成果物へ保存する。
+Raw prices retain level differences. Z-scores and ranks discard them. The choice depends on the search objective, so record preprocessing in the artifacts.
 
-2日間の谷と山には、それぞれボトルネック距離を計算する。曲線全体の距離は、どちらか一方の差を平均で薄めないよう大きい方とする。
+For each pair of days, compute separate bottleneck distances for troughs and peaks. Take the larger as the whole-curve distance so averaging cannot dilute a difference confined to one side.
 
 ```math
 d_{\text{curve}}(d,e)
@@ -59,11 +61,11 @@ d_{\text{curve}}(d,e)
 \right\}.
 ```
 
-設定に記録した照会日ごとに、自分自身を除く上位5日を出力する。単峰、双峰、小さいノイズを加えた合成曲線で、点数と主要な寿命を検査している。
+For each configured query date, return the 5 closest other days. Synthetic curves with 1 peak, 2 peaks and small added noise test point counts and principal lifetimes.
 
-## 用途2：遅延埋め込みによるリズムの診断
+## 2. Diagnosing periodicity with delay embeddings
 
-東京エリア価格を時間順に並べた系列を $x_t\in\mathbb R$ とする。埋め込み次元 $m\in\{3,\ldots,6\}$ 、遅延 $\tau\in\mathbb N$ に対し、遅延座標は次の点になる。
+Let $x_t\in\mathbb R$ denote the Tokyo price series in chronological order. The delay coordinates for embedding dimension $m\in\{3,\ldots,6\}$ and delay $\tau\in\mathbb N$ form the point
 
 ```math
 \mathbf y_t
@@ -72,16 +74,16 @@ d_{\text{curve}}(d,e)
 \in\mathbb R^m.
 ```
 
-固定結果は直近14日、 $m=4$ 、 $\tau=4$ コマを使う。各履歴窓の平均と標準偏差だけでzスコア化し、4点ごとにサブサンプリングする。各窓の点群は165点である。この点群へVietoris--Ripsフィルトレーションを適用し、1次パーシステンス図を計算する。
+Recorded results use the last 14 days, $m=4$ and a delay of $\tau=4$ intervals. Normalize using only the mean and standard deviation of each historical window and subsample every fourth point. Each window contains 165 points. Apply the Vietoris–Rips filtration and calculate the degree-one persistence diagram.
 
 ```math
 D_d^{(1)}=\text{PH}_1(X_d),
 \qquad
-X_d=\{\mathbf y_t\mid t\text{ は日 }d\text{ までの14日間}\}
+X_d=\{\mathbf y_t\mid t\text{ falls in the 14 days ending on day }d\}
 \subset\mathbb R^4.
 ```
 
-主指標は最大寿命である。
+The main measure is maximum lifetime.
 
 ```math
 I_d
@@ -90,13 +92,13 @@ I_d
 \in\mathbb R_{\geq0}.
 ```
 
-周期信号の遅延埋め込みは輪を作りやすいが、最大寿命の大小だけで経済的なレジームを確定できない。固定パラメータへの依存と、正規化・サブサンプリングの影響を含む診断指標として扱う。合成サイン波の主要な1次穴が乱数系列より長く残ることをテストしている。
+Delay embeddings of periodic signals often form loops. Maximum lifetime alone cannot establish an economic regime. Treat it as a diagnostic sensitive to fixed parameters, normalization and subsampling. A synthetic test checks that the leading degree-one hole of a sine wave persists longer than that of a random series.
 
-2021年1月の価格高騰は現在の公開DuckDBの開始日より前であり、この版では検証していない。固定結果では、収録期間内の最大価格日である2026年4月28日を事後診断する。
+The January 2021 price surge predates the current public DuckDB coverage and remains untested in this version. The recorded study retrospectively examines 2026-04-28, the highest-price day in the available period.
 
-## 用途3：翌日予測への特徴追加効果
+## 3. Incremental value for day-ahead forecasts
 
-日次曲線の谷と山を、それぞれ点数、寿命合計、最大寿命、正規化persistence entropyへ要約する。日 $d$ の8次元要約を $\mathbf h_d\in\mathbb R^8$ とする。日 $d+1$ の予測に使う位相特徴は、日 $d$ の要約と直前7日平均を結合した16次元ベクトルである。
+Summarize troughs and peaks separately by point count, total lifetime, maximum lifetime and normalized persistence entropy. For day $d$ let $\mathbf h_d\in\mathbb R^8$ denote the resulting 8-dimensional summary. The forecast for day $d+1$ uses the summary for $d$ concatenated with the previous 7-day mean to form a 16-dimensional vector.
 
 ```math
 \mathbf z_{d+1}
@@ -108,20 +110,20 @@ I_d
 \in\mathbb R^{16}.
 ```
 
-目的変数は翌日最大価格と、学習期間の95%分位点以上を1とするスパイクである。基本特徴には、予測日以前に確定する暦、前日曲線の要約、日次最大価格の遅行値と移動統計を使う。予測対象日の価格もパーシステンス図も特徴に含めない。
+Targets are the next day’s maximum price and a spike indicator equal to 1 at or above the training 95th percentile. Base features comprise calendar information known before delivery, previous-curve summaries and lagged values and rolling statistics of daily maxima. Exclude the target day’s prices and persistence diagrams.
 
-PHが通常の形状統計を代理しているだけかを区別するため、同じ正規化済み48コマ曲線から次の8統計を計算する。
+To check whether PH merely proxies conventional shape measures, compute 8 statistics from the same normalized 48-interval curve.
 
-- 価格レンジ、平均絶対ランプ、最大絶対ランプ、ランプ符号反転率
-- ラグ1自己相関、スペクトルエントロピー、第1・第2高調波の電力比
+- Price range, mean absolute ramp, maximum absolute ramp and ramp sign reversal rate
+- Lag-1 autocorrelation, spectral entropy and power shares of the first 2 harmonics
 
-比較する特徴集合は、基本特徴、基本特徴＋通常の曲線統計、基本特徴＋PH、基本特徴＋通常の曲線統計＋PHの4つである。主比較は「基本特徴＋通常の曲線統計」に対してPHを追加した最後の組とし、PH単独の追加だけを主張根拠にしない。
+Compare 4 sets comprising base features, base plus conventional statistics, base plus PH, and base plus conventional statistics and PH. The primary comparison adds PH to a baseline already containing conventional statistics. The gain from adding PH to base features alone cannot support a claim of distinct value.
 
-評価は5分割の拡大型時系列検証とする。各分割で標準化、Ridge回帰、ロジスティック回帰、スパイク閾値を学習期間だけから推定し、4つの特徴集合を同じ評価日で比較する。翌日最大価格には日次絶対誤差、スパイク分類には日次Brier損失を使う。PHありからPHなしを引いた対標本差について、7日移動ブロックを2,000回再標本化して95%区間を求める。区間全体が0未満の場合だけ増分価値を支持し、0より大きい場合は悪化、0を含む場合は判定不能とする。TDA特徴が改善しない場合も固定結果として残す。
+Use 5 expanding time-series splits. Fit scaling, Ridge regression, logistic regression and the spike threshold on each training period alone, then compare all 4 sets on identical dates. Use daily absolute error for next-day maxima and daily Brier loss for spike classification. Subtract losses without PH from losses with PH and resample paired differences in moving 7-day blocks 2,000 times for a 95% interval. Only an interval entirely below zero supports incremental value. An interval above zero supports deterioration and one containing zero is inconclusive. Keep results even when topological features do not help.
 
-## 用途4：9エリアの市場構造
+## 4. Market structure across 9 areas
 
-固定結果では生価格のPearson相関を使う。設定では生価格、対数価格、順位へ切り替えられる。月 $q$ の各コマにおける9エリア価格を $\mathbf p_t\in\mathbb R^9$ とする。相関行列と距離行列は次のとおりである。
+Recorded results use Pearson correlations of raw prices. Configuration also allows log prices or ranks. For each interval of month $q$ let $\mathbf p_t\in\mathbb R^9$ denote the vector of 9 area prices. The correlation and distance matrices are
 
 ```math
 R_q\in[-1,1]^{9\times9},
@@ -129,18 +131,18 @@ R_q\in[-1,1]^{9\times9},
 (\Delta_q)_{a,b}=1-(R_q)_{a,b}\in[0,2].
 ```
 
- $\Delta_q$ 上のRips 0次PHは単連結法（single linkage）と同じ結合順序を与える。Ripserで0次パーシステンス図を計算し、Kruskal法でエリア名を持つ最小全域木を復元する。最終結合距離は、9エリアが1つの連結成分になるために必要な距離である。各エリアの最小対距離が最大となるエリアも併記する。
+Rips degree-zero PH on $\Delta_q$ gives the same merge order as single linkage. Use Ripser for the degree-zero diagram and Kruskal’s algorithm for a minimum spanning tree labeled by area. The last merge distance is the threshold needed to connect all 9 areas. Also report which area has the largest distance to its nearest neighbor.
 
-月内に定数系列があれば相関を補完せず、その月を無効として記録する。収録終了月のような未完了月は`complete_period=false`とし、月間比較から外す。9点しかないため、1次の穴は主要な評価対象にしない。
+If any series is constant within a month, mark the month invalid without imputing correlations. Flag partial months such as the last month of coverage with `complete_period=false` and exclude them from monthly comparisons. With just 9 points, degree-one holes are outside the primary analysis.
 
-## 欠損と前処理
+## Missing data and preprocessing
 
-48コマ×9エリアのいずれかが欠けた日は、補間せず日単位で除外し、除外日を成果物へ保存する。価格下限付近の0.01円/kWhは実測値として残す。対数変換は正の価格だけを受け付ける。
+If any observation among 48 intervals and 9 areas is missing, exclude the entire day without interpolation and record the date in the artifacts. Retain observations at 0.01 yen/kWh near the market floor. Log transforms require positive prices.
 
-PHの安定性定理は、関数や距離の小さい摂動に対してボトルネック距離が大きく変わりにくいことを述べる。価格スパイクを外れ値として自動的に無視する性質ではない。前処理とフィルトレーションを変えた結果は、同じ指標として比較しない。
+The PH stability theorem limits changes in bottleneck distance under small perturbations of functions or distances. It does not automatically discard price spikes as outliers. Different preprocessing and filtrations yield distinct measures and must be compared accordingly.
 
-## 実装ライブラリ
+## Libraries
 
-日次曲線のCubical複体とボトルネック距離には[GUDHI](https://gudhi.inria.fr/) 3.13、遅延埋め込みとエリア距離のRips PHには[Ripser.py](https://ripser.scikit-tda.org/) 0.6を使う。いずれもMITライセンスであり、GUDHI 3.13はPython 3.13向けwheelを提供している。
+Use [GUDHI](https://gudhi.inria.fr/) 3.13 for daily cubical complexes and bottleneck distances and [Ripser.py](https://ripser.scikit-tda.org/) 0.6 for Rips PH of delay embeddings and area distances. Both use the MIT License. GUDHI 3.13 provides a Python 3.13 wheel.
 
-HomCloudは代表サイクルや可視化を詳しく調べる段階で再評価する。現在は数値パーシステンス図、距離、予測への追加効果の比較を再生成する範囲に絞り、同じ計算を2つのPHエンジンで重複実装しない。
+Reconsider HomCloud when detailed representative cycles or visualization become necessary. The current scope is to reproduce numerical diagrams, distances and incremental forecast comparisons without duplicating the same calculation in 2 PH engines.

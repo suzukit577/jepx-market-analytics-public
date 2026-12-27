@@ -49,7 +49,7 @@ def load_search_documents(
                 parameters.extend(parameter_records(run_id, artifact.relative_path, document))
             elif artifact.relative_path == "environment.json":
                 environment = load_json_document(path)
-                # 個別source hashは集約digestを正本とし、重複parameterを作らない
+                # 各ファイルのハッシュは source_digest で集約するため、検索用パラメータから除く
                 searchable_environment = {
                     key: value
                     for key, value in environment.items()

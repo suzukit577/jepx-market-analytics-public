@@ -1,25 +1,27 @@
-# 翌日価格予測の定義と評価方法
+# Day-ahead price forecasts and evaluation
 
-更新日：2026-12-17
+[日本語](../ja/design/forecast-methodology.md) · [Documentation](../README.md)
 
-## 最初に読む概要
+Updated 2026-12-17
 
-| 項目 | 内容 |
+## Overview
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 受渡日前までに分かる公開市場情報だけで、翌日48コマの価格誤差を単純基準より減らせるかを確認する |
-| 予測単位 | エリア、受渡日、30分コマの組み合わせごとの価格1件。1日につき48件を同時に評価する |
-| 入力 | 暦、対象エリア価格、システムプライス、約定量、エリア価格差の過去値。東京の補助比較だけ需要・気象・公開発電実績を追加する |
-| 比較候補 | 前日同コマ、前週同コマ、同曜日・同コマ中央値、Ridge、LightGBM、全結合NN（MLP） |
-| 主な出力 | コマ別の点予測と10%・50%・90%分位点、日次MAE、評価期間別の誤差、基準との差の95%区間 |
-| 主な判定 | 候補と前日同コマ基準の日次MAE差を比較し、95%区間全体が0未満の場合だけ改善を支持する |
+| Aim | Test whether public market information available before delivery day can reduce errors for the 48 next-day prices relative to simple baselines |
+| Forecast unit | 1 price per area, day and half-hour delivery interval. Evaluate all 48 intervals of a day together. |
+| Inputs | Calendar and past values of area price, system price, cleared volume and area spread. Only the supplementary Tokyo study adds demand, weather and reported generation. |
+| Candidates | Same interval yesterday, same interval last week, median for the weekday and interval, Ridge, LightGBM and a fully connected multilayer perceptron (MLP) |
+| Main outputs | Point forecasts and 10th, 50th and 90th percentiles by interval, daily MAE, errors by period and 95% intervals for differences from the baseline |
+| Primary decision | Compare each candidate’s daily MAE with the previous-day baseline. Only a 95% interval entirely below zero supports an improvement. |
 
-MAEは誤差の絶対値の平均で、小さいほどよい。分位点予測は価格の不確実性を表すが、区間を広げるだけでも実績を含みやすくなるため、区間被覆率と幅を必ず併記する。モデルの学習・標準化・早期終了には、最終評価期間を使わない。
+Mean absolute error (MAE) averages the absolute errors. Lower is better. Quantiles describe price uncertainty. Report interval width alongside coverage because wider intervals can cover more observations by construction. Exclude the final evaluation period from training, standardization and early stopping.
 
-## 目的と予測時点
+## Objective and forecast origin
 
-JEPX一日前市場の9エリア価格について、単純な時系列基準、線形回帰、勾配ブースティング、ニューラルネットワークを同じ時間順条件で比較する。市場履歴だけの全国比較と、東京の需要・気象・公開発電実績を加えるケーススタディを分け、地域、特徴量、モデルの複雑さが評価期間外の誤差へどう影響するかを検証する。
+Compare simple time-series baselines, linear regression, gradient boosting and a neural network under the same chronological conditions for all 9 JEPX day-ahead areas. A nationwide market-history comparison and a separate Tokyo study with demand, weather and public generation data examine how area, features and model complexity affect out-of-sample error.
 
-受渡日の集合を $\mathcal D$ 、30分コマの集合を $\mathcal H=\{1,\ldots,48\}$ 、対象エリアの集合を $\mathcal A$ とする。エリア $a\in\mathcal A$ 、受渡日 $d\in\mathcal D$ 、コマ $h\in\mathcal H$ の価格を $y_{a,d,h}\in\mathbb R$ と表す。予測には受渡日前までの情報集合 $\mathcal F_{a,d-1}$ と暦情報だけを使う。
+Let $\mathcal D$ denote delivery days, $\mathcal H=\{1,\ldots,48\}$ half-hour intervals and $\mathcal A$ target areas. For area $a\in\mathcal A$ on day $d\in\mathcal D$ in interval $h\in\mathcal H$ we write $y_{a,d,h}\in\mathbb R$ for the price. Forecasts use only the information $\mathcal F_{a,d-1}$ available before delivery day and calendar data.
 
 ```math
 \widehat y_{a,d,h}
@@ -29,85 +31,85 @@ f_{a,h}(\mathcal F_{a,d-1}),
 (a,d,h)\in\mathcal A\times\mathcal D\times\mathcal H.
 ```
 
-予測の基準時刻は、通常の入札締切にあたる受渡日前日の日本時間10時とする。過去の比較では、その時点で入手できた情報を次の仮定で近似する。受渡日 $d$ の予測では、前日にあたる $d-1$ の受渡分までの一日前市場の約定結果を使う。過去の固定データには実際の公表時刻がなく、各約定結果は対応する受渡日の日本時間0時に利用可能と仮定した。直前日の48コマはその日の約定価格であり、夕方以降の電力需要や気象の観測値を先取りするものではない。後日の訂正が当時の値と異なる可能性は残る。将来の比較では[仕様を固定する期限](evaluation-design.md#価格予測の複数起点比較)を別に定める。
+The reference time is 10:00 JST on the preceding day, the usual bidding deadline. Historical comparisons approximate what was known then. A forecast for day $d$ uses day-ahead auction results for delivery on day $d-1$ or earlier. The fixed historical data omit actual release times, so assume results were available at midnight JST on their delivery date. All 48 previous-day prices are cleared prices. They do not use evening demand or weather observations in advance. Later corrections may differ from the values available at the time. Future comparisons have a separate [deadline for freezing the design](evaluation-design.md#rolling-origin-price-forecast-comparison).
 
-分位点モデルは、確率水準 $q\in\mathcal Q=\{0.1,0.5,0.9\}$ に対して条件付き分位点 $\widehat y_{a,d,h}^{(q)}$ を推定する。現行実装は翌日48コマを対象とし、複数日先の価格経路は別のリスク分析で扱う。
+For each probability level $q\in\mathcal Q=\{0.1,0.5,0.9\}$ the model estimates $\widehat y_{a,d,h}^{(q)}$ as the conditional quantile. The current implementation predicts the next 48 intervals. Multi-day paths belong to a separate risk study.
 
-## データと時間分割
+## Data and time splits
 
-2つの入力条件を実装している。
+The implementation supports 2 input sets.
 
-| 条件 | 入力 | 用途 |
+| Input set | Data | Use |
 | --- | --- | --- |
-| 市場基準 | 対象エリア価格、システムプライス、約定量、暦 | 9エリアを同じ全期間で比較 |
-| ファンダメンタルズ比較 | 市場基準＋東京需要、東京気象、東京の公開ユニット別発電実績 | 外生実績のlagが追加情報を持つかを検証 |
+| Market baseline | Area price, system price, cleared volume and calendar | Compare all 9 areas over the same full period |
+| Fundamentals comparison | Market baseline plus Tokyo demand, weather and publicly reported generation by unit | Test the additional information in lagged external observations |
 
-実績混雑は受渡後に確定するため予測特徴へ入れない。気象予報、需要予測、発電計画も現在の入力には含まれない。ファンダメンタルズ比較で使うのは公表された実績値であり、予測時点で利用できる範囲を近似するためlagを置く。需要・気象の2日前実績や発電の3日前実績を含め、個々の値の公表・訂正時刻と締切との照合はしていない。
+Actual congestion becomes known after delivery and is excluded. Current inputs also exclude weather forecasts, demand forecasts and generation schedules. The fundamentals comparison lags published observations to approximate availability. It has not checked individual publication or revision times against the deadline, even for demand and weather 2 days earlier or generation 3 days earlier.
 
-| 用途 | 市場基準 | ファンダメンタルズ比較 |
+| Use | Market baseline | Fundamentals comparison |
 | --- | --- | --- |
-| 履歴開始 | 2023-04-01 | 2024-04-01 |
-| 学習 | 2023-05-01〜2025-03-31（701日） | 2024-05-01〜2025-03-31（335日） |
-| 検証・早期終了 | 2025-04-01〜2025-09-30（183日） | 同左 |
-| 最終評価 | 2025-10-01〜2026-10-03（368日） | 同左 |
+| History starts | 2023-04-01 | 2024-04-01 |
+| Training | 2023-05-01 to 2025-03-31 (701 days) | 2024-05-01 to 2025-03-31 (335 days) |
+| Validation and early stopping | 2025-04-01 to 2025-09-30 (183 days) | Same dates |
+| Final test | 2025-10-01 to 2026-10-03 (368 days) | Same dates |
 
-最初の30日は位相特徴の履歴窓に使う。学習、検証、最終評価を日付順に分け、無作為な交差検証は行わない。各起点の学習期間だけを使って、有限値であり分散が正の列を共通の入力候補から選ぶ。Ridge、LightGBM、MLPは同じ選択済み列を使い、標準化係数も学習期間だけから求める。列の採否、選択後の列名、学習期間外で初めて値が現れた列名を実行成果物へ保存する。
+Reserve the first 30 days for topological feature history. Use chronological training, validation and test sets without randomized cross-validation. From the common inputs at each origin, keep columns with finite values and positive variance in training alone. Ridge, LightGBM and MLP use the same selected columns and training-only scaling estimates. Save inclusion decisions, selected names and names of columns first populated outside training in the run artifacts.
 
-曜日別中央値は予測時点までに既知の学習・検証期間から求める。LightGBMとMLPは検証期間で反復回数またはepoch数を選び、その値を固定して学習期間と検証期間を合わせた標本へ再学習する。最終評価期間は、列選択、標準化、早期終了、再学習条件の決定に使わない。
+Calculate weekday medians from training and validation observations known at the origin. Select iterations or epochs for LightGBM and MLP on validation data, then refit for that fixed count on the pooled training and validation sample. The test set plays no role in column selection, scaling, early stopping or refitting decisions.
 
-前日同コマ、前週同コマ、同曜日・同コマ中央値、Ridge、LightGBM、全結合NN（MLP）の6候補を9エリアの固定分割と東京の複数起点で共通に使う。東京の反復評価は初回学習792日、検証90日、評価90日とし、起点を90日ずつ4回進める。学習窓は拡張し、4つの評価期間は重複させない。ファンダメンタルズ特徴は追加情報の比較を分けるため、この反復評価には含めない。
+The fixed 9-area split and rolling Tokyo study share the same 6 candidates, comprising the previous-day, previous-week and weekday-interval median baselines, Ridge, LightGBM and MLP. In Tokyo, start with 792 training days, 90 validation days and 90 test days. Use 4 origins spaced 90 days apart, expanding the training window with no overlap between tests. Exclude fundamentals here to evaluate incremental information separately.
 
-モデル $m$ 、評価日 $d$ の日次MAEを $\ell_{m,d}$ 、主基準の前日同コマを $b$ とし、対標本差 $D_{m,d}=\ell_{m,d}-\ell_{b,d}$ を作る。7日移動ブロックを各起点内で2,000回再標本化し、平均差の95%区間を求める。区間全体が0未満の場合だけ、固定条件で基準を改善したと判定する。起点をまたぐブロックや、同じ評価日を重複して使う集計は認めない。主仮説と判定規則は[評価設計と判定規則](evaluation-design.md)を正本とする。
+For model $m$ on test day $d$ let $\ell_{m,d}$ denote daily MAE. Use the previous-day forecast as the primary baseline $b$ and compute $D_{m,d}=\ell_{m,d}-\ell_{b,d}$ for each matched pair. Resample moving 7-day blocks within each origin 2,000 times for a 95% interval on the mean difference. Only an interval entirely below zero supports improvement under these conditions. Blocks cannot cross origins, and aggregation cannot count a test day twice. See [Evaluation design and decision rules](evaluation-design.md) for the primary hypothesis and decision rules.
 
-## 特徴量
+## Features
 
-各コマの基本特徴量は、重複しない6群、合計50変数で構成する。4つの市場系列は、対象エリア価格、システムプライス、約定量、対象エリア価格差である。暦は[市場カレンダーマスタ](market-calendar.md)を正本とする。需要側の週末・祝休日だけを予測へ使い、JEPX先渡昼間型商品の受渡可否はスポット予測へ入れない。
+The base set contains 50 variables in 6 disjoint groups for each interval. The 4 market series are area price, system price, cleared volume and area spread. Follow the [market calendar](market-calendar.md). For spot forecasts use only demand-side weekends and holidays, excluding eligibility for delivery under daytime JEPX forward contracts.
 
-| 特徴群 | 変数数 | 内容 | 現在の根拠 |
+| Group | Count | Variables | Rationale |
 | --- | ---: | --- | --- |
-| 暦 | 9 | コマ、曜日、年周期の正弦・余弦、週末・祝休日・両者の複合フラグ | EDAで確認した日内、曜日、季節差と、土日以外の休日需要候補を表す |
-| 前日状態 | 9 | 4系列の1日前同コマ、前日の対象エリア価格の平均・標準偏差・最大・最小、前日エリア価格差の絶対値最大 | 前日同コマの自己相関と直近曲線の水準・幅を表す |
-| 短期状態 | 4 | 4系列の2日前同コマ | 前日だけに依存しない短期持続の候補 |
-| 週次状態 | 12 | 4系列の7日前同コマと、直前7日の同コマ平均・標準偏差 | 週周期と直近1週間の水準・変動を表す |
-| 2週状態 | 4 | 4系列の14日前同コマ | 週周期の倍数に残る依存の候補 |
-| 4週状態 | 12 | 4系列の28日前同コマと、直前28日の同コマ平均・標準偏差 | 約4週間の水準・変動を表す候補 |
+| Calendar | 9 | Sine and cosine of interval, weekday and annual cycle, weekend and holiday indicators and their union | Intraday, weekday and seasonal differences seen in EDA and a candidate measure of holiday demand outside weekends |
+| Previous day | 9 | All 4 series in the same interval yesterday, previous-day mean, standard deviation, maximum and minimum of area price, maximum absolute area spread | Previous-day autocorrelation and the level and range of the latest curve |
+| Short term | 4 | Same interval 2 days earlier in all 4 series | Possible short persistence beyond yesterday |
+| Weekly | 12 | Same interval 7 days earlier and mean and standard deviation for that interval over the preceding 7 days, for all 4 series | Weekly cycle and recent level and variation |
+| 2 weeks | 4 | Same interval 14 days earlier in all 4 series | Possible dependence at multiples of the weekly period |
+| 4 weeks | 12 | Same interval 28 days earlier and mean and standard deviation for that interval over the preceding 28 days, for all 4 series | Candidate measures of level and variation over roughly 4 weeks |
 
-[市場EDA](../results/market-eda-v1.md)と[9エリア比較](../results/area-comparison-v1.md)で直接確認したのは、1日前と7日前の周辺自己相関である。これは暦や他のlagを条件とした増分価値を示さない。2日前、14日前、28日前、前日曲線要約、7日・28日のローリング統計は既存の固定結果へ含めた候補であり、最適な組合せとして選択した値ではない。既存結果は6群を全て使った条件の性能を示すが、個々のlagや特徴群の増分価値は示さない。
+[Market EDA](../results/market-eda-v1.md) and the [9-area comparison](../results/area-comparison-v1.md) directly established only marginal autocorrelation at 1 and 7 days. They do not establish incremental value conditional on the calendar or other lags. The 2-, 14- and 28-day lags, previous-curve summaries and 7- and 28-day rolling statistics were included as candidates without selecting an optimal combination. The existing results measure all 6 groups together and cannot isolate the gain from any lag or group.
 
-エリア価格差は $b_{a,d,h}=y_{a,d,h}-p_{d,h}^{\text{system}}$ とする。日 $d$ のローリング特徴は $d-1$ 日以前だけから作る。
+The area spread $b_{a,d,h}=y_{a,d,h}-p_{d,h}^{\text{system}}$ measures the difference between area and system prices. Rolling features for day $d$ use observations from day $d-1$ and earlier.
 
-### 特徴量レシピの将来検証仕様
+### Proposed validation of feature recipes
 
-次の仕様はまだ実装しておらず、既存の固定結果には適用していない。今後の9エリア複数期間比較では、Ridge、LightGBM、MLPについて次の包含関係を持つ3条件を候補とする。50変数を持つ共通データセットからモデルへ渡す列だけを切り替え、予測日、目的値、最長履歴を満たすための開始日を全条件で固定する。
+This design remains unimplemented and does not apply to existing results. In a future multi-period comparison across 9 areas, consider 3 nested recipes for Ridge, LightGBM and MLP. Change only the columns passed from a common 50-variable data set. Fix forecast dates, targets and the first date satisfying the longest history requirement across all recipes.
 
-| 識別子 | 表示名 | 特徴群 | 変数数 | 確認する増分 |
+| ID | Label | Groups | Variables | Increment under test |
 | --- | --- | --- | ---: | --- |
-| `daily_weekly` | 日次・週次 | 暦、前日状態、週次状態 | 30 | 自己相関を確認した1日・7日という尺度から構成する3候補中の最小条件。前日曲線要約と7日ローリング統計の増分は未検証 |
-| `short_biweekly` | 短期・2週追加 | 日次・週次＋短期状態＋2週状態 | 38 | 2日前と14日前の特徴群を合わせた追加情報 |
-| `multiscale` | 複数時間尺度 | 短期・2週追加＋4週状態 | 50 | 28日前と28日ローリング統計を合わせた追加情報 |
+| `daily_weekly` | Daily and weekly | Calendar, previous day, weekly | 30 | Smallest recipe using the observed 1- and 7-day autocorrelation scales. The contribution of curve summaries and 7-day statistics remains untested. |
+| `short_biweekly` | Add short term and 2 weeks | Daily and weekly plus short term and 2 weeks | 38 | Joint contribution of 2- and 14-day features |
+| `multiscale` | Multiple scales | Previous recipe plus 4 weeks | 50 | Joint contribution of the 28-day lag and rolling statistics |
 
-各外側起点の学習期間内に拡大型の内側起点を3つ置き、モデルごとの内側評価日の日次MAEでレシピを選ぶ。内側の検証期間、評価期間、起点間隔は各90日とし、初期学習日数は外側学習日数から360日を引いた値とする。対標本差の標準誤差を用いる選択式、再標本化条件とレシピの優先順は[評価設計と判定規則](evaluation-design.md#特徴量候補の将来選択仕様)を正本とする。選択後は外側学習期間で列とモデル条件を決め、LightGBMとMLPは外側検証期間で反復回数を選ぶ。その回数を固定して外側学習・検証期間へ再学習し、外側評価期間は最後の採点にだけ使う。
+Place 3 expanding inner origins within each outer training window. Select each model’s recipe by daily MAE on its inner test days. Inner validation, inner testing and origin spacing each span 90 days. Initial training lasts the outer training length minus 360 days. See [Evaluation design and decision rules](evaluation-design.md#future-feature-selection-protocol) for the paired standard-error rule, resampling and recipe priority. After selection, use outer training to determine columns and model settings. Select iterations for LightGBM and MLP on outer validation, refit for those counts on pooled outer training and validation, and reserve the outer test for final scoring.
 
-現在の4評価期間はすでに結果を確認しているため、この選択手順を同じ期間へ適用した結果は探索的な再分析とする。確認的な結論には、候補、選択規則、分割を固定した後に得られる未観測期間を使う。特徴群の除外比較は予測精度への追加効果を調べるものであり、各変数の因果寄与とは解釈しない。
+Results for the existing 4 periods have already been inspected. Applying this procedure to them would be exploratory reanalysis. Confirmation requires unseen dates after fixing the candidates, selection rule and splits. Feature ablations test incremental accuracy and cannot establish causal contributions.
 
-ファンダメンタルズ条件では、需要、気温、風速、日射量の2、7、14日前と、燃種別の公開発電実績の3、7、14日前を追加する。発電実績の公表更新を需要・気象より遅く見積もるため、最短lagを分けた。燃種系列と各lag列の採否は学習期間だけの有限値と分散で決め、評価期間の欠測状態から過去の特徴スキーマを変更しない。選択済み列が学習後に欠ける日は、市場基準を含む全比較条件から同じ日を除外し、除外日数と列名を成果物へ残す。欠測を停止中の0発電とはみなさない。全国の月次燃料輸入単価は公表頻度と過去の公開版を復元できないため、翌日特徴には使わない。
+The fundamentals specification adds demand, temperature, wind speed and solar radiation lagged 2, 7 and 14 days, and reported generation by fuel lagged 3, 7 and 14 days. The different minima reflect an assumed longer delay for generation updates. Select fuel series and lag columns by finiteness and variance in training alone. Missing test data cannot change a historical feature schema. If a selected column is missing after training, drop that day from every comparison, including the market baseline, and record excluded counts and column names. Missing generation does not indicate zero output during an outage. Monthly national fuel import prices are excluded because of publication frequency and unavailable historical vintages.
 
-### ファンダメンタルズの増分価値を分ける比較
+### Isolating the incremental value of fundamentals
 
-固定条件で全27列を一度に追加した結果だけでは、精度低下を「外生情報が無効」と「表現、正則化、評価期間が合わない」に分けられない。このため`fundamental-predictive-value-v1`では、東京の同じ予測日と目的値を保ち、次の情報集合を別々に評価する。
+A single fixed comparison adding all 27 columns cannot distinguish uninformative external data from a poor match of representation, regularization or test dates. The `fundamental-predictive-value-v1` study evaluates these information sets separately with Tokyo forecast dates and targets held constant.
 
-| レシピ | 追加情報 | 予測時に利用可能か | 確認する問い |
+| Recipe | Additional information | Available at forecast time? | Question |
 | --- | --- | --- | --- |
-| `market` | なし | 可 | 市場履歴だけの基準誤差 |
-| `weekly_proxy` | 需要・気象・発電の7日前実績 | 遅行で近似 | 単純な前週実績だけでも追加情報があるか |
-| `demand` | 需要の2・7・14日前実績 | 遅行で近似 | 需要実績の増分価値 |
-| `weather` | 気温・風速・日射の2・7・14日前実績 | 遅行で近似 | 気象実績の増分価値 |
-| `generation` | 燃種別発電の3・7・14日前実績 | 遅行で近似 | 公開対象設備の発電実績の増分価値 |
-| `all_raw` | 上記の遅行実績を全て追加 | 遅行で近似 | 水準特徴を合わせた条件で相互作用があるか |
-| `all_derived` | 全遅行実績、lag差、気温非線形、報告発電量合計 | 遅行で近似 | 表現不足を補うと改善するか |
-| `oracle_all` | 予測対象日の同日実績 | 不可 | 運用できない同日実績を入れた有限標本上の診断 |
+| `market` | None | Yes | What is the error with market history alone? |
+| `weekly_proxy` | Demand, weather and generation 7 days earlier | Approximated by lag | Is last week’s observation informative by itself? |
+| `demand` | Demand 2, 7 and 14 days earlier | Approximated by lag | What does measured demand add? |
+| `weather` | Temperature, wind speed and solar radiation 2, 7 and 14 days earlier | Approximated by lag | What do weather observations add? |
+| `generation` | Generation by fuel 3, 7 and 14 days earlier | Approximated by lag | What does generation at reporting units add? |
+| `all_raw` | All the lagged observations above | Approximated by lag | Do the level features interact? |
+| `all_derived` | All lagged observations, lag differences, nonlinear temperature features and total reported generation | Approximated by lag | Does a richer representation improve accuracy? |
+| `oracle_all` | Observations from the target day | No | How do unavailable same-day observations affect this finite sample? |
 
-予測可能なレシピ $c$ の入力は受渡日前までの情報集合 $\mathcal F_{d-1}$ に属する。`oracle_all`だけは同日実績 $\mathcal G_d$ を含む。
+Inputs to a feasible recipe $c$ belong to the information set $\mathcal F_{d-1}$ available before delivery day. Only `oracle_all` includes the observations $\mathcal G_d$ from the delivery day itself.
 
 ```math
 \mathcal X_{c,d}
@@ -121,9 +123,9 @@ f_{a,h}(\mathcal F_{a,d-1}),
 \mathcal F_{d-1}\cup\mathcal G_d.
 ```
 
-したがって`oracle_all`の誤差が小さくても運用可能な予測性能とは報告しない。有限標本の候補モデルへ追加変数を強制するため、理論上の情報価値上限でもない。改善しない場合は、取得した項目、対象設備、粒度、候補モデルと対象期間を組み合わせた診断に限る。実際の需要予測、気象予報、発電計画を入れた結果とは読み替えない。
+Lower `oracle_all` error does not imply achievable forecast performance. Forcing extra variables into candidate models on a finite sample does not give a theoretical upper bound on information value either. A failure to improve diagnoses only this combination of fields, facilities, resolution, models and dates. It says nothing directly about using actual demand forecasts, weather forecasts or generation schedules.
 
-4つの外側起点は学習365日、検証90日、評価90日とし、90日ずつ進める。各外側学習期間の中へ、検証30日・採点30日の内側起点を3つ置く。モデル $m$ 、レシピ $c$ 、候補条件 $\theta\in\Theta_m$ の内側日次MAEを $\ell_{m,c,\theta,k,d}$ とすると、候補は外側評価を見ずに次式で選ぶ。
+Use 4 outer origins spaced 90 days apart, with 365 training days, 90 validation days and 90 test days. Each outer training period contains 3 inner origins with 30 days each for validation and scoring. For each model $m$ with recipe $c$ and candidate settings $\theta\in\Theta_m$ we use $\ell_{m,c,\theta,k,d}$ to denote daily MAE in the inner evaluation. Select candidates without looking at outer results.
 
 ```math
 \theta_{m,c}^{*}
@@ -136,28 +138,28 @@ f_{a,h}(\mathcal F_{a,d-1}),
 \ell_{m,c,\theta,k,d}.
 ```
 
-Ridgeは正則化係数、LightGBMは葉数・子葉最小標本数・列抽出率・L2正則化・学習率、MLPは隠れ幅・学習率・weight decayを候補化する。LightGBMの反復数とMLPのepoch数は時系列検証期間で早期終了し、選択後に外側学習・検証標本へ再学習する。候補範囲は網羅探索ではなく、過学習の強さが異なる少数の事前設定である。
+Vary the Ridge penalty, LightGBM leaf count, minimum child sample size, column sampling fraction, L2 penalty and learning rate, and MLP hidden width, learning rate and weight decay. Use chronological validation for early stopping of LightGBM iterations and MLP epochs, then refit selected candidates on the outer training and validation sample. A few presets span differing tendencies to overfit without attempting exhaustive search.
 
-| モデル | 候補条件 |
+| Model | Candidate settings |
 | --- | --- |
 | Ridge | $\alpha\in\{0.1,1,10,100\}$ |
-| LightGBM | 葉数15または31、子葉最小標本数40または120、列抽出率0.7〜0.9、L2正則化1〜30、学習率0.02または0.03の3組 |
-| 全結合NN（MLP） | 隠れ幅32または64、学習率0.0005または0.001、weight decay 0.0001または0.001の3組 |
+| LightGBM | 3 combinations of 15 or 31 leaves, minimum child size 40 or 120, column fraction 0.7–0.9, L2 penalty 1–30 and learning rate 0.02 or 0.03 |
+| Fully connected MLP | 3 combinations of width 32 or 64, learning rate 0.0005 or 0.001 and weight decay 0.0001 or 0.001 |
 
-MLPの内側候補比較はseed 577を使い、選択済み候補の外側評価はseed 577、578、579の3モデルを平均する。全24個のモデル×レシピ条件を同じ4起点へ適用し、特定のモデルだけ都合のよい特徴群を省略しない。
+Use seed 577 for the inner MLP comparison and average 3 outer models with seeds 577, 578 and 579 for the selected settings. Apply all 24 model–recipe combinations at all 4 origins without selectively omitting groups for individual models.
 
-手動候補の狭さに結論が依存するかは、別設定`fundamental-predictive-value-optuna-v1`で検証する。外側と内側の期間、目的関数、特徴レシピは変えず、LightGBMとMLPだけをseed 577のTPEで各20試行探索する。既存の各3候補を先頭試行へ含めた後、次の範囲から提案する。Ridgeは探索変数が正則化係数1つなので、4点の明示比較を維持する。
+The separate `fundamental-predictive-value-optuna-v1` configuration tests dependence on the narrow manual search. Hold the outer and inner periods, objective and recipes fixed. Run 20 tree-structured Parzen estimator (TPE) trials per model for LightGBM and MLP only, using seed 577. Start with each model’s 3 existing candidates and propose subsequent settings within the ranges below. Keep the explicit 4-point comparison for Ridge because only its penalty varies.
 
-| モデル | Optuna探索範囲 |
+| Model | Optuna search space |
 | --- | --- |
-| LightGBM | 木数200〜800、学習率0.01〜0.08、葉数15〜63、子葉最小標本数20〜160、列抽出率0.6〜0.95、L2正則化0.1〜100 |
-| 全結合NN（MLP） | 隠れ幅32・64・128、学習率0.0002〜0.003、weight decay $10^{-6}$ から $10^{-2}$ |
+| LightGBM | 200–800 trees, learning rate 0.01–0.08, 15–63 leaves, minimum child size 20–160, column fraction 0.6–0.95 and L2 penalty 0.1–100 |
+| Fully connected MLP | Width 32, 64 or 128, learning rate 0.0002–0.003 and weight decay from $10^{-6}$ to $10^{-2}$ |
 
-MLPの隠れ層は2層、活性化関数はGELU、dropout率は0.1に固定する。層数や系列構造まで同時に探索すると、追加特徴の検証とarchitecture探索を分離できず、約1,280日の日次標本に対して選択自由度が大きくなるためである。TPEは直列実行し、同じseedと入力から提案順を再現する。内側起点は年代と学習量が異なるため、起点途中の損失を同一の反復尺度とはみなさず、Optunaの枝刈りは使わない。全試行のパラメータ、起点別MAE、採用条件をrunへ保存する。
+Fix 2 hidden layers, GELU activation and dropout 0.1. Searching layer counts and sequence architectures at the same time would confound feature testing with architecture selection and allow too much flexibility for about 1,280 daily observations. Run TPE serially for reproducible proposal order given the same seed and inputs. Inner origins differ in date and training size, so intermediate losses are not on a common iteration scale. Disable Optuna pruning. Save every trial’s parameters, MAE by origin and selected settings.
 
-Optuna実行も既に確認した4つの外側期間を使う探索的な頑健性検証である。試行数を増やして得た内側最良値を、未知期間の改善や外生特徴の情報価値と同一視しない。手動探索とOptuna探索の外側損失、計算時間、選択条件の安定性を比較し、結論を固定した後の未観測期間で確認する。
+Optuna uses the same 4 previously examined outer periods and remains an exploratory robustness check. A better inner optimum from more trials does not establish a gain on unseen dates or the information value of external features. Compare manual and Optuna searches on outer loss, computation time and selection stability. Confirm the resulting conclusions on unseen data after freezing the design.
 
-外側評価ではモデルごとに`market`と同じ日の損失を比較する。日 $d$ の48コマMAEを $L_{m,c,d}$ とし、特徴追加差を次式で定義する。
+Compare each model’s outer losses with `market` on matched dates. On day $d$ let $L_{m,c,d}$ denote MAE over 48 intervals. Define the effect of adding features as follows.
 
 ```math
 D_{m,c,d}
@@ -165,13 +167,13 @@ D_{m,c,d}
 L_{m,c,d}-L_{m,\mathrm{market},d}.
 ```
 
-平均差が負なら市場基準より改善、正なら悪化である。起点境界をまたがない7日移動ブロック・ブートストラップの95%区間を併記し、上端が0未満なら改善を支持、下端が0より大きければ悪化を支持、それ以外は判定不能とする。時間帯、季節、平日・週末、学習期間の日次最大価格分位点で定めた価格局面も分けて保存する。これらの部分集計は効果の所在を調べる診断であり、主判定を後から置き換えない。
+A negative mean difference favors the added features and a positive value indicates deterioration. Report a 95% moving-block bootstrap interval with 7-day blocks confined to each origin. An upper endpoint below zero supports improvement, a lower endpoint above zero supports deterioration and all other intervals are inconclusive. Save breakdowns by time of day, season, weekday or weekend and price regime defined by training quantiles of daily maximum prices. These diagnostics locate differences and cannot replace the primary decision after seeing the results.
 
-各runは候補ごとの内側損失、選択条件、外側起点別指標、日次損失、対標本区間、局面別誤差、列別欠測率・分布移動、採用・除外・外挿列を保存する。これにより、精度低下を少なくとも情報群、利用可能時点、特徴表現、モデル調整、分布移動、評価局面に分けて確認できる。評価期間は既に分析済みであるため、この比較は探索的な再分析とし、確認的な採用判断には凍結後の未観測期間を使う。
+Each run saves candidate inner losses, selected settings, outer metrics by origin, daily losses, paired intervals, regime errors, missing rates and shifts by column, and lists of included, excluded and extrapolated columns. This supports investigation of deterioration by information group, availability, representation, tuning, distribution shift and evaluation regime. The dates have already been analyzed, so this comparison is exploratory. Confirmatory adoption requires unseen data after the freeze.
 
-## 比較モデル
+## Candidate models
 
-単純基準は、前日同コマ、前週同コマ、学習期間の同曜日・同コマ中央値である。
+The simple baselines use the same interval yesterday, the same interval last week and the training median for the same weekday and interval.
 
 ```math
 \widehat y_{d,h}^{\text{day}}=y_{d-1,h},
@@ -179,27 +181,27 @@ L_{m,c,d}-L_{m,\mathrm{market},d}.
 \widehat y_{d,h}^{\text{week}}=y_{d-7,h}.
 ```
 
-| モデル | 検証する仮説 | 出力 |
+| Model | Hypothesis | Outputs |
 | --- | --- | --- |
-| Ridge | 線形な遅行・季節効果で十分か | 点予測 |
-| LightGBM | 表形式特徴の非線形性と相互作用が有効か | 3つの分位点 |
-| 全結合NN（MLP） | 各コマを独立標本とした滑らかな非線形写像が有効か | 3つの分位点 |
+| Ridge | Are linear lagged and seasonal effects sufficient? | Point forecast |
+| LightGBM | Do nonlinearities and interactions help with tabular features? | 3 quantiles |
+| Fully connected MLP | Is a smooth nonlinear mapping useful when each interval is an independent sample? | 3 quantiles |
 
-勾配ブースティングはLightGBMを代表とする。現在の入力は数値特徴だけであり、同じ表形式の非線形性を別のGBDTライブラリで重ねず、評価地域と評価起点を増やす。各 $q\in\{0.1,0.5,0.9\}$ のpinball lossを別々に最小化し、0.5分位点を点予測とする。検証期間で反復回数を選び、その回数を固定して学習・検証期間へ再学習する。これによりLightGBMとMLPの点予測はともに条件付き中央値を狙い、主要指標MAEとの目的をそろえる。Ridgeは二乗誤差による条件付き平均を狙うため、RidgeとのMAE順位には目的関数の違いが残る。
+LightGBM represents gradient boosting. Inputs are numerical, so the study prioritizes additional areas and origins over another gradient-boosted tree library testing the same tabular nonlinearities. Minimize pinball loss separately for each $q\in\{0.1,0.5,0.9\}$ and use the 0.5 quantile as the point forecast. Choose the iteration count on validation and refit for that count on pooled training and validation data. Both LightGBM and MLP then target the conditional median, aligned with the primary MAE criterion. Ridge targets the conditional mean under squared error, so differences in objectives still affect MAE rankings involving Ridge.
 
-公開済みv1のLightGBM点予測は二乗誤差モデル、MLP点予測は0.5分位点だった。このため、v1のLightGBMとMLPのMAE差をモデル構造だけの差とは解釈しない。現行の目的関数統一は`price-forecast-v2`以降に適用する。
+Published v1 used a squared-error LightGBM point model and the 0.5 quantile for MLP. Their MAE difference cannot be attributed solely to model architecture. The aligned objective applies from `price-forecast-v2` onward.
 
-全結合NN（MLP）はニューラルネットワークの代表とする。MLPは各コマを独立した表形式標本として扱うため、48コマ間の系列依存を直接表現するモデルではない。系列専用の構造を現行比較から外す判断は、その一般的な有効性を否定するものではない。順序依存や局所時間構造を独立した検証仮説とする場合は、同じ9エリアと複数起点の評価契約を先に定めてから追加する。
+The fully connected MLP represents neural networks. It processes each interval as an independent tabular sample without explicitly modeling sequential dependence among the 48 prices. Excluding sequence architectures from this comparison does not rule out their usefulness. To test order dependence or local temporal structure as a distinct hypothesis, first specify a common evaluation across 9 areas and multiple origins.
 
-MLPの層構成を次に示す。入力特徴量数を $F$ とすると、現在の市場基準は $F=50$ 、ファンダメンタルズ追加は $F=77$ である。コマごとに $q\in\{0.1,0.5,0.9\}$ の3つの分位点を出力し、0.5分位点を点予測とする。条件付き中央値は期待絶対誤差を最小化するため、MLPの点予測はMAE評価に対応する。既存の公開v1は祝休日追加前の48列・75列で生成した履歴結果であり、再計算せず来歴を維持する。
+Let $F$ be the input feature count. The current market baseline has $F=50$ inputs and the fundamentals version has $F=77$ inputs. Predict 3 quantiles $q\in\{0.1,0.5,0.9\}$ per interval, using the 0.5 quantile as the point forecast. The conditional median minimizes expected absolute error, aligning the MLP with MAE. Published v1 predates the holiday features and used 48 and 75 columns. Preserve those historical results without recomputing them.
 
-| モデル | 入力 | 層構成 | 受容範囲 |
+| Model | Input | Layers | Receptive field |
 | --- | --- | --- | --- |
-| 全結合NN（MLP） | コマごとの $F$ 変数 | $F\to64$ 、GELU、dropout 0.1、 $64\to64$ 、GELU、 $64\to3$ | 各コマを独立に処理 |
+| Fully connected MLP | $F$ variables per interval | $F\to64$ with GELU and dropout 0.1, then $64\to64$ with GELU, then $64\to3$ | Each interval processed independently |
 
-学習条件はAdamW、学習率 $10^{-3}$ 、weight decay $10^{-4}$ 、最大40 epoch、patience 5の早期終了、hidden size 64、乱数seed 577〜581、4,096コマを1 batchとする。各seedでDataLoaderの乱数生成器を固定し、epochごとに学習標本を再shuffleする。入力と目的変数は学習期間だけの平均と標準偏差で変換し、検証pinball lossが最小となるepoch数をseedごとに選ぶ。そのepoch数を固定し、学習・検証期間から再計算した変換係数で各MLPを最初から再学習する。点予測と分位点は5 seedの算術平均をMLP候補の出力とし、点予測のseed間標準偏差も成果物へ保存する。既存の公開v1数値は単一seedかつ固定標本順で作成した履歴結果であり、v2以降からアンサンブルとepoch別shuffleを適用する。
+Train with AdamW using a learning rate of $10^{-3}$ and weight decay of $10^{-4}$ for at most 40 epochs. Set early stopping patience to 5, hidden width to 64 and batch size to 4,096 intervals. Use seeds 577–581. Fix the DataLoader generator for each seed and reshuffle the training examples every epoch. Transform inputs and targets using training means and standard deviations. Select the epoch minimizing validation pinball loss separately for each seed. Refit each MLP from scratch for that count using transformations recomputed on training plus validation. Average point and quantile forecasts arithmetically over the 5 seeds and save the standard deviation of point forecasts across seeds. Published v1 used a single seed and fixed sample order. Ensembling and per-epoch reshuffling start with v2.
 
-分位点 $q$ のpinball lossは、誤差 $u=y-\widehat y^{(q)}$ に対して次式である。
+The pinball loss for quantile $q$ and error $u=y-\widehat y^{(q)}$ is
 
 ```math
 \rho_q(u)
@@ -209,15 +211,15 @@ MLPの層構成を次に示す。入力特徴量数を $F$ とすると、現在
 q\in(0,1).
 ```
 
-乱数seed集合、学習回数、バッチサイズ、早期終了条件は設定へ固定する。ニューラルネットワークの候補数を増やす場合は、既存候補と異なる仮説、必要な標本数、比較する評価起点を先に定める。
+Fix the seeds, training counts, batch size and early stopping in configuration. Before adding a neural network candidate, specify its distinct hypothesis, required sample size and evaluation origins.
 
-## Persistent Homologyの考え方
+## Persistent homology
 
-この節は`price-forecast-v1`で使った直前30日の9次元日次状態点群を定義する。日次48コマ曲線、遅延埋め込み、日次予測への追加効果の比較、9エリア相関を分けた後続実装は[4用途のPersistent Homology](topology-methodology.md)を正本とし、この点群方式へ読み替えない。
+This section defines the 9-dimensional daily state point cloud over the previous 30 days used in `price-forecast-v1`. The later [4 applications of persistent homology](topology-methodology.md) use separate definitions for daily 48-interval curves, delay embeddings, incremental forecasting tests and 9-area correlations. Do not interpret them through this earlier point cloud.
 
-Persistent Homologyは、点群の形を1つの距離閾値だけで決めず、閾値を連続的に広げたときに現れて消える連結成分や穴を追跡する方法である。通常の平均や分散が各変数の水準と散らばりを要約するのに対し、位相的特徴は複数変数で表した市場状態の集合が、密集、分離、循環に近い形を持つかを要約する。
+Persistent homology tracks connected components and holes as a distance threshold increases, avoiding a single scale for the shape of a point cloud. Means and variances summarize levels and dispersion for individual variables. Topological features describe clustering, separation and loop-like structures in a set of multivariate market states.
 
-有限点群を $X\subset\mathbb R^m$ 、距離閾値を $\epsilon\ge 0$ とする。Vietoris–Rips複体は、点同士がすべて閾値以内にある有限部分集合を単体として含む。
+Let $X\subset\mathbb R^m$ be a finite point cloud and $\epsilon\ge 0$ a distance threshold. The Vietoris–Rips complex contains a simplex for every finite subset whose pairwise distances lie within the threshold.
 
 ```math
 \text{VR}_{\epsilon}(X)
@@ -230,13 +232,13 @@ Persistent Homologyは、点群の形を1つの距離閾値だけで決めず、
 \right\}.
 ```
 
-$\epsilon$ を増やすと、0次ホモロジー $H_0$ では離れた連結成分が結合し、1次ホモロジー $H_1$ ではループが生まれて穴が埋まる。特徴 $i$ の生成閾値を $b_i$ 、消滅閾値を $d_i$ とすると、持続時間は $\ell_i=d_i-b_i$ である。閾値の狭い範囲だけに現れる構造より、広い範囲に残る構造を大きく扱う。
+As $\epsilon$ increases, degree-zero homology $H_0$ tracks how separate components merge and degree-one homology $H_1$ tracks how loops appear and fill in. For feature $i$ with birth threshold $b_i$ and death threshold $d_i$ the persistence $\ell_i=d_i-b_i$ measures the range over which it survives. Structures that survive over a wider range receive more weight.
 
-この方法が価格を予測するという前提は置かない。通常のラグ特徴では捉えにくい市場状態点群の幾何が、将来価格の条件付き分布に追加情報を持つかを、同じモデルの特徴量あり・なしで検証する。
+The study does not assume this geometry predicts prices. Comparing the same model with and without the features tests whether the geometry adds information about the conditional distribution of future prices beyond standard lags.
 
-## このプロジェクトでの使い方
+## Application to daily market states
 
-各日の48コマを9変数の日次市場状態 $\boldsymbol{x}_d\in\mathbb R^9$ へ要約する。
+Summarize the 48 intervals of each day with a state vector $\boldsymbol{x}_d\in\mathbb R^9$ containing 9 variables.
 
 ```math
 \boldsymbol{x}_d
@@ -254,7 +256,7 @@ $\epsilon$ を増やすと、0次ホモロジー $H_0$ では離れた連結成�
 \right)^{\mathsf T}.
 ```
 
-ここで $s_d(\cdot)$ は日内標準偏差、 $v_{d,h}$ は約定量である。予測日 $d$ の点群は、直前30日だけから作る。
+Here $s_d(\cdot)$ denotes the intraday standard deviation and $v_{d,h}$ denotes cleared volume. The point cloud for forecast day $d$ uses only the preceding 30 days.
 
 ```math
 X_d
@@ -265,16 +267,16 @@ X_d
 \subset\mathbb R^9.
 ```
 
-$\boldsymbol{z}$ は、各30日窓の平均と標準偏差で $\boldsymbol{x}$ を標準化した値である。標準化にも当日以降の値を使わない。価格と約定量の単位差でユークリッド距離が支配されることを防ぐため、窓ごとに標準化する。
+$\boldsymbol{z}$ is the standardized value of $\boldsymbol{x}$ using each 30-day window’s own mean and standard deviation. Exclude the target day and later data even from standardization. Scaling within each window prevents unit differences between price and volume from dominating Euclidean distance.
 
-Ripserで $H_0$ と $H_1$ のpersistence diagramを計算し、次の6変数へ要約する。
+Use Ripser to compute persistence diagrams for $H_0$ and $H_1$ and reduce them to 6 variables.
 
-| 次元 | 特徴量 | 意味 |
+| Degree | Features | Interpretation |
 | --- | --- | --- |
-| $H_0$ | 有限な持続時間の合計・最大 | 過去30日の市場状態がいくつかの離れた群として結合するまでの距離 |
-| $H_1$ | ループ数、持続時間の合計・最大、persistence entropy | 市場状態点群に現れる循環状構造の数、強さ、分散 |
+| $H_0$ | Sum and maximum of finite lifetimes | Distances at which clusters of market states from the last 30 days merge |
+| $H_1$ | Loop count, sum and maximum of lifetimes, persistence entropy | Number, strength and dispersion of loop-like structures in the market state point cloud |
 
-無限遠まで残る最後の $H_0$ 成分は集計から除く。 $H_1$ のpersistence entropyは、有限な持続時間の総和を $L=\sum_i\ell_i$ として次式で計算する。
+Exclude the final $H_0$ component that survives indefinitely. For $H_1$ persistence entropy, let $L=\sum_i\ell_i$ denote the sum of finite lifetimes.
 
 ```math
 E_1
@@ -285,32 +287,32 @@ E_1
 \log\left(\frac{\ell_i}{L}\right),
 ```
 
-ただし、 $n\le 1$ または $L=0$ の場合は0とする。同じ日の6変数を48コマへ付与し、RidgeとLightGBMについて基本特徴量だけのモデルと`_ph`モデルを比較する。モデル、学習期間、検証期間、評価期間、乱数seedは対になる比較で共通である。位相特徴の追加効果は表形式の線形モデルと勾配ブースティングで比較し、MLPには加えていない。
+If $n\le 1$ or $L=0$ holds, set entropy to zero. Assign the same 6 features to all 48 intervals of a day. Compare base-feature models with `_ph` variants for Ridge and LightGBM, holding the model, training, validation, evaluation periods and seed fixed within each pair. This incremental comparison covers tabular linear models and gradient boosting. MLP receives no topological features.
 
 ```mermaid
 flowchart LR
-  A[直前30日の日次市場状態] --> B[窓内標準化]
+  A[Daily market states for the preceding 30 days] --> B[Within-window standardization]
   B --> C[Vietoris–Rips filtration]
-  C --> D[H0・H1 persistence diagram]
-  D --> E[6個の位相要約]
-  E --> F[各日の48コマへ付与]
-  F --> G[基本特徴との同条件比較]
+  C --> D[H0 and H1 persistence diagrams]
+  D --> E[6 topological summaries]
+  E --> F[Assign to all 48 intervals of each day]
+  F --> G[Matched comparison with base features]
 ```
 
-## 実装ライブラリの選択
+## Library choice
 
-ローリング特徴の生成にはRipser.pyを使う。[Ripser.py](https://github.com/scikit-tda/ripser.py)はVietoris–Rips persistenceの計算に用途を絞れ、MIT Licenseでこのリポジトリと整合する。[HomCloudのRips tutorial](https://homcloud.dev/py-tutorial/rips_en)でもRips計算はRipserを利用しているため、現行の6要約を作る段階でHomCloudを重ねる利点は小さい。
+Use [Ripser.py](https://github.com/scikit-tda/ripser.py) for rolling features. It focuses on Vietoris–Rips persistence and its MIT License is compatible with this repository. The [HomCloud Rips tutorial](https://homcloud.dev/py-tutorial/rips_en) also uses Ripser for this computation, so adding HomCloud offers little benefit for the current 6 summaries.
 
-HomCloudはpersistence image、可視化、optimal cycleなど、位相構造の場所を解釈する追加分析に適している。現時点では依存へ含めず、位相特徴に安定した改善が確認され、代表窓の構造を説明する必要が生じた段階で別の探索環境として検討する。
+HomCloud supports persistence images, visualization and optimal cycles for locating topological structures. It is currently outside the dependency set. Consider it in a separate exploratory environment if the features show stable gains and representative windows require interpretation.
 
-## 評価指標
+## Metrics
 
-点予測はMAE、RMSE、学習期間の99%価格閾値を超える実績に対するMAEで比較する。分位点予測は平均pinball loss、10–90%区間の被覆率と平均幅、分位点交差率を記録する。
+Compare point forecasts using MAE, root mean squared error (RMSE) and MAE for prices above the training 99th percentile. For quantile forecasts record mean pinball loss, coverage and average width of the 10–90% interval, and the quantile crossing rate.
 
-目標被覆率は80%である。被覆率だけを広い区間で改善できるため、平均幅と併記する。価格スパイクの標本は少ないため、スパイクMAEだけでモデルを選ばない。
+Target coverage is 80%. Report mean width alongside it because wider intervals alone can raise coverage. Price spikes are rare, so spike MAE alone cannot determine the model choice.
 
-## 解釈上の制約
+## Interpretation limits
 
-Persistent Homologyの点群は30日間の集合を扱い、日付の順序を直接表現しない。ループが価格サイクルや物理的な市場レジームを意味するとは限らない。30点を9次元で扱うため、窓長、変数選択、標準化方法にも影響される。
+The point cloud represents a set of 30 days without directly encoding their order. A loop need not indicate a price cycle or physical market regime. With 30 points in 9 dimensions, window length, variable choice and standardization also affect the result.
 
-9エリアの横断比較、位相特徴、東京ファンダメンタルズの比較は、2025年10月から2026年10月に対する1回の時間順評価である。複数起点の反復評価は東京の6候補だけである。したがって、東京で得る損失差区間を他エリアや追加特徴へ一般化しない。4起点でも評価期間は合計360日であり、より長い市場局面や予測区間の校正には追加検証が必要である。
+The 9-area comparison, topological features and Tokyo fundamentals study each use a single chronological test from October 2025 to October 2026. Only 6 Tokyo candidates undergo repeated testing at multiple origins. Do not generalize the Tokyo loss-difference intervals to other areas or additional features. Even 4 origins cover only 360 test days. Longer market regimes and forecast interval calibration require further evaluation.

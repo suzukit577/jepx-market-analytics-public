@@ -1,34 +1,36 @@
-# ADR 0005：公開情報による翌日価格予測と上振れ評価を本編の主題とする
+# ADR 0005 – Focus on day-ahead forecasts and upside risk using public information
 
-日付：2026-11-15
+[日本語](../ja/adr/0005-analysis-story-and-prospective-validation.md) · [Documentation](../README.md)
 
-状態：採用
+Date 2026-11-15
 
-## 背景
+Status accepted
 
-市場構造、価格予測、追加特徴、価格曲線シナリオには固定結果がある。一方、点予測と日次シナリオは別々の評価であり、点予測の改善が購入コスト上振れの評価にも役立つかは検証していない。従来のロードマップには、分析上の問い、手法の候補、対象期間やエクスポージャーの拡張が並んでいた。
+## Context
 
-既存の結果で何を説明でき、次にどの実験が必要かを整理する。今後の検証に向けて、予測時点で入手できた公開情報を継続して保存する。
+The project has results for market structure, price forecasts, additional features and price curve scenarios. Separate evaluations of point forecasts and daily scenarios leave one question open. Does predicting prices more accurately also help quantify increases in purchase costs? The earlier roadmap listed research questions, candidate methods and extensions to time periods and exposures together.
 
-## 判断
+Identify what the results establish and which experiments should follow. Keep collecting the versions of public information available at forecast time for future evaluation.
 
-本編の主題を「公開情報による翌日電力価格の予測可能性と上振れリスク」とする。中心の問いは、予測時点で使える公開情報から翌日の価格をどこまで予測でき、購入コストの上振れをどこまで捉えられるかである。
+## Decision rationale
 
-1. 市場の規則性と変動、市場履歴による予測、追加情報・特徴表現、購入コスト上振れ、予測とシナリオの接続の順に構成する。
-2. 第1〜4章で得られた結果と制約を示し、第5章で未検証の組み合わせを扱う。まず東京エリアの翌日48コマで点予測と価格シナリオを組み合わせる。方式を決めてから、未使用の期間で評価し、他のエリアでも成り立つかを調べる。
-3. 接続後も、前日同コマ価格を基準とする日次購入コスト変化と各コマ1 MWhの数量を維持する。予測誤差へ損失を置き換えず、点予測、価格分布、累積損失の裾を別々に評価する。
-4. 改善、悪化、判定不能、期間依存を問いへの回答として扱う。接続による改善や全手法候補の実行を、本編の完成条件にしない。
-5. 継続収集は、予測時点に取得した版を蓄積し、将来期間での検証を支える開発課題とする。運用の安定性、再実行、同値性、復旧、費用を測る。
-6. 発電形状の市場価値、複数日価格面、合成ポートフォリオ、先渡・デリバティブは発展課題として残す。既存の分析5区分は文書の役割分類として維持する。
+The main study asks how well public information available at forecast time predicts next-day electricity prices and captures the risk of higher purchase costs.
 
-## 検討した構成
+1. The chapters cover market patterns and variability, forecasts using market history, additional information and representations, purchase cost increases, and the link between forecasts and scenarios.
+2. Chapters 1–4 present existing findings and limitations. Chapter 5 addresses an untested combination. Start by combining point forecasts and price scenarios for Tokyo’s 48 next-day slots. Specify the method before evaluating it on an unused period, then test whether it transfers to other areas.
+3. Retain 1 MWh per slot and measure the daily change in purchase costs relative to the same slots on the previous day. Keep the loss definition distinct from forecast error. Evaluate point forecasts, price distributions and the tail of cumulative loss separately.
+4. Improvement, deterioration, inconclusive results and period dependence all answer the research question. Completing the study requires neither an improvement from combining methods nor a run of every candidate.
+5. Ongoing collection is an engineering task that preserves data versions as of each forecast origin for future tests. Measure operational stability, repeatability, equivalence of results, recovery and cost.
+6. Leave the market value of generation profiles, multi-day price surfaces, synthetic portfolios, forwards and derivatives for further study. Retain the five existing analysis categories to classify documents by purpose.
 
-- 公開情報の点予測上の増分価値だけを主題にすると、既存成果をまとめやすい一方、価格シナリオと購入コスト上振れの評価との関係が残る。
-- 点予測の改善がリスク評価を改善するかだけを主題にすると、未検証の接続実験への依存が大きくなる。
-- 採用する構成では、情報の価値を点予測と確率評価の両面で調べ、既存成果と次の研究課題を同じ問いへ対応付ける。
+## Alternative structures
 
-## 影響と記録先
+- A focus solely on incremental value for point forecasts would simplify the account of existing results but leave their relationship to price scenarios and rising purchase costs unexplained.
+- Focusing solely on whether better point forecasts improve risk estimates would make the study depend heavily on an experiment yet to run.
+- The chosen structure assesses information in both point and probabilistic forecasts. It connects existing results and further work to the same question.
 
-[分析の範囲と前提](../overview/project.md#主題と中心の問い)に研究の目的と章構成を、[検証ロードマップ](../reference/roadmap.md#次の検証)に実験の順序と進捗、完了条件を記す。
+## Consequences and documentation
 
-この方針を採用した時点では、点予測と価格シナリオを組み合わせる実験も、予測に使うデータの継続的な取得も終えていなかった。残差を使う方法などを候補として記録し、実装前に手法と評価条件を決める。過去の結果と設計判断には、目的関数の違い、探索的な再分析であること、当時は日次OUの再評価を待っていたことを残す。取得を始める前のデータについては、当時の版を復元できるものと、保存されず再取得もできないものを区別する。
+[Scope and assumptions](../overview/project.md#research-questions) describes the research objective and chapters. The [evaluation roadmap](../reference/roadmap.md#next-evaluations) records the experiment sequence, progress and completion criteria.
+
+When this decision was made, the combined experiment and ongoing collection of forecast inputs were both incomplete. Record candidate methods, including approaches based on residuals, and specify the method and evaluation conditions before implementation. Preserve the differences in objectives, the exploratory nature of the reanalysis and the pending daily OU reassessment in accounts of past results and decisions. For periods before collection began, distinguish versions that can be reconstructed from those never saved and no longer available.

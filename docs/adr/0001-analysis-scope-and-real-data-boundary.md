@@ -1,30 +1,32 @@
-# ADR 0001：公開市場データを分析の中心に置く
+# ADR 0001 – Focus on public market data
 
-日付：2026-10-04
+[日本語](../ja/adr/0001-analysis-scope-and-real-data-boundary.md) · [Documentation](../README.md)
 
-状態：採用
+Date 2026-10-04
 
-## 背景
+Status accepted
 
-個人開発では、事業者固有の需要、発電量、契約、ヘッジを継続して入手できない。一方、JEPXの価格、入札量、約定量、エリア価格と、公開されている需給・停止・連系線・気象のデータは、提供元と取得条件を明らかにしたうえで分析できる。
+## Context
 
-非公開のポジションを仮定して事業者の損益を作ると、結論が仮定した値に大きく左右される。実在事業者のリスクと誤解される余地もある。
+An independent project lacks continuous access to individual operators’ demand, generation, contracts and hedges. JEPX prices, bids, cleared volumes and area prices, along with public supply, demand, outage, interconnector and weather data, can be analyzed with explicit sources and terms of access.
 
-## 決定
+Profit and loss estimates based on assumed private positions would depend heavily on those assumptions. Readers might mistake the results for an actual operator’s risk.
 
-分析の中心を、システムプライス、エリア価格差、入札・約定量、発電停止、需給などの公開市場データに置く。参加者固有の損益は推定せず、1 MWh当たりの価格変動を使って計算方法を比較する。
+## Decision
 
-最初のリスク計測では、同じ損失系列にヒストリカル法、分散共分散法、正規モンテカルロ法を適用する。より複雑な手法は、時間順のバックテストで現在の方法の弱点を確認してから選ぶ。
+Focus on public market data, including the system price, area spreads, bids, cleared volumes, generation outages, supply and demand. Compare calculations using price changes per MWh without estimating any participant’s profit or loss.
 
-## 検討した案
+Start with historical simulation, variance–covariance and Gaussian Monte Carlo on the same loss series. Select more complex methods once chronological backtests reveal specific weaknesses.
 
-需要量や発電量を仮定すれば、事業者別の損益計算に近い例を作れる。ただし、公開実績だけで完結せず、仮定値の説明が分析の中心になってしまうため採用しなかった。
+## Alternatives considered
 
-海外市場には発電ユニットや入札データを詳しく公開している例もある。今回は日本の電力市場に関する知識とJEPXの公開データを先に使い、必要になった段階で比較対象として検討する。
+Assumed demand or generation could illustrate operator-level profit and loss. Such a calculation would go beyond published observations and shift the focus to justifying assumptions.
 
-## 影響
+Some overseas markets publish detailed generation unit and bid data. The study starts with knowledge of the Japanese electricity market and public JEPX data. Other markets may provide comparisons later.
 
-- 1 MWhは計算方法を比較する単位として明記する。
-- 市場因子の計算と、ポジションの入力を別のモジュールにする。
-- 公開する数値には対象期間、入力データの版、計算上の制約を添える。
-- 当面の実行時依存はDuckDB、NumPy、Pydanticに限る。
+## Consequences
+
+- Identify 1 MWh explicitly as the unit for comparing methods.
+- Keep market factor calculations and position inputs in separate modules.
+- Publish the observation period, input versions and calculation limits alongside the estimates.
+- Limit initial runtime dependencies to DuckDB, NumPy and Pydantic.

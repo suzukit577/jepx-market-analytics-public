@@ -1,8 +1,10 @@
-# 実行ガイド
+# Getting started
 
-## 実行環境
+[日本語](../ja/guides/getting-started.md) · [Documentation](../README.md)
 
-Python 3.13、uv、Node.js 20以降を使う。Node.jsは静的ダッシュボードのJavaScript判定規則をテストするために必要であり、`make check`の必須依存である。
+## Environment
+
+Use Python 3.13, uv and Node.js 20 or later. Node.js is required by `make check` to test JavaScript decision rules for the static dashboard.
 
 ```sh
 make sync
@@ -12,13 +14,13 @@ make check
 make security
 ```
 
-`make security`は、Banditで`src/`と`scripts/`を静的検査し、pip-auditで`uv.lock`から同期した第三者依存の既知脆弱性を検査する。ローカルの編集可能パッケージ自身は依存監査の対象外とし、同じコマンドをGitHub Actionsでも実行する。
+`make security` runs Bandit on `src/` and `scripts/` and uses pip-audit to check third-party dependencies synchronized from `uv.lock` for known vulnerabilities. The editable local package itself is excluded from the dependency audit. GitHub Actions runs the same command.
 
-macOSでLightGBM読込み時にOpenMPが見つからない場合は、`brew install libomp`を一度実行する。Python依存は引き続き`uv.lock`から同期する。
+On macOS, if LightGBM cannot load OpenMP, run `brew install libomp` once. Continue to sync Python dependencies from `uv.lock`.
 
-## 公開データの取得
+## Retrieve public data
 
-取得対象のファイル名とSHA-256は設定へ固定している。完了年度はファイル全体、進行年度は`source_end`までの元バイト列を照合する。締切後に追記されたコマは解析対象から除くが、締切以前の訂正や形式変更はハッシュ不一致として停止する。
+Configuration pins filenames and SHA-256 hashes. Verify complete files for finished fiscal years and original bytes through `source_end` for the current fiscal year. Ignore intervals appended after the cutoff. A correction or format change within the fixed period causes a hash mismatch and stops the run.
 
 ```sh
 uv run --locked jepx-market download-jepx configs/sources/jepx-20261003.toml
@@ -26,20 +28,20 @@ uv run --locked jepx-market download-price-sensitivity configs/sources/jepx-pric
 uv run --locked jepx-market download-interconnector configs/sources/occto-interconnector-20261003.toml
 ```
 
-連系線潮流はOCCTO公式の一括ダウンロード画面から月単位で取得する。2025年4月から2026年10月3日までで約186万行となる。取得コードは月ごとの元CSVを保存し、16列の形式、5分時刻、区間名、数値、重複、欠測、SHA-256を検査する。
+Retrieve interconnector flows by month from OCCTO’s official bulk download page. April 2025 through 2026-10-03 covers about 1.86 million rows. The downloader saves each original monthly CSV and checks its 16-column structure, 5-minute timestamps, link names, numeric values, duplicates, missing data and SHA-256.
 
-## 公開用ウェアハウス
+## Public warehouse
 
-JEPX一日前市場、価格感応度、OCCTO連系線潮流だけからDuckDBを構築する。この経路には、再取得できないHJKS固定版と公開利用を保留した東京電力データを含めない。
+Build DuckDB from only JEPX day-ahead prices, price sensitivity and OCCTO interconnector flows. This workflow excludes the HJKS snapshot that cannot be retrieved again and Tokyo Electric Power data awaiting clearance for public use.
 
 ```sh
 uv run --locked jepx-market validate-public-market configs/public-market.toml
 uv run --locked jepx-market run-public-market configs/public-market.toml
 ```
 
-実行成果物は`artifacts/public-market-v1-<run_id>/`、日常参照用コピーは`data/public-warehouse/market.duckdb`に作られる。構築後に必須relation、SilverからBronzeへの系譜、30分粒度、Referenceの対応数を検査し、結果を`warehouse_validation.json`へ保存する。全項目が合格したrunだけを日常参照用へ原子的に反映する。層間契約と失敗時の扱いは[メダリオンアーキテクチャ](../design/medallion-architecture.md)を参照する。元データ、DuckDB、実行成果物はGit管理外である。
+The run writes artifacts to `artifacts/public-market-v1-<run_id>/` and the routine copy to `data/public-warehouse/market.duckdb`. After building, check required relations, Silver-to-Bronze lineage, half-hour granularity and Reference mapping counts. Save the results in `warehouse_validation.json`. Only runs passing every check qualify for atomic replacement of the routine copy. See [Medallion architecture](../design/medallion-architecture.md) for layer contracts and failure handling. Keep original data, DuckDB and run artifacts out of Git.
 
-DuckDB CLIを利用できる場合は、次のように確認できる。
+If the DuckDB CLI is available, inspect the database as follows.
 
 ```sh
 duckdb data/public-warehouse/market.duckdb
@@ -64,25 +66,25 @@ LIMIT 10
 ;
 ```
 
-## DuckDBの確認とGitHub上のカタログ
+## DuckDB inspection and the GitHub catalog
 
-公開DuckDBの構造、件数、期間、列定義はMarkdownへ生成できる。データ本体をGitへ追加せず、GitHub上でウェアハウスの内容を確認するための集計である。
+Generate a Markdown catalog of the public DuckDB structure, counts, dates and column definitions. This makes the warehouse inspectable on GitHub without adding the data itself to Git.
 
 ```sh
 make data-catalog
 ```
 
-出力は`docs/results/data-catalog-v1.md`へ保存される。ファンダメンタルズ拡張を構築した後は`make fundamentals-data-catalog`で別カタログも生成できる。SQLを対話的に試す場合は、DuckDB公式UIを起動する。
+The output goes to `docs/results/data-catalog-v1.md`. After building the extension, use `make fundamentals-data-catalog` for the separate fundamentals catalog. Launch the official DuckDB UI for interactive SQL.
 
 ```sh
 make db-preview
 ```
 
-ブラウザで`http://localhost:4213`を開き、左側のDatabasesから`market`を選ぶ。市場DBは`READ_ONLY`で接続し、UIのノートブック情報はGit管理外の`data/.preview/`へ分けて保存する。ファンダメンタルズDBを開く場合は`uv run --locked jepx-market preview-db data/fundamentals-warehouse`を使う。初回だけ公式配布元からUI拡張を取得する。終了は起動した端末で`Ctrl-C`を押す。
+Open `http://localhost:4213` and choose `market` under Databases on the left. The market database connects in `READ_ONLY` mode. Notebook metadata goes separately into the untracked `data/.preview/` directory. For the fundamentals database run `uv run --locked jepx-market preview-db data/fundamentals-warehouse`. The first launch retrieves the official UI extension. Press `Ctrl-C` in the launching terminal to quit.
 
-## リスク計測とバックテスト
+## Risk measurement and backtests
 
-全期間の分布比較と、直前365日だけを使う時間順評価は別コマンドとする。
+Use separate commands for full-period distribution comparisons and chronological evaluation using only the preceding 365 days.
 
 ```sh
 uv run --locked jepx-market validate-risk configs/risk.toml
@@ -93,13 +95,13 @@ uv run --locked jepx-market validate-path-risk configs/path-risk-v3.toml
 make path-risk
 ```
 
-バックテストは各評価日の前日までを推定に使う。無条件3方式とEWMAフィルタード・ヒストリカル法は日次VaRを当日の48コマへ、季節・時間帯別ヒストリカル法は6時間帯ごとのVaRを該当する12コマへ適用する。EWMA方式は過去損失を当時の分散で標準化し、推定窓末の分散へ換算してから経験分布を作る。`risk_backtest_summary.json`にはKupiec検定、Christoffersen検定、季節・時間帯・エリア価格分離・東京隣接境界混雑別の超過率を保存する。連系線混雑は事後診断だけに使い、VaRの予測入力には含めない。
+Backtests estimate through the day preceding each test date. The 3 unconditional methods and EWMA-filtered historical simulation apply one daily VaR to all 48 intervals. The seasonal and time-of-day method applies a threshold to each 6-hour band of 12 intervals. EWMA standardizes past losses using their historical variances, then rescales them to the end-of-window variance before forming an empirical distribution. `risk_backtest_summary.json` records Kupiec and Christoffersen tests and exceedance rates by season, time band, area price separation and congestion at Tokyo’s adjacent boundaries. Observed congestion enters only retrospective diagnostics and never the VaR forecast.
 
-`make path-risk`は修正版`path-risk-v3`について、全期間の100,000本の翌日価格曲線シナリオ比較に加え、各評価日の直前365日で5つの生成規則を再校正する。ローリング部分は各評価日・各方式当たり2,000本とし、累積購入損失のVaR・Expected Shortfall、日次超過、48コマ価格区間の被覆を保存する。日別の分布スコア、コマ間相関と高価格日の診断は`path_backtest.csv`、全期間・四半期・季節別集計は`path_period_diagnostics.csv`へ保存する。48コマは1つの評価時点から見た翌日の受渡商品であり、複数日にわたる価格軌跡ではない。公開済み`path-risk-v2`は履歴設定と固定結果として残し、現行コードで同じIDを再利用しない。
+`make path-risk` runs corrected `path-risk-v3`. It compares 100,000 next-day curves per method calibrated on the full period and recalibrates 5 generators on the preceding 365 days at each test date. The rolling study simulates 2,000 curves per day and method, saving cumulative purchase-loss VaR and expected shortfall, daily exceedances and price interval coverage across 48 delivery intervals. `path_backtest.csv` stores daily distribution scores, cross-interval correlations and high-price diagnostics. `path_period_diagnostics.csv` summarizes full-period, quarterly and seasonal results. The 48 prices represent next-day contracts at one origin and do not form a multi-day trajectory. Preserve published `path-risk-v2` settings and results as historical records. Do not reuse that ID with current code.
 
-## 探索的データ分析と翌日価格予測
+## Exploratory analysis and day-ahead forecasts
 
-EDAと予測は、公開用ウェアハウスのSHA-256を設定へ固定してから実行する。DuckDBが別の構築版に置き換わった場合は、黙って実行せず不一致で停止する。
+Pin the public warehouse SHA-256 in configuration before running EDA or forecasting. If a different build replaces DuckDB, a mismatch stops execution.
 
 ```sh
 uv run --locked jepx-market validate-eda configs/eda.toml
@@ -110,14 +112,14 @@ uv run --locked jepx-market validate-rolling-forecast configs/forecast-rolling-v
 make rolling-forecast
 ```
 
-EDAは分布、季節性、自己相関、スパイク区間、エリア相関を`artifacts/market-eda-v1-<run_id>/`へ保存する。分析期間の最終完全日については、集約前の48コマを`observed_day_price.csv`へ保存し、固定した公開JSONと図から日内変動を確認できるようにする。予測比較は、前日同コマ、前週同コマ、同曜日・同コマ中央値、Ridge、LightGBM、全結合NN（MLP）の6候補を1つの時間順分割で学習する。複数起点比較も同じ6候補を非重複の90日評価期間4回で反復学習し、日次MAE差の移動ブロック・ブートストラップ区間を保存する。全評価予測はGit管理外とし、公開文書には検査済みの集計と上記1日分だけを置く。
+EDA saves distributions, seasonality, autocorrelation, spike intervals and area correlations in `artifacts/market-eda-v1-<run_id>/`. For the last complete day, `observed_day_price.csv` retains 48 unaggregated intervals so the public JSON and figure show intraday variation. The forecast comparison fits 6 candidates on one chronological split, covering the same interval yesterday, the same interval last week, the weekday-interval median, Ridge, LightGBM and a fully connected multilayer perceptron (MLP). The rolling comparison refits the same 6 candidates for 4 non-overlapping 90-day tests and saves moving-block bootstrap intervals for daily MAE differences. Keep complete predictions out of Git. Publish only validated aggregates and the single sample day.
 
-MLPもCPUで実行し、GPUは必要ない。モデル数を増やす代わりに、同じ候補を9エリアと複数起点で繰り返し評価する。
+MLP also runs on CPU, with no GPU requirement. Repeat the same candidates across 9 areas and multiple origins to test stability before expanding the model set.
 
 
-## 9エリア比較と表示
+## Compare and display 9 areas
 
-同じ市場履歴、時間分割、特徴量で9エリアを比較する。3つの単純基準、Ridge、LightGBM、MLPを全エリアで実行し、地域ごとに候補集合を変えない。各エリア1 MWh購入の5方式・2水準のローリングVaRも同じrunへ集計する。
+Use the same history, splits and features across areas. Run all 3 simple baselines, Ridge, LightGBM and MLP everywhere. In the same run, aggregate rolling VaR for a 1 MWh purchase in each area under 5 methods and 2 confidence levels.
 
 ```sh
 uv run --locked jepx-market validate-area-comparison configs/area-comparison-v2.toml
@@ -126,11 +128,11 @@ make figures
 make dashboard
 ```
 
-現行実行は`artifacts/area-comparison-v2-<run_id>/`へ保存する。公開済みv1の集計は`docs/results/area-comparison-v1.json`、説明は[9エリアの予測・リスク比較](../results/area-comparison-v1.md)に履歴結果として固定している。README用SVGは`docs/assets/area-comparison-v1.svg`、ローカルの対話画面は`site/index.html`へ生成する。画面はエリアを切り替えて予測指標とVaR検証を確認でき、外部APIへ接続しない。
+Current runs go to `artifacts/area-comparison-v2-<run_id>/`. Published v1 aggregates remain in `docs/results/area-comparison-v1.json` with the historical [9-area forecast and risk report](../results/area-comparison-v1.md). Generate the README figure at `docs/assets/area-comparison-v1.svg` and the local dashboard at `site/index.html`. Switch areas to inspect forecasts and VaR without any external API.
 
-## 実験台帳
+## Experiment registry
 
-分析runは不変の成果物を`artifacts/`へ残す。横断検索用のDuckDB台帳は成果物を置き換えず、manifestと全ファイルのSHA-256を検査してから再構築する。
+Analysis runs leave immutable artifacts in `artifacts/`. Rebuild the searchable DuckDB registry after verifying each manifest and all SHA-256 hashes. Keep the original artifacts intact.
 
 ```sh
 make experiment-index
@@ -138,11 +140,11 @@ make experiment-list
 uv run --locked jepx-market compare-experiments artifacts/experiment-registry.duckdb RUN_ID_A RUN_ID_B
 ```
 
-台帳と元成果物はGit管理外である。スキーマ、破損・未完了runの扱い、比較可能性の限界は[実験管理](../design/experiment-management.md)を参照する。
+Both registry and artifacts stay outside Git. See [Experiment management](../design/experiment-management.md) for schemas, handling of corrupt and incomplete runs, and limits on comparisons.
 
-## 公開ファンダメンタルズ
+## Public fundamentals
 
-OCCTO東京需要・ユニット別発電、気象庁東京観測、財務省燃料輸入統計を公式画面から取得し、中核市場DBの検査済みコピーへ追加する。元CSVはGit管理外で、取得元、期間、取得時刻、SHA-256をmanifestへ保存する。
+Retrieve Tokyo demand and unit-level generation from OCCTO, Tokyo observations from the Japan Meteorological Agency and fuel import statistics from the Ministry of Finance via their official pages. Add these to a validated copy of the core market database. Keep original CSVs out of Git and save provider, period, retrieval time and SHA-256 in the manifest.
 
 ```sh
 make acquire-fundamentals
@@ -156,30 +158,30 @@ uv run --locked jepx-market validate-fundamental-study configs/forecast-fundamen
 make fundamental-study-optuna
 ```
 
-取得は月または年単位の低頻度処理であり、OCCTOユニット別発電の要求間隔は1秒以上に固定する。提供元の画面仕様や利用条件が変わった場合は自動処理を継続せず、[データソース台帳](../sources/data-sources.md)を先に更新する。
+Retrieve infrequently by month or year. Leave at least 1 second between requests for OCCTO unit generation. If the provider’s interface or terms change, stop automation and update `docs/sources/data-sources.md` and its [English translation](../sources/data-sources.en.md) before continuing.
 
-拡張DBは`data/fundamentals-warehouse/market.duckdb`、実行成果物は`artifacts/`へ保存する。構築後に需要24時間、設備日48コマ、Bronze系譜、Gold結合を検査し、合格版だけを原子的に反映する。固定版は約710 MBで、全件再構築と予測比較はいずれも個人用CPUで完了する。
+Store the extension at `data/fundamentals-warehouse/market.duckdb` and run outputs in `artifacts/`. Check 24 hours of daily demand, 48 intervals per unit-day, Bronze lineage and Gold joins after building. Replace files atomically only for passing builds. The fixed version occupies about 710 MB. A personal computer’s CPU can complete both a full rebuild and the forecast comparison.
 
-`make forecast-fundamentals`は全ての遅行実績を追加した固定条件との履歴比較を生成する。`make fundamental-study`は、同じ評価日のまま特徴群と表現を分け、各外側学習期間内の3つの時系列起点だけでRidge、LightGBM、MLPの候補条件を選ぶ。候補別内側損失、4つの外側起点別誤差、日次対標本差、95%区間、時間帯・季節・価格局面別誤差、欠測率・分布移動、モデル採用列を1つのrunへ保存する。
+`make forecast-fundamentals` reproduces the historical comparison with all lagged observations added under fixed settings. `make fundamental-study` separates feature groups and representations on identical dates. It selects settings for Ridge, LightGBM and MLP using only 3 chronological inner origins within each outer training window. One run records inner candidate losses, errors by each of 4 outer origins, daily paired differences, 95% intervals, errors by time band, season and price regime, missing rates, distribution shifts and selected model columns.
 
-`make fundamental-study-optuna`は同じ外側評価を保ったまま、LightGBMとMLPを各20試行のTPEで探索する。Ridgeは1変数の比較なので明示した4点を維持する。Optunaの目的関数は外側学習期間内の3つの内側MAEだけを参照し、外側検証・評価期間を提案や枝刈りへ使わない。既存の手動候補も先頭試行へ含めるため、この実行は固定候補だけで結論した可能性を調べる頑健性検証である。全条件をCPUで再学習するため、通常の`make fundamental-study`より時間を要する。
+`make fundamental-study-optuna` keeps the same outer evaluation and runs 20 TPE trials each for LightGBM and MLP. Retain the 4 explicit Ridge penalties for its single tuning variable. The Optuna objective reads only 3 inner MAEs within outer training. It uses neither outer validation nor outer evaluation for proposals or pruning. Begin with the manual candidates to check whether the original conclusion depended on that narrow set. Refitting every combination on CPU takes longer than the standard `make fundamental-study`.
 
-`oracle_all`は対象日の需要・気象・発電実績を使うため、実運用できない。これは取得済みデータ項目を同日実績として追加した有限標本上の診断であり、理論上の情報価値上限や翌日予報の性能として扱わない。結果は既に確認した期間を再利用する探索的分析である。確認的な採用判断は、設定を凍結した後の未観測期間で行う。
+`oracle_all` uses target-day demand, weather and generation observations unavailable in operation. This finite-sample diagnostic cannot establish a theoretical information bound or the performance of day-ahead forecast inputs. Reusing previously inspected periods makes the study exploratory. Confirmatory adoption requires unseen dates after freezing the settings.
 
-## Persistent Homology分析
+## Persistent homology
 
-日次曲線、予測特徴、14日遅延埋め込み、9エリア月次相関を同じ固定DuckDBから計算する。
+Compute daily curves, forecast features, 14-day delay embeddings and monthly 9-area correlations from the same pinned DuckDB.
 
 ```sh
 uv run --locked jepx-market validate-topology configs/topology.toml
 make topology
 ```
 
-日次曲線の0次PHとbottleneck距離はGUDHI、点群と距離行列のRips PHはRipser.pyで計算する。全diagramと日次指標は`artifacts/market-topology-v1-<run_id>/`へ保存する。現在の固定版はCPUで約20秒で完了し、GPUは必要ない。欠けた日は補間せず、除外日を`topology_summary.json`へ記録する。[数式と4用途の区別](../design/topology-methodology.md)
+GUDHI computes degree-zero PH and bottleneck distances for daily curves. Ripser.py handles Rips PH for point clouds and distance matrices. All diagrams and daily measures go to `artifacts/market-topology-v1-<run_id>/`. The pinned version takes about 20 seconds on CPU and needs no GPU. Exclude incomplete days without interpolation and record dates in `topology_summary.json`. See [Equations and the 4 applications](../design/topology-methodology.md).
 
-## ローカル拡張データ
+## Local extensions
 
-`configs/warehouse.toml`は、HJKSの固定取得版と東京エリア需給を含むローカル検証用の構成である。HJKSは過去の取得版を再取得できず、東京エリア需給から作る結果は公開しない。この構成が必要な場合だけ次を実行する。
+`configs/warehouse.toml` configures local validation with a fixed HJKS snapshot and Tokyo area supply and demand. The same HJKS vintage cannot be retrieved again. Results based on Tokyo supply and demand are excluded from publication. Run the following only if this configuration is required.
 
 ```sh
 uv run --locked jepx-market validate-market configs/warehouse.toml
@@ -187,4 +189,4 @@ uv run --locked jepx-market run-market configs/warehouse.toml
 uv run --locked jepx-market data-status configs/warehouse.toml
 ```
 
-公開結果に使えるデータとローカル検証だけに使うデータの境界は、[データソースと利用可否](../sources/data-sources.md)を正本とする。
+See [Data sources and eligibility](../sources/data-sources.en.md) to distinguish inputs permitted in public results from those restricted to local tests.

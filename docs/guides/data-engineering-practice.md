@@ -1,43 +1,45 @@
-# データ基盤の再実行と復旧を検証する
+# Testing data pipeline reruns and recovery
 
-更新日：2026-11-22
+[日本語](../ja/guides/data-engineering-practice.md) · [Documentation](../README.md)
 
-## 目的と範囲
+Updated 2026-11-22
 
-この実践では、入力版からDuckDBを構築し、検査済みの版を選ぶ既存処理を、データ契約、再実行、失敗、復旧の順に確認する。初めに期待する挙動を説明し、合成入力のテストで確かめる。
+## Purpose and scope
 
-層間契約は[メダリオンアーキテクチャ](../design/medallion-architecture.md)、行粒度は[Goldデータモデル](../design/gold-data-model.md)、通常更新と復旧は[運用ガイド](operations.md)を正本とする。この手順では既存の処理を検証する。定期収集と差分更新は対象外とする。
+This exercise checks how the existing workflow builds DuckDB from pinned inputs and selects a validated version. Work through data contracts, reruns, failures and recovery in order. Describe the expected behavior first, then test it with synthetic inputs.
 
-## 1. 入力版と時点を説明する
+See [Medallion architecture](../design/medallion-architecture.md) for interlayer contracts, the [Gold data model](../design/gold-data-model.md) for row grain and the [operations guide](operations.md) for updates and recovery. Scheduled collection and incremental updates are outside this exercise.
 
-[取得対象と定義](../sources/data-intake-inventory.md)から1系列を選び、提供元、行粒度、キー、単位、受渡・公表・取得の各時刻、欠損、利用条件を確認する。公表時刻が不明な場合は、取得時刻や仮定した利用可能時刻で置き換えて説明しない。
+## 1. Explain input versions and timing
 
-`tests/unit/data/test_ingestion.py`では、重複・欠損・不正形式、期待ハッシュとの不一致、進行年度の追記と固定期間内の訂正を確認できる。実データのハッシュを変更して通過させず、テスト用入力の変更と期待する停止を追う。
+Select a series from the [data inventory](../sources/data-intake-inventory.md) and identify provider, grain, keys, units, delivery, publication and retrieval times, missing values and terms. When publication time is unknown, identify it as unknown and keep retrieval and assumed availability times distinct.
 
-## 2. 再実行の同値性を定義する
+`tests/unit/data/test_ingestion.py` covers duplicates, gaps, malformed records, hash mismatches, appends during the current fiscal year and corrections inside a pinned period. Trace how test input changes trigger the expected stops. Leave real-data hashes intact.
 
-入力版、設定、変換コードを固定した再実行では、分析が受け取る論理内容を比較する。実行ID、取得日時、選択日時は運用記録であり、同じ値になるとは限らない。訂正された入力は新しい版として扱う。
+## 2. Define equivalent reruns
 
-`tests/unit/core/test_database_fingerprint.py`は、取得時刻だけの差を無視し、分析値の変更を別の入力内容として検出することを確認する。`tests/unit/warehouse/test_publisher.py`は、同じ完了runを再反映してもDBの内容と入力版が変わらないことを確認する。後者だけで取得から変換までの全経路の再現性を証明したことにはならない。
+With input vintage, settings and transformations fixed, compare the logical content the analysis receives. Run IDs, retrieval times and selection times are operational records and may differ. A corrected input constitutes a new version.
 
-## 3. 保存失敗と読取り側の動作を確認する
+`tests/unit/core/test_database_fingerprint.py` checks that changes in retrieval time alone are ignored while analytical value changes are detected. `tests/unit/warehouse/test_publisher.py` verifies that republishing the same completed run preserves database contents and input versions. The latter test alone cannot establish end-to-end reproducibility from retrieval through transformation.
 
-反映処理は[warehouse/publisher.py](../../src/jepx_market_analytics/warehouse/publisher.py)にあり、完了記録と品質結果を検査した後、DB、台帳の順で置換する。書込み側の排他と、読取り側のハッシュ検査は別の責務である。
+## 3. Check write failures and reader behavior
 
-| 条件 | 合成入力で検査する結果 |
+[warehouse/publisher.py](../../src/jepx_market_analytics/warehouse/publisher.py) checks completion and quality records, then replaces the database followed by the catalog. Writer exclusion and reader-side hash validation serve separate purposes.
+
+| Condition | Expected result with synthetic input |
 | --- | --- |
-| 品質不合格のrun | 既存のDBと台帳を変更せず、旧版を読める |
-| DB置換前の例外 | 旧DBと旧台帳を保持し、旧版を読める |
-| DB置換後・台帳置換前の例外 | 新DBと旧台帳の不一致を検出し、読取りを止める |
-| 同じ完了runの再反映 | DBと台帳が整合し、新版を読める |
+| Run fails quality checks | Leave the existing database and catalog unchanged and the previous version readable |
+| Exception before database replacement | Retain both old files and allow reads of the previous version |
+| Exception after database replacement but before catalog replacement | Detect the mismatch between new database and old catalog and stop reads |
+| Republish the same completed run | Restore consistency between the database and catalog and allow reads of the new version |
 
-これらは`test_publisher.py`で一時領域の小さなDuckDBを使って検証する。品質結果のfixtureはpublisher境界を試すための合成記録であり、市場データの全品質条件を検査した結果ではない。市場契約の構築は既存のintegration testで別に確認する。
+`test_publisher.py` uses a small DuckDB in temporary storage. Its synthetic quality fixture exercises the publisher boundary. It does not verify all market data quality requirements. Existing integration tests cover construction of the market data contract separately.
 
-例外注入ではPythonの後処理が動く。強制終了、電源断、ディスク全体の破損、複数ホスト、同時readerの全実行順序までは検証しない。DBと台帳の2ファイルを1つの原子的トランザクションとして置換する実装でもない。
+Python cleanup still runs under exception injection. These tests do not cover forced termination, power loss, total disk corruption, multiple hosts or every possible concurrent reader interleaving. The implementation does not replace both files in one atomic transaction.
 
-## 4. 実行して証拠を残す
+## 4. Run the tests and record evidence
 
-リポジトリルートで次を実行する。外部データの取得、資格情報、有料サービスは不要で、テストは合成入力と一時領域を使う。
+Run the following from the repository root. Tests use synthetic inputs and temporary storage without requiring external data downloads, credentials or paid services.
 
 ```sh
 uv run --locked pytest -q \
@@ -48,22 +50,22 @@ uv run --locked pytest -q \
   tests/integration/test_public_market_pipeline.py
 ```
 
-結果は対象コミットまたは差分、コマンド、成功・失敗、確認した契約、未検証範囲を含めて作業記録へ残す。テストを実行した状態と、本人が仕様を説明できた状態を分ける。
+Record the commit or diff, commands, outcomes, verified contracts and untested areas in the work record. Distinguish test execution from an individual’s ability to explain the specification.
 
-実際の運用障害では[復旧手順](operations.md#失敗時の状態と復旧)に従う。テスト内では完了runをpublisherへ直接渡しているが、完了runの再反映を選ぶ公開CLIは現在ない。通常運用は固定済みRawと設定から全件再構築し、台帳だけを書き換えて復旧扱いにしない。
+For an operational incident, follow [Failure states and recovery](operations.md#failure-states-and-recovery). Tests pass a completed run directly to the publisher, but the public CLI cannot select an existing run for republication. Normally rebuild in full from pinned Raw files and configuration. Editing only the catalog does not restore consistency.
 
-## 5. 次の変更へ適用する
+## 5. Apply the checks to the next change
 
-取得元、スキーマ、変換、公開先を変更するときは、今回変わる契約を1つ以上特定し、正常系と関係する失敗・再実行の証拠を更新する。取得、品質検査、構築、反映、読取りのどこが責務を持つかを、既存のモジュール構成で確認する。
+When changing a provider, schema, transformation or publication destination, identify at least 1 affected contract and update evidence for normal execution, relevant failures and reruns. Trace responsibility to the existing acquisition, quality, build, publication or reader modules.
 
-このテストだけでは、継続的に取得したデータの鮮度、取得漏れ、再試行、実環境での復旧や費用は確認できない。
+These tests alone cannot verify freshness under continuous collection, missed downloads, retries, real-world recovery or costs.
 
-学習時の確認点は次の3つとする。未回答は理解未確認として残す。
+Use 3 questions to check understanding. Leave unanswered questions unverified.
 
-1. 同じURLから取得したファイルの訂正と、同じ入力版の再実行をどう区別するか。
-2. DB置換後に台帳の置換が失敗すると、読取り側は何を根拠に止まるか。
-3. この実装が検知する不整合と、無停止提供・遠隔復旧の保証はどう異なるか。
+1. How do you distinguish a correction at the same URL from a rerun of the same input version?
+2. What evidence causes readers to stop when catalog replacement fails after database replacement?
+3. How does inconsistency detection differ from guarantees of uninterrupted service or remote recovery?
 
-## 設計原則の参考
+## Design reference
 
-[Airflow Best Practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html)は、タスクの再試行で不完全な結果や重複を残さず、処理対象を固定する考え方を示している。本プロジェクトは既存の全件再構築と版の選択で契約を検証し、Airflowの導入は前提としない。
+[Airflow Best Practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html) describes fixing the scope of work and avoiding incomplete or duplicate outputs on retries. This project checks those properties through its existing full rebuild and version selection procedures. It does not require Airflow.

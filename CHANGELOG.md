@@ -1,6 +1,6 @@
 # Changelog
 
-このファイルには、公開用履歴の起点以降に行った利用者向けの変更を記録する。
+This changelog covers user-facing changes since the first public commit.
 
 ## Unreleased
 

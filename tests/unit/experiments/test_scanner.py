@@ -118,7 +118,7 @@ def test_scanner_does_not_claim_hash_verification_when_disabled(tmp_path: Path) 
 
 
 def test_scanner_uses_only_valid_sha256_metadata(tmp_path: Path) -> None:
-    """説明文字列をhash列へ入れず、次の有効な正本または実測値を使う"""
+    """run.json の不正なハッシュを除き、他の記録や計算結果から SHA-256 を取得する"""
     artifact_root = tmp_path / "artifacts"
     run_directory = create_complete_run(
         artifact_root,

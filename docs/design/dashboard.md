@@ -1,62 +1,64 @@
-# 静的分析ダッシュボード
+# Static analysis dashboard
 
-更新日：2026-12-17
+[日本語](../ja/design/dashboard.md) · [Documentation](../README.md)
 
-## 目的
+Updated 2026-12-17
 
-GitHubを、ソースコードの保管場所に加えて、固定した分析結果を確認する入口として使う。対象は公開市場データから作成した事後分析であり、リアルタイム監視、取引画面、事業者固有のポジション管理は扱わない。
+## Purpose
 
-READMEと分析結果レポートは、分析の目的、代表値、再現方法に加え、分析フロー、市場入力とEDA、価格感応度、連系線混雑、9エリア予測、特徴量追加比較、ファンダメンタルズ、VaRバックテスト、TDA、翌日価格曲線シナリオの静的図を示す。GitHub Pages向けの静的画面は、市場概況、9エリアの予測・リスク比較、公開ファンダメンタルズ、翌日予測、連系線混雑、リスク計測、データ利用可否を1つの技術レポートとして表示する。装飾的なヒーロー領域、開発優先度、進捗カードは使わず、対象期間、定義、比較値、境界別表、制約の順で読める構成とした。
+GitHub provides access to both source code and recorded analytical results. The dashboard covers retrospective analysis of public market data. It offers no real-time monitoring, trading interface or firm-specific position management.
 
-視覚表現は[可視化規約](../reference/visualization-style.md)と同じ査読論文調にそろえる。白地、細い罫線、標準ウェイトの見出し、抑制した青と灰を使い、各図には対象、指標、単位、条件、制約を近接して置く。書体そのものを論文調の根拠とせず、情報階層、余白、共通尺度、凡例と注記の配置を優先する。
+The README and reports describe objectives, selected results and reproduction steps. Static figures cover the analysis flow, market inputs and EDA, price sensitivity, interconnector congestion, 9-area forecasts, feature comparisons, fundamentals, VaR backtests, TDA and next-day curve scenarios. The GitHub Pages site combines a market overview, 9-area forecast and risk comparisons, public fundamentals, next-day forecasts, congestion, risk and data eligibility in a technical report. It presents dates, definitions, comparisons, boundary tables and limitations in order, omitting decorative banners, development priorities and progress cards.
 
-Pagesへの公開ワークフローは`.github/workflows/dashboard-pages.yml`に定義している。`main`へのプッシュと手動実行を契機とするが、リポジトリが公開状態の場合だけ生成・配信する。リポジトリが非公開の場合はジョブが実行されないため、サイトは公開されない。公開前は`make dashboard`で`site/`を生成し、GitHub Actionsの`Dashboard preview`を手動実行して成果物を確認する。`site/`は生成物としてGit管理外に置く。
+Follow the journal conventions in the [visualization guide](../reference/visualization-style.md). Use a white background, thin rules, regular-weight headings and restrained blues and grays. Keep the subject, metric, unit, conditions and limitations next to each figure. Prioritize hierarchy, spacing, common scales, legends and annotation placement over any particular typeface.
 
-## 表示内容
+`.github/workflows/dashboard-pages.yml` defines the Pages workflow. Pushes to `main` and manual dispatches trigger it. The job builds and deploys only for a public repository. A private repository skips the job and publishes no site. Before release, run `make dashboard` to generate `site/` and manually run `Dashboard preview` in GitHub Actions to inspect the artifact. Keep the generated `site/` out of Git.
 
-1. **市場概況**：平均・最高システムプライス、平均約定量、エリア差発生率
-2. **月次推移**：月次平均システムプライス
-3. **エリア価格差**：9エリアの平均絶対価格差
-4. **9エリア比較**：各エリアの価格分布、単純基準と最良予測モデル、ローリングVaR検証
-5. **公開ファンダメンタルズ**：日次・月次の観測数と価格との同時点相関
-6. **翌日予測**：共通6候補・特徴量条件のMAE、RMSE、区間被覆率と、東京4起点の順位安定性
-7. **連系線分析**：混雑・非混雑別の価格分離率、価格差、価格感応度
-8. **境界別集計**：13連系線・フェンスの利用率、混雑率、価格分離率
-9. **リスク計測**：95%・99%水準のVaRとExpected Shortfall
-10. **バックテスト**：ローリングVaRの超過率、Kupiec検定、連続超過区間、Expected Shortfall残差、条件別の超過集中
-11. **翌日価格曲線シナリオ**：5つの日次状態モデルによる48コマ共同分布、翌日累積コストVaR・Expected Shortfall、ローリング検証の要約
-12. **データ利用可否**：自動取得、加工結果の公開条件、採否
+## Dashboard contents
 
-連系線の全体値は境界と30分コマの組を等しく重み付けした集計である。複数エリアを含むフェンスは、片側のエリア価格が一致するコマだけ境界価格を表示する。画面上の注記を省略せず、混雑との同時発生と因果効果を区別する。
+1. **Market overview** shows mean and maximum system prices, mean cleared volume and the frequency of area price differences.
+2. **Monthly trend** tracks the mean system price each month.
+3. **Area spreads** show the mean absolute price difference for each of 9 areas.
+4. **9-area comparison** covers price distributions, simple baselines, the best forecast model and rolling VaR tests by area.
+5. **Public fundamentals** report daily and monthly observation counts and contemporaneous correlations with price.
+6. **Day-ahead forecasts** show MAE, RMSE and interval coverage by common candidate and feature set for 6 candidates, plus ranking stability over 4 Tokyo origins.
+7. **Interconnectors** compare price separation rates, spreads and price sensitivity with and without congestion.
+8. **Boundary summaries** report utilization, congestion and separation rates for 13 interconnectors and fences.
+9. **Risk estimates** give VaR and expected shortfall at 95% and 99%.
+10. **Backtests** report rolling VaR exceedance rates, the Kupiec test, runs of exceedances, expected shortfall residuals and concentration by condition.
+11. **Next-day price curves** show the joint distribution of 48 prices under 5 daily state models, VaR and expected shortfall of cumulative next-day costs, and rolling validation summaries.
+12. **Data eligibility** documents automated retrieval, conditions for publishing processed results and inclusion decisions.
 
-## 入力契約
+Interconnector totals weight each boundary–half-hour pair equally. For a fence spanning multiple areas, display a boundary price only when the prices on each side agree within that side. Keep the on-screen notes distinguishing concurrence with congestion from causal effects.
 
-市場概況、連系線分析、東京の予測・ファンダメンタルズ・コマ別リスク計測には`docs/results/dashboard-public-analysis-v2.json`の集計を使う。翌日価格曲線と日次VaRは[修正後のv3](../results/path-risk-v3.md)から読み込む。全国比較は`docs/results/area-comparison-v1.json`を入力とし、9エリアの分布、6候補×9エリアの54モデル・エリア組、5方式・2水準の90リスク検証組、入力ハッシュを別の厳格なモデルで検査する。これらのJSONは公開可能な派生集計と、入力・計算結果を識別するSHA-256だけを含む。Pydanticの厳格なモデルで、期間、9エリア、13境界、6つの予測候補、ファンダメンタルズ相関、5つの日次状態モデルとそのローリング検証、東京4起点の予測比較、リスク手法、バックテスト10組、ハッシュ形式を検査してからHTMLへ埋め込む。
+## Input contract
 
-予測、ファンダメンタルズ、翌日価格曲線シナリオ、複数起点予測の正本は、それぞれ`price-forecast-fundamentals-v1.json`、`fundamentals-eda-v1.json`、`path-risk-v3.json`、`price-forecast-rolling-v1.json`である。翌日価格曲線は翌日48コマの同時分布を表す。過去の図の再生成用にv2の入力は保持する。
+Use `docs/results/dashboard-public-analysis-v2.json` for the market overview, interconnectors, Tokyo forecasts, fundamentals and interval risk. Read next-day curves and daily VaR from [corrected v3](../results/path-risk-v3.md). For the national comparison, a separate strict model validates `docs/results/area-comparison-v1.json`, including distributions for 9 areas, 54 combinations of 6 candidates and 9 areas, 90 risk tests across 5 methods and 2 levels, and input hashes. These files contain only publishable aggregates and SHA-256 identifiers for inputs and calculations. Before embedding data in HTML, strict Pydantic models check dates, 9 areas, 13 boundaries, 6 forecast candidates, fundamentals correlations, 5 daily state models and their rolling tests, 4 Tokyo origins, risk methods, 10 backtest combinations and hash formats.
 
-静的サイトの生成時にv3のSHA-256を確認し、固定時点の推定値とローリング検証の5方式・2水準を一緒に取り込む。日次の検証期間、各方式の超過数・観測日数・超過率、設定、出典ハッシュを正本と照合する。版の取り違えや欠落があれば既存の配信ファイルを置き換える前に停止する。画面では元の市場集計の実行日と日次リスクの検証期間を分け、同じ368日の再分析であることを明記する。
+Use `price-forecast-fundamentals-v1.json` for forecasts, `fundamentals-eda-v1.json` for fundamentals, `path-risk-v3.json` for next-day curves and `price-forecast-rolling-v1.json` for multiple-origin forecasts. A next-day curve describes the joint distribution of 48 prices. Retain v2 inputs for regenerating historical figures.
 
-ローリング検証の正本となる機械可読結果は`docs/results/risk-backtest-v1.json`である。ダッシュボードJSONは、この結果と`configs/risk-backtest.toml`のSHA-256を保持する。
+At build time verify the v3 SHA-256 and load the fixed-origin estimates alongside all 5 methods and 2 levels of rolling evaluation. Check the daily test period, exceedance counts, days observed and rates for each method, configuration and source hashes against `path-risk-v3.json`. Stop before replacing the existing site if a version differs or data are missing. Distinguish the original market aggregation run date from the daily risk evaluation period and identify the latter as a reanalysis of the same 368 days.
 
-連系線の正本となる機械可読結果は、`docs/results/interconnector-market-state-v1.json`と`docs/results/interconnector-boundary-summary-v1.csv`である。ダッシュボードJSONには両ファイルと方向設定のSHA-256を記録し、手作業で異なる値を混入させない。
+Read rolling backtest results from `docs/results/risk-backtest-v1.json`. The dashboard JSON stores SHA-256 hashes for this file and `configs/risk-backtest.toml`.
 
-データ利用可否は[データソースと利用可否](../sources/data-sources.md)の2つの表から生成する。利用条件の正本をJSONやHTMLへ重複させず、サイト生成のたびに判断台帳を読み取る。
+Read interconnector results from `docs/results/interconnector-market-state-v1.json` and `docs/results/interconnector-boundary-summary-v1.csv`. Record hashes of both files and the direction settings in the dashboard JSON to prevent inconsistent manual entries.
+
+Each dashboard build reads the 2 eligibility tables in `docs/sources/data-sources.md`. See [Data sources and eligibility](../sources/data-sources.en.md) for the English translation. The build generates the corresponding JSON and HTML, so there is no need to maintain separate copies there.
 
 ```mermaid
 flowchart LR
-    A[固定した派生結果] --> D[入力検証]
-    A2[9エリア比較結果] --> D
-    B[データ利用可否の正本文書] --> D
-    C[HTML・CSS・JavaScript] --> E[静的サイト生成]
+    A[Recorded derived results] --> D[Input validation]
+    A2[9-area comparison] --> D
+    B[Data source eligibility register] --> D
+    C[HTML, CSS and JavaScript] --> E[Static site build]
     D --> E
     E --> F[site/]
-    F --> G[プレビュー成果物]
-    F -. リポジトリ公開時 .-> H[Pages成果物]
+    F --> G[Preview artifact]
+    F -. Public repository only .-> H[Pages artifact]
     H --> I[GitHub Pages]
 ```
 
-## 生成と確認
+## Build and verification
 
 ```sh
 make figures
@@ -64,19 +66,19 @@ make dashboard
 make validate-dashboard
 ```
 
-生成結果は`site/index.html`を直接開いて確認できる。エリア切替とPlotlyによるホバー、ズーム、系列表示の切替は、埋め込み済みの集計だけを参照し、追加の通信を行わない。公開文書用の図は`docs/assets/`へ13個のSVGとして生成する。分析フロー図に加え、市場概況と集約前の1日48コマ、価格感応度、連系線状態、9エリア比較、特徴量追加比較、複数起点予測、ファンダメンタルズ、ローリングVaR、TDA、翌日価格曲線のリスク比較、固定抽出した5方式のシナリオ曲線と点別分布、価格曲線シナリオのローリング検証を、固定結果JSONからMatplotlibで描画する。分析データをHTMLへ埋め込むため、閲覧時にローカルAPIや提供元へ接続しない。検査では、固定結果のデータ契約、利用可否表の読み取り、静的ファイルの構成、ローカル絶対パスと非公開データ提供元の混入を確認する。
+Open `site/index.html` directly. Area changes, hover, zoom and series toggles use embedded aggregates without network requests. Generate 13 public SVGs in `docs/assets/`. In addition to the analysis flow, Matplotlib draws the market overview and 1 unaggregated day of 48 intervals, price sensitivity, interconnector states, 9-area comparison, feature additions, rolling-origin forecasts, fundamentals, rolling VaR, TDA, curve risk comparison, fixed samples of curves and pointwise distributions for 5 methods, and rolling scenario evaluation from recorded JSON. Embedding the data in HTML avoids contact with local APIs or providers when browsing. Check data contracts, eligibility table parsing, static file layout and the absence of absolute local paths and nonpublic providers.
 
-## 公開手順
+## Publication procedure
 
-1. 公開前レビューを完了してから、リポジトリを公開状態へ変更する。
-2. GitHubの`Settings > Pages`で、公開元に`GitHub Actions`を選ぶ。
-3. `Dashboard Pages`を手動実行し、生成、検証、配信の完了と公開URLを確認する。
-4. 公開URLをREADMEとGitHub Aboutへ追加する。以後は`main`へのpushで同じワークフローが更新する。
+1. Complete the release review before making the repository public.
+2. In GitHub `Settings > Pages` select `GitHub Actions` as the publishing source.
+3. Run `Dashboard Pages` manually and confirm build, validation, deployment and the published URL.
+4. Add the URL to the README and GitHub About. Subsequent pushes to `main` update the site with the same workflow.
 
-リポジトリの公開状態への変更だけではワークフローは起動しないため、初回は手動実行する。公開前にワークフローを手動実行しても、公開状態の条件を満たさないジョブは実行されない。
+A visibility change alone does not trigger the workflow, so the first run is manual. Even a manual run before publication skips jobs whose public-repository requirement is unmet.
 
-## 公開境界
+## Publication limits
 
-Pagesへ含めるのは、検査済みJSONを埋め込んだHTML、CSS、JavaScriptと、同梱した`plotly.min.js`だけである。元CSV、DuckDB、取得時の応答、全期間の個別コマ、個別設備の明細は配信しない。Plotlyは、月次価格、エリア差、9エリア予測、VaR比較で値と系列を探索するために使う。ライブラリ本体を生成時にPython packageから取り出してサイトへ含めるため、外部CDN、Webフォント、分析APIには依存しない。
+Pages contains only HTML with validated JSON, CSS, JavaScript and bundled `plotly.min.js`. Exclude original CSVs, DuckDB, retrieval responses, full-history interval data and unit details. Plotly supports inspecting values and series for monthly prices, area spreads, 9-area forecasts and VaR. The build extracts the library from its Python package and bundles it locally, with no external CDN, web fonts or analysis API.
 
-表示値は丸めるが、埋め込みJSONには検査済みの数値を保持する。通常は集計値を公開し、データ利用条件を再確認したJEPX価格に限って、固定ルールで選んだ1日の48コマを市場入力の例として公開する。全期間の30分値、元CSV、DuckDBは公開しない。新しいデータを追加する場合は、先に[データソースと利用可否](../sources/data-sources.md)を更新し、公開可能と判断した値だけを入力契約へ追加する。
+Round displayed values while retaining validated numbers in embedded JSON. Normally publish aggregates only. The exception is a reproducibly selected day of 48 JEPX prices, shown as sample market input after rechecking the terms. Exclude full-period half-hour prices, original CSVs and DuckDB. Before adding new data, update `docs/sources/data-sources.md` and its [English translation](../sources/data-sources.en.md). Include only fields cleared for publication in the input contract.

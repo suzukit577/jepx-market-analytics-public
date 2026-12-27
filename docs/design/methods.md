@@ -1,6 +1,6 @@
 # How the forecasts and risk estimates were tested
 
-[Overview](../../README.md) · [Results](../results/findings.md) · [日本語の分析設計](analysis-design.md)
+[Overview](../../README.md) · [Results](../results/findings.md) · [日本語の分析設計](../ja/design/analysis-design.md)
 
 ## Time and location
 

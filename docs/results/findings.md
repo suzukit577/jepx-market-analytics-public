@@ -1,6 +1,6 @@
 # What the backtests found
 
-[Overview](../../README.md) · [Methods](../design/methods.md) · [日本語の分析レポート一覧](README.md)
+[Overview](../../README.md) · [Methods](../design/methods.md) · [Report index](README.md) · [日本語の分析レポート一覧](../ja/results/README.md)
 
 ## Regional prices
 

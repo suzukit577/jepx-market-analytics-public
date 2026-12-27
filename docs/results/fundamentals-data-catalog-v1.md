@@ -1,5 +1,7 @@
 # 公開ファンダメンタルズ・データカタログ
 
+[English](fundamentals-data-catalog-v1.en.md) · [文書一覧](../ja/index.md)
+
 JEPX公開市場DBへ、OCCTO需要・ユニット別発電、気象庁観測、財務省貿易統計を追加したローカルDuckDBの構造を示す。DB本体とRaw明細はGit管理へ含めない。
 
 - DuckDB SHA-256：`a1a0304e8b449aed471e402c68c423129db83f5201c055c081ac637d074b4e14`
@@ -161,4 +163,4 @@ JEPX公開市場DBへ、OCCTO需要・ユニット別発電、気象庁観測、
 
 ## 読み方
 
-Silverは検査済みの公表値、Goldは複数分析で共有する結合・集計である。発電量の空欄は停止を意味する0と区別し、燃料輸入単価は全国CIF輸入額を数量で割った月次proxyである。層間処理は[メダリオンアーキテクチャ](../design/medallion-architecture.md)を参照する。
+Silverは検査済みの公表値、Goldは複数分析で共有する結合・集計である。発電量の空欄は停止を意味する0と区別し、燃料輸入単価は全国CIF輸入額を数量で割った月次proxyである。層間処理は[メダリオンアーキテクチャ](../ja/design/medallion-architecture.md)を参照する。

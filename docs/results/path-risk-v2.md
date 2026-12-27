@@ -1,89 +1,91 @@
-# 翌日48コマ価格曲線の日次状態モデル比較
+# Comparing daily state models for the 48 next-day prices
 
-更新日：2026-10-13
+[日本語](../ja/results/path-risk-v2.md) · [Documentation](../README.md)
 
-> **履歴結果の注意**：このv2で使った日次OUは48コマへ独立なinnovationを与えており、累積損失の裾を構造的に過小評価する。OUのCRPS、Energy Score、VaR、Expected Shortfallと、それらに基づく方式間の結論は無効である。現行`path-risk-v3`は48次元innovation共分散を推定するが、再計算結果はまだ公開していない。
+Updated 2026-10-13
 
-## 分析の読み方
+> **Warning about the historical results.** In v2, the daily Ornstein–Uhlenbeck (OU) model generated independent innovations for the 48 intervals. This specification systematically understated the tail of cumulative losses. The OU values for CRPS, energy score, VaR and expected shortfall, and comparisons based on those values, are invalid. The corrected `path-risk-v3` estimates a 48-dimensional innovation covariance matrix. The recalculation was unpublished at the time of this v2 report. See the [subsequent v3 evaluation](path-risk-v3.md).
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 翌日48コマを同じ日次状態として生成する方式を、累積購入損失と共同価格分布の両面で比較する。 |
-| 確認する必要があること | 同じ365日校正窓と48次元状態で、裾の被覆、コマ別区間、周辺分布、コマ間依存を再現できるか。 |
-| 見るもの | 95%・99%累積損失超過率、点別被覆率、CRPS、Energy Score、コマ間innovation相関。 |
-| この結果から言えること | 再標本化方式の履歴値は記述できるが、日次OUの独立innovationにより方式間比較が壊れているため、v3再計算前に採用方式は決められない。 |
+| Purpose | Compare methods that treat the next day’s 48 prices as one daily state, evaluating both cumulative purchase losses and the joint price distribution. |
+| Question | With a common 365-day calibration window and a 48-dimensional state, can the methods reproduce tail coverage, interval-specific ranges, marginal distributions and dependence between intervals? |
+| Measures | Exceedance rates for 95% and 99% cumulative loss VaR, pointwise coverage, continuous ranked probability score (CRPS), energy score and correlation of innovations across intervals. |
+| Scope of the conclusion | Historical bootstrap results remain descriptive. Independent innovations in daily OU invalidated comparisons across methods. A choice of method had to await recalculation in v3. |
 
-## 目的
+## Objective
 
-翌日の48受渡コマを1つの48次元状態として生成し、各コマ1 MWhを購入する累積コスト損失のVaR・Expected Shortfallと、価格分布そのものの校正を比較した。旧v1で受渡コマを48ステップの時系列として扱っていたGBM、逐次OU、ジャンプ拡散、レジーム切替は、評価対象と状態定義が一致しないため削除した。
+The study generated the next day’s 48 delivery prices as a single 48-dimensional state. It compared value at risk (VaR) and expected shortfall for the cumulative change in the cost of buying 1 MWh per interval, a unit-exposure benchmark, and assessed calibration of the price distribution. The study dropped geometric Brownian motion (GBM), sequential OU, jump diffusion and regime switching from v1. Each treated delivery intervals as a 48-step time series, a state definition that did not match the evaluation target.
 
-比較する5方式は、乗法・加法の日次ベクトル再標本化、EWMAフィルタ付き日次ベクトル再標本化、5因子の正規モデル、コマ別の日次OUである。再標本化3方式と因子正規は前日から翌日への48次元変化を同時に生成した。一方、公開済みv2の日次OUだけはコマ別innovationを独立生成しており、共同分布の比較条件を満たしていなかった。
+The 5 methods were multiplicative and additive resampling of daily vectors, resampling with an exponentially weighted moving average (EWMA) filter, a 5-factor Gaussian model and daily OU by interval. The 3 bootstrap methods and the Gaussian factor model generated the 48-dimensional change from one day to the next jointly. Only daily OU in the published v2 generated independent innovations by interval, violating the conditions for comparing joint distributions.
 
-乗法再標本化は過去の同日48次元対数変化を前日価格へ掛ける。このため、低価格日の大きな対数変化を高価格の基準曲線へ掛けると絶対変化が拡大し、少数の上側経路がExpected Shortfallを押し上げる。0.01円/kWhの価格下限と1,000円/kWhの分析上限が裾へ与える感度は未検証である。
+The multiplicative bootstrap applies growth factors derived from a single historical day’s 48 log changes to the previous day’s prices. A large log change from a low-price day applied to a high reference curve amplifies the absolute change. A few upper-tail paths can then raise expected shortfall. Sensitivity of the tail to the 0.01 JPY/kWh price floor and 1,000 JPY/kWh analytical ceiling remains untested.
 
-| 固定パラメータ | 値 |
+| Fixed parameter | Value |
 | --- | ---: |
-| 全期間シナリオ数 | 100,000 |
-| ローリングの評価日・方式当たりシナリオ数 | 2,000 |
-| 校正窓 | 365日 |
-| EWMA半減期 | 30日 |
-| EWMA初期化 | 20日 |
-| 因子数 | 5 |
-| 価格下限 | 0.01円/kWh |
-| 分析上限 | 1,000円/kWh |
+| Scenarios for the full-sample comparison | 100,000 |
+| Rolling scenarios per evaluation day and method | 2,000 |
+| Calibration window | 365 days |
+| EWMA half-life | 30 days |
+| EWMA initialization | 20 days |
+| Factor count | 5 |
+| Price floor | 0.01 JPY/kWh |
+| Analytical ceiling | 1,000 JPY/kWh |
 
-## 固定時点のリスク量
+## Risk at a fixed forecast origin
 
-| 方式 | 95% VaR | 95% Expected Shortfall |
+| Method | 95% VaR (million JPY) | 95% expected shortfall (million JPY) |
 | --- | ---: | ---: |
-| 乗法再標本化 | 0.284百万円 | 2.462百万円 |
-| 加法再標本化 | 0.169百万円 | 0.226百万円 |
-| EWMA再標本化 | 0.280百万円 | 0.388百万円 |
-| 因子正規 | 0.163百万円 | 0.204百万円 |
-| 日次OU | 0.063百万円 | 0.072百万円 |
+| Multiplicative bootstrap | 0.284 | 2.462 |
+| Additive bootstrap | 0.169 | 0.226 |
+| EWMA bootstrap | 0.280 | 0.388 |
+| Gaussian factor model | 0.163 | 0.204 |
+| Daily OU | 0.063 | 0.072 |
 
-旧v1のパラメトリック方式で生じた12〜16百万円の95% VaRは再現しなかった。あの差は過程名だけの差ではなく、48コマを逐次ステップとして分散を累積した仕様の影響を強く含んでいた。
+The 95% VaR estimates of 12–16 million JPY from the v1 parametric models did not recur. Much of that difference reflected the accumulation of variance across 48 sequential steps. The choice of process alone cannot explain it.
 
-![5方式の翌日価格曲線シナリオと点別分位帯](../assets/path-behavior-v2.svg)
+![Next-day price scenarios and pointwise quantile bands for 5 methods](../assets/path-behavior-v2.svg)
 
-## 368日のローリング検証
+## Rolling backtest over 368 days
 
-各評価日の直前365日で再校正し、各方式2,000曲線を生成した。
+For each evaluation day, each method was recalibrated on the preceding 365 days and generated 2,000 curves.
 
-| 方式 | 95%超過率 | 95%点別被覆率 | 平均CRPS | Energy Score | 95% Kupiec p値 |
+| Method | 95% VaR exceedance rate | 95% pointwise coverage | Mean CRPS | Energy score | Kupiec p-value at 95% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 乗法再標本化 | 2.72% | 92.12% | 2.629 | 3.708 | 0.0284 |
-| 加法再標本化 | 6.25% | 89.44% | 2.469 | 3.332 | 0.2888 |
-| EWMA再標本化 | 4.08% | 92.99% | 2.384 | 3.189 | 0.4015 |
-| 因子正規 | 7.61% | 88.28% | 2.449 | 3.280 | 0.0324 |
-| 日次OU | 46.20% | 87.87% | **2.297** | **3.089** | <0.0001 |
+| Multiplicative bootstrap | 2.72% | 92.12% | 2.629 | 3.708 | 0.0284 |
+| Additive bootstrap | 6.25% | 89.44% | 2.469 | 3.332 | 0.2888 |
+| EWMA bootstrap | 4.08% | 92.99% | 2.384 | 3.189 | 0.4015 |
+| Gaussian factor model | 7.61% | 88.28% | 2.449 | 3.280 | 0.0324 |
+| Daily OU | 46.20% | 87.87% | **2.297** | **3.089** | <0.0001 |
 
-CRPSとEnergy Scoreは小さい方がよい。ただし、日次OUの最小値はコマ間innovation相関を落とした誤仕様から得た値であり、OU型モデル一般の性質ではない。Energy Scoreは高次元の依存誤りに鈍感な場合もあるため、この表からOUを採用・棄却せず、v3の累積損失被覆と依存診断で再評価する。
+Lower CRPS and energy scores are better. Daily OU’s minima here arose from a misspecified model that omitted correlation between interval innovations. They do not characterize OU models generally. The energy score can be insensitive to dependence errors in high dimensions. Decisions about OU therefore require the v3 cumulative loss coverage and dependence diagnostics. This table alone cannot support adoption or rejection.
 
-加法再標本化は95%で23回、99%で7回超過し、日単位Kupiec p値はそれぞれ0.289、0.122だった。EWMA再標本化も95%・99%の双方で日単位の無条件被覆を棄却されなかった。因子正規は95%で28回、99%で15回超過し、両水準で棄却された。非棄却はモデルの正しさを証明しない。
+The additive bootstrap produced 23 exceedances at 95% and 7 at 99%. The corresponding daily Kupiec p-values were 0.289 and 0.122. The daily test also failed to reject unconditional coverage for the EWMA bootstrap at either 95% or 99%. The Gaussian factor model had 28 exceedances at 95% and 15 at 99% and was rejected at both levels. Failure to reject does not establish that a model is correct.
 
-![価格曲線シナリオのVaRと点別区間における観測率と名目率の差](../assets/path-risk-backtest-v2.svg)
+![Differences between observed and nominal rates for VaR and pointwise price intervals](../assets/path-risk-backtest-v2.svg)
 
-## 何が言えるか
+## Interpretation and limits
 
-- 48コマを日次状態にそろえると、旧逐次モデルの極端に広い損失分布は消えた
-- 加法再標本化は乗法版よりCRPSとEnergy Scoreを改善し、累積損失VaRの95%・99%被覆も棄却されなかった
-- EWMA再標本化は加法版より分布スコアをさらに改善し、95%超過率も4.08%となった
-- 公開済みv2の日次OUは独立innovationという実装条件のため裾を大幅に過小評価し、OU型モデル一般の評価には使えない
-- 結果は東京、直前365日窓、固定したEWMA半減期と因子数に限られ、校正済み確率予測としての採用を意味しない
+- Representing all 48 intervals as a daily state removed the extremely wide loss distributions of the earlier sequential models.
+- The additive bootstrap improved both CRPS and energy score over the multiplicative bootstrap. Tests did not reject cumulative loss VaR coverage at 95% or 99%.
+- EWMA resampling improved both distribution scores further relative to additive resampling. Its 95% VaR exceedance rate was 4.08%.
+- Independent innovations caused the published v2 daily OU implementation to understate the tail substantially. This result cannot support a general assessment of OU models.
+- These findings apply only to Tokyo with the preceding 365-day window, fixed EWMA half-life and fixed factor count. They do not justify adoption as a calibrated probabilistic forecast.
 
-## 来歴と再生成
+## Provenance and reproduction
 
-- 実行ID：`path-risk-v2-20261012T025100Z-5d810ffc`
-- 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
-- 設定SHA-256：`5d8d4f349b53374f1c1c237882ce3ddecd63e09721b24c88b5e509cc76d221e9`
-- 固定結果：[要約JSON](path-risk-v2.json)・[固定時点CSV](path-risk-v2.csv)
+- Run ID `path-risk-v2-20261012T025100Z-5d810ffc`
+- Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
+- Configuration SHA-256 `5d8d4f349b53374f1c1c237882ce3ddecd63e09721b24c88b5e509cc76d221e9`
+- Archived results include the [summary JSON](path-risk-v2.json) and [fixed-origin CSV](path-risk-v2.csv).
 
 ```sh
 git worktree add ../jepx-market-analytics-path-risk-v2 f79945f
 make -C ../jepx-market-analytics-path-risk-v2 path-risk
 ```
 
-現行HEADの`make path-risk`は修正版`path-risk-v3`を実行するため、この固定結果とは一致しない。
+At the current HEAD, `make path-risk` runs the corrected `path-risk-v3` and will not reproduce these archived values.
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成
+The analysis uses processed data published by the Japan Electric Power Exchange (JEPX).

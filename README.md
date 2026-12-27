@@ -1,6 +1,6 @@
 # JEPX Market Analytics
 
-[日本語](docs/ja/README.md) · [Interactive dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Methods](docs/design/methods.md) · [Results](docs/results/findings.md)
+[日本語](docs/ja/README.md) · [Documentation](docs/README.md) · [Interactive dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) · [Methods](docs/design/methods.md) · [Results](docs/results/findings.md)
 
 Can yesterday’s electricity prices help predict tomorrow’s bill? Japan’s day-ahead market quotes a price for each of 48 half-hour intervals. This study asks two questions about those prices. How accurately can we predict each interval? How often does the increase in a day’s purchase cost exceed a model’s estimate of the risk?
 
@@ -28,7 +28,7 @@ Open `site/index.html`. You can explore the results without fetching market data
 | When did area prices diverge? | [Market and interconnector results](docs/results/findings.md#regional-prices) |
 | What was known when the model made a forecast? | [Timing and baselines](docs/design/methods.md#day-ahead-forecasts) |
 | How well did the models capture tail risk? | [Daily losses](docs/results/findings.md#daily-purchase-costs) |
-| Where do the numbers come from? | [Source terms](docs/sources/data-sources.md), [data flow](docs/overview/data-flow.md) and [data catalog](docs/results/data-catalog-v1.md) in Japanese |
+| Where do the numbers come from? | [Source terms](docs/sources/data-sources.en.md), [data flow](docs/overview/data-flow.md) and [data catalog](docs/results/data-catalog-v1.en.md) |
 
 ## Study design
 
@@ -41,7 +41,7 @@ The market analysis aligns prices and interconnector flows on the same half-hour
 | Estimate large cost increases | How often does loss exceed VaR? | Exceedance frequency, runs and distribution scores | Calibration for a fixed purchase |
 | Evaluate additional inputs | Do new features reduce error? | Paired differences from forecasts using market history | Limited to the features and time periods tested |
 
-The [project map in Japanese](docs/overview/project.md#プロジェクトの構成) groups these studies with the source data and processing steps.
+The [project map](docs/overview/project.md#project-structure) groups these studies with the source data and processing steps.
 
 ## Main results
 
@@ -57,7 +57,7 @@ Adding all lagged observations of demand, weather and generation together with d
 
 ## Reproducing the results
 
-The commands below fetch day-ahead prices and price sensitivity from [JEPX](https://www.jepx.jp/) and interconnector flows from [OCCTO](https://www.occto.or.jp/institution/keitoujouhou/) through 3 October 2026. No credentials are required. Files go to `data/raw/`. Downloads stop if the bytes differ from the pinned hashes. Review the [provider-specific terms](docs/sources/data-sources.md) before redistributing any results.
+The commands below fetch day-ahead prices and price sensitivity from [JEPX](https://www.jepx.jp/) and interconnector flows from [OCCTO](https://www.occto.or.jp/institution/keitoujouhou/) through 3 October 2026. No credentials are required. Files go to `data/raw/`. Downloads stop if the bytes differ from the pinned hashes. Review the [provider-specific terms](docs/sources/data-sources.en.md) before redistributing any results.
 
 ```sh
 make validate-config
@@ -73,7 +73,7 @@ make area-comparison figures dashboard experiment-index
 
 **Retraining now will not reproduce the version 1 forecasts.** Holiday features increased the number of market inputs from 48 to 50 and the extended set from 75 to 77. Training settings also changed. The dashboard and figures read the published snapshots in `docs/results/`. New runs write separate artifacts.
 
-The market database (`data/public-warehouse/market.duckdb`), downloads, `artifacts/` and `site/` stay outside Git. Use `make db-preview` for a read-only view. The Japanese [run guide](docs/guides/getting-started.md) and [operations guide](docs/guides/operations.md) cover optional data, runtime and recovery.
+The market database (`data/public-warehouse/market.duckdb`), downloads, `artifacts/` and `site/` stay outside Git. Use `make db-preview` for a read-only view. The [run guide](docs/guides/getting-started.md) and [operations guide](docs/guides/operations.md) cover optional data, runtime and recovery.
 
 ## Software
 
@@ -85,6 +85,6 @@ Only Tokyo has a 360-day comparison across forecast origins. The nine-area study
 
 ## Data and license
 
-The [MIT License](LICENSE) covers original code and documentation. Third-party data remains subject to each provider’s terms. The repository includes aggregates, one day of Tokyo and system prices for a figure, and a [calendar derived from Cabinet Office and JEPX sources](src/jepx_market_analytics/resources/README.md). It excludes annual market CSV files and the database. The [source register](docs/sources/data-sources.md) also covers weather and trade statistics.
+The [MIT License](LICENSE) covers original code and documentation. Third-party data remains subject to each provider’s terms. The repository includes aggregates, one day of Tokyo and system prices for a figure, and a [calendar derived from Cabinet Office and JEPX sources](src/jepx_market_analytics/resources/README.md). It excludes annual market CSV files and the database. The [source register](docs/sources/data-sources.en.md) also covers weather and trade statistics.
 
 This independent study has no affiliation with JEPX, OCCTO, the Japan Meteorological Agency, Japan’s Ministry of Finance or other data providers. It comes without warranty and offers no investment, trading, hedging or operational advice.

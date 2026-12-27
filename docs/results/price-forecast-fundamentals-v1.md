@@ -1,33 +1,35 @@
-# 公開ファンダメンタルズの予測追加価値
+# Do public fundamentals improve day-ahead price forecasts?
 
-更新日：2026-10-13
+[日本語](../ja/results/price-forecast-fundamentals-v1.md) · [Documentation](../README.md)
 
-> この固定分割の初回結果は来歴として維持する。特徴群を分け、各外側学習期間内でモデル条件を選び、非重複90日を4回評価した後続結果は[公開ファンダメンタルズの増分予測価値](fundamental-predictive-value-v1.md)を参照する。
+Updated 2026-10-13
 
-## 分析の読み方
+> This report preserves the initial fixed-split results. The [subsequent study of incremental predictive value](fundamental-predictive-value-v1.md) separated feature groups, selected model settings within each outer training period and evaluated 4 non-overlapping 90-day periods.
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 市場履歴モデルへ公開需要・気象・発電実績を加えたときの翌日予測への増分価値を測る。 |
-| 確認する必要があること | 情報時点と評価期間をそろえても、外生特徴の追加が各モデルの誤差や区間被覆を改善するか。 |
-| 見るもの | 市場履歴のみ／外生特徴ありのMAE、RMSE、スパイクMAE、区間被覆率、入力列の分布移動。 |
-| この結果から言えること | 使用した遅行公開実績は固定期間の3モデルすべてでMAEを改善せず、翌日入札時点の予測値や計画値の代替にはならない。 |
+| Purpose | Measure the incremental value of public demand, weather and generation observations for day-ahead forecasts based on market history. |
+| Question | With the information cutoff and evaluation period held fixed, do the additional features improve forecast errors or interval coverage for each model? |
+| Measures | Mean absolute error (MAE), root mean squared error (RMSE), spike MAE and interval coverage with and without external features, plus distribution shifts in the inputs. |
+| Scope of the conclusion | The lagged public observations did not improve MAE for any of the 3 models in this period. They cannot substitute for forecasts or plans available at day-ahead bidding time. |
 
-## 目的
+## Objective
 
-東京エリアの翌日48コマ予測について、市場履歴だけのモデルへ需要、気象、公開発電実績を追加したときの増分を測った。比較期間と目的変数を固定し、特徴量を増やして悪化した結果も残す。
+For Tokyo’s 48 next-day intervals, the study measured the change in forecast performance when demand, weather and public generation observations were added to market history. The target and comparison period stayed fixed. The results include cases in which adding features increased errors.
 
-## 情報境界と前処理
+## Information cutoff and preprocessing
 
-学習は2024年5月1日から2025年3月31日、検証は2025年4月1日から9月30日、評価は2025年10月1日から2026年10月3日である。需要・気象は2、7、14日前、発電実績は3、7、14日前の値だけを使う。
+Training ran from 2024-05-01 through 2025-03-31, validation from 2025-04-01 through 2025-09-30 and evaluation from 2025-10-01 through 2026-10-03. Demand and weather used only lags of 2, 7 and 14 days. Generation used only lags of 3, 7 and 14 days.
 
-市場基準48列と外生27列の計75列は祝休日追加前の定義である。現在の共通市場カレンダーでは市場基準50列、同じ外生集合なら77列になるが、この履歴結果は再計算せず旧定義の来歴を維持する。公開済みv1のLightGBM点予測は二乗誤差による平均、MLPはpinball lossによる中央値なので、両者のMAE順位をモデル構造だけの差とは解釈しない。
+The original definition included 48 market features and 27 external features, for a total of 75, before holidays were added. The current common market calendar yields 50 market features and would produce 77 columns with the same external features. The historical results retain their original definitions without recalculation. Published v1 used squared error to target the mean with LightGBM and pinball loss to target the median with the multilayer perceptron (MLP). Their MAE ranking cannot be attributed solely to model architecture.
 
-特徴量系列の採否は学習期間だけで決めた。学習中に非有限値を含んだ風力・太陽光の6列と、学習中に常に0だった原子力の3列を除外し、27列の外生特徴を採用した。評価期間の状態から過去の列構成を決めていない。採用列の将来欠測日は全モデルの比較対象から除く契約だが、この実行で除外された評価日は0日だった。
+Only the training period determined which series to keep. The study excluded 6 wind and solar columns containing nonfinite values and 3 nuclear generation columns that were always zero during training. It retained 27 external features. The evaluation period played no part in this selection. Under the comparison rules, a later day missing any retained feature is excluded for all models. This run excluded 0 evaluation days.
 
-## 結果
+## Results
 
-| 条件 | MAE | RMSE | スパイクMAE | 10–90%被覆率 |
+| Configuration | MAE | RMSE | Spike MAE | 10–90% coverage |
 | --- | ---: | ---: | ---: | ---: |
 | `ridge_ph` | **2.605** | **4.260** | **6.470** | — |
 | `ridge` | 2.613 | 4.269 | 6.540 | — |
@@ -37,32 +39,32 @@
 | `mlp_fundamentals` | 2.765 | 4.558 | 7.762 | **79.53%** |
 | `lightgbm_fundamentals` | 2.953 | 4.782 | 9.046 | 61.45% |
 | `ridge_fundamentals` | 3.055 | 4.803 | 8.472 | — |
-| 前日同コマ | 3.110 | 5.387 | 6.639 | — |
+| Previous day, same interval | 3.110 | 5.387 | 6.639 | — |
 
-単位は円/kWhである。外生特徴の追加によるMAE変化は、Ridgeが+16.9%、LightGBMが+11.0%、MLPが+1.8%で、3モデルとも市場履歴だけの条件を改善しなかった。
+Errors are in JPY/kWh. Adding external features changed MAE by +16.9% for Ridge, +11.0% for LightGBM and +1.8% for the MLP. None of the 3 improved on its market-history-only counterpart.
 
-![公開ファンダメンタルズの予測追加効果](../assets/forecast-feature-comparison-v1.svg)
+![Effect of adding public fundamentals to day-ahead forecasts](../assets/forecast-feature-comparison-v1.svg)
 
-## 何が言えるか
+## Interpretation and limits
 
-- 学習期間で定数だった原子力列を除くと、MLPの極端な区間拡大は解消した
-- それでも、現在の遅行した公開実績は翌日予測のMAEを改善しなかった
-- 採用した75入力列のうち56列は、評価期間に学習期間の最小値または最大値を越えた。これは将来情報の混入ではないが、分布移動が大きいことを示す
-- 公開実績は市場背景の記述には使えるが、翌日入札時点の需要予測や発電計画の代替ではない
+- Excluding nuclear generation columns that were constant during training eliminated the extreme widening of the MLP intervals.
+- The lagged public observations still did not improve day-ahead MAE.
+- Of the 75 retained input columns, 56 had evaluation values outside their training range. This indicates substantial distribution shift without implying leakage of future information.
+- Public observations help describe market conditions. They cannot replace demand forecasts or generation plans available when day-ahead bids are submitted.
 
-## 来歴と再生成
+## Provenance and reproduction
 
-- 実行ID：`price-forecast-fundamentals-v1-20261011T135107Z-da9e6930`
-- 入力DB論理フィンガープリント：`d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe`
-- 設定SHA-256：`5e41f34db3c5cb263fd94098ad1fbbf2295f8aa8a586e4e78d43e1bbb6bec2ae`
-- 予測値CSV SHA-256：`7f780e06def0b461de8eca5aaa0a34a694b63e9b0bcd3e96c5e6d5852cc6c513`
-- 固定結果：[要約JSON](price-forecast-fundamentals-v1.json)・[全指標CSV](price-forecast-fundamentals-metrics-v1.csv)
+- Run ID `price-forecast-fundamentals-v1-20261011T135107Z-da9e6930`
+- Logical fingerprint of the input database `d09c18c3b39242c9da725bbdc4a565f14338a4c35e1de5a600bc16919f9a5cfe`
+- Configuration SHA-256 `5e41f34db3c5cb263fd94098ad1fbbf2295f8aa8a586e4e78d43e1bbb6bec2ae`
+- Forecast CSV SHA-256 `7f780e06def0b461de8eca5aaa0a34a694b63e9b0bcd3e96c5e6d5852cc6c513`
+- Archived results include the [summary JSON](price-forecast-fundamentals-v1.json) and [CSV of all metrics](price-forecast-fundamentals-metrics-v1.csv).
 
 ```sh
 git worktree add ../jepx-market-analytics-forecast-v1 192da4e
 make -C ../jepx-market-analytics-forecast-v1 forecast-fundamentals
 ```
 
-現行HEADの`make forecast-fundamentals`は`price-forecast-fundamentals-v2`を実行する。
+At the current HEAD, `make forecast-fundamentals` runs `price-forecast-fundamentals-v2`.
 
-出典：日本卸電力取引所（JEPX）、電力広域的運営推進機関（OCCTO）、気象庁の公表データを加工して作成
+The analysis uses processed data published by the Japan Electric Power Exchange (JEPX), the Organization for Cross-regional Coordination of Transmission Operators, Japan (OCCTO), and the Japan Meteorological Agency.

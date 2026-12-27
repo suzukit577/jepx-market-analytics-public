@@ -1,5 +1,7 @@
 # 公開ウェアハウス・データカタログ
 
+[English](data-catalog-v1.en.md) · [文書一覧](../ja/index.md)
+
 このページは、JEPXとOCCTOの公開データからローカルに再構築するDuckDBの構造を示す。データベース本体と元データはGit管理に含めない。件数と期間は固定した構築版から生成している。
 
 - 構築版：`public-market-v1-20261010T120500Z-cb1466e8`
@@ -8,7 +10,7 @@
 - Warehouse contract version：`1`
 - 出典：日本卸電力取引所（JEPX）および電力広域的運営推進機関（OCCTO）の公表データを加工して作成
 
-層間の変換、品質検査と公開手順は[メダリオンアーキテクチャ](../design/medallion-architecture.md)を正本とする。
+層間の変換、品質検査、公開手順は[メダリオンアーキテクチャ](../ja/design/medallion-architecture.md)で確認できる。
 
 ## 全体構造
 
@@ -272,4 +274,4 @@ flowchart LR
 
 ## 参照方法
 
-ローカルでは `make db-preview` で公式DuckDB UIを起動する。市場DBは読み取り専用で接続し、UIのノートブック情報はGit管理外の別DBへ保存する。代表的なSQLは[実行ガイド](../guides/getting-started.md)に記載している。
+ローカルでは `make db-preview` で公式DuckDB UIを起動する。市場DBは読み取り専用で接続し、UIのノートブック情報はGit管理外の別DBへ保存する。代表的なSQLは[実行ガイド](../ja/guides/getting-started.md)に記載している。

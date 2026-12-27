@@ -1,36 +1,38 @@
-# 市場カレンダーマスタ
+# Market calendar
 
-更新日：2026-10-12
+[日本語](../ja/design/market-calendar.md) · [Documentation](../README.md)
 
-## 目的
+Updated 2026-10-12
 
-需要が休日型になる日と、JEPXが公表する市場固有の除外日を同じフラグで表さない。`core/calendar.py`を日次の正本として、暦日ごとに次を保持する。
+## Purpose
 
-| 列 | 意味 |
+Keep days associated with holiday demand patterns separate from market-specific JEPX exclusions. For each calendar date, `core/calendar.py` maintains the following fields.
+
+| Column | Meaning |
 | --- | --- |
-| `calendar_date` | 日本標準時の暦日 |
-| `iso_weekday` | 月曜を1とする曜日 |
-| `holiday_name` | 内閣府CSVの祝日・休日名称。該当しない日は欠損 |
-| `is_weekend` | 土曜または日曜 |
-| `is_holiday` | 内閣府CSVに掲載された祝日、振替休日または国民の休日 |
-| `is_weekend_or_holiday` | `is_weekend OR is_holiday`。2区分をまとめた暦特徴 |
-| `jepx_forward_daytime_exclusion_type` | JEPX先渡市場の昼間型商品受渡除外区分。`weekend`、`holiday_or_substitute`、`other`または欠損 |
-| `is_jepx_forward_daytime_delivery_day` | JEPX先渡市場の昼間型商品が受渡対象とする日 |
-| `spot_auction_date` | 当該受渡日のスポット取引日 |
-| `calendar_version` | 内閣府とJEPXの固定スナップショットを組み合わせた版 |
+| `calendar_date` | Calendar date in Japan Standard Time |
+| `iso_weekday` | Day of the week, starting with Monday as 1 |
+| `holiday_name` | Name of the holiday or day off from the Cabinet Office CSV, missing on other days |
+| `is_weekend` | Saturday or Sunday |
+| `is_holiday` | National holiday, substitute holiday or intervening public holiday listed in the Cabinet Office CSV |
+| `is_weekend_or_holiday` | `is_weekend OR is_holiday`, a combined calendar feature |
+| `jepx_forward_daytime_exclusion_type` | Daytime forward delivery exclusion, one of `weekend`, `holiday_or_substitute`, `other` or missing |
+| `is_jepx_forward_daytime_delivery_day` | Eligible delivery day for JEPX daytime forward contracts |
+| `spot_auction_date` | Spot auction date for that delivery day |
+| `calendar_version` | Combined version of the pinned Cabinet Office and JEPX snapshots |
 
-[JEPX](https://www.jepx.jp/)の「電力取引 > 取引概要 > 年度公開スケジュール」は、先渡市場の商品別取引期間と「昼間型商品受渡除外日」を掲載している。後者は土・日曜日、祝日・振替休日、その他を分けているため、2022〜2026年度版から2023〜2027年の非週末除外日を固定した。週末は日付から決定し、JEPX固有の`other`を内閣府祝日とは別に保持する。
+On [JEPX](https://www.jepx.jp/), the annual schedules under Electricity Trading → Trading Overview list trading periods by forward contract and excluded delivery dates for daytime contracts. They distinguish weekends, holidays and substitute holidays, and other exclusions. The package pins non-weekend exclusions for 2023–2027 from fiscal-year 2022–2026 schedules. Derive weekends from dates and keep JEPX-specific `other` exclusions separate from Cabinet Office holidays.
 
-このJEPXカレンダーは先渡市場の昼間型商品に関する受渡カレンダーであり、スポット市場の休場日を意味しない。一日前市場の`spot_auction_date`はJEPXの取引概要が示す翌日受渡という日付関係を表す。公式資料が定義していない包括的な「JEPX営業日」は作らない。
+This JEPX delivery calendar applies to daytime forwards. An exclusion does not imply a spot market closure. For day-ahead trading, `spot_auction_date` reflects the next-day delivery convention in the JEPX overview. The official material does not define a general JEPX business day, so the implementation introduces no such concept.
 
-## 固定データと利用条件
+## Pinned inputs and terms
 
-祝休日は[内閣府「国民の祝日」](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html)の公式CSVを2026年10月12日に取得し、2023年から2027年の行だけをUTF-8へ変換してパッケージへ固定した。JEPX側は年度公開スケジュールPDFを固定して、昼間型商品の非週末除外日だけをISO日付と公表区分へ正規化した。元ファイルのSHA-256、変換内容、取得先、[内閣府ホームページ利用規約](https://www.cao.go.jp/notice/rule.html)は`src/jepx_market_analytics/resources/README.md`に記録する。
+The [Cabinet Office national holidays](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) CSV was retrieved on 2026-10-12. Only rows for 2023–2027 were converted to UTF-8 and pinned in the package. For JEPX, pin the annual schedule PDFs and normalize only non-weekend daytime delivery exclusions to ISO dates and published categories. Record original SHA-256 hashes, transformations, retrieval locations and the [Cabinet Office website terms](https://www.cao.go.jp/notice/rule.html) in `src/jepx_market_analytics/resources/README.md`.
 
-春分・秋分、将来の特例休日、JEPXの「その他」除外日を独自計算しない。固定版の対象外を要求した場合は停止し、内閣府CSVとJEPX年度公開スケジュールを確認して、両スナップショット、ハッシュ、version、テストを同時に更新する。
+Do not independently calculate equinoxes, exceptional future holidays or other JEPX exclusions. Stop when a date falls outside the pinned range. Check the Cabinet Office CSV and JEPX schedules, then update both snapshots, hashes, version and tests together.
 
-## 予測で使う列
+## Forecast inputs
 
-翌日価格予測と日次曲線PHの予測比較は、曜日と年周期の正弦・余弦、`is_weekend`、`is_holiday`、`is_weekend_or_holiday`を同じ列順で使う。先渡昼間型の受渡可否はスポット価格予測の説明変数ではないため、予測特徴へ入れない。市場カレンダーは将来の先渡分析で、商品期間と受渡対象日を対応付けるために保持する。
+The day-ahead and daily curve PH forecast comparisons use the same column order for weekday and annual sine and cosine terms, `is_weekend`, `is_holiday` and `is_weekend_or_holiday`. Daytime forward eligibility does not enter spot forecasts. Retain it to map future forward contract periods to eligible delivery days.
 
-既存の公開v1予測結果はこのマスタ追加前に生成した履歴成果物で、祝休日特徴を含まない。2026年第4四半期の前向き評価を凍結するcommit以降は、新しい共通暦定義を使う。
+Published v1 forecasts predate this calendar and contain no holiday features. The shared calendar applies from the commit freezing the prospective evaluation for Q4 2026.

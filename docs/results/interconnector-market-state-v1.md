@@ -1,27 +1,29 @@
-# 連系線混雑とエリア価格差
+# Interconnector congestion and area spreads
 
-更新日：2026-10-13
+[日本語](../ja/results/interconnector-market-state-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-13
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 連系線の利用状態と隣接エリアの価格分離が同じ30分コマでどう対応するかを記述する。 |
-| 確認する必要があること | 容量を判定できる母集団をそろえたとき、混雑・非混雑で価格分離率と価格差が変わるか。 |
-| 見るもの | 混雑・非混雑・容量判定不能の件数、状態別価格分離率、絶対価格差、1,000 MW価格応答。 |
-| この結果から言えること | 容量を判定できた行では混雑と価格分離が同時に現れやすいが、因果効果や受渡前の予測力は示さない。 |
+| Purpose | Describe how interconnector use coincides with price separation between adjacent areas in the same half-hour slot. |
+| Question | Within the rows where capacity permits classification, do price separation rates and spreads differ between congested and uncongested periods? |
+| Measures | Counts by congestion status including unclassifiable rows, price separation rates by status, absolute spreads and price responses to 1,000 MW. |
+| Scope of the conclusion | Congestion and price separation often coincide where capacity permits classification. This association does not establish causality or predictive power before delivery. |
 
-## 結論
+## Conclusion
 
-2025年4月1日から2026年10月3日までの連系線・フェンス別30分値を比較すると、容量を確認できた255,436行では、混雑状態のエリア間価格分離率が68.5%、非混雑状態では6.0%であった。方向をそろえた絶対価格差の平均は、混雑状態で3.39円/kWh、非混雑状態で0.17円/kWhとなった。利用可能容量が0の7,148行は混雑・非混雑のどちらにも含めず、「容量判定不能」として別集計した。
+Across 255,436 classifiable half-hour observations by interconnector or fence from April 1, 2025 through October 3, 2026, prices separated in 68.5% of congested observations and 6.0% of uncongested observations. Mean absolute spreads after direction alignment were 3.39 and 0.17 JPY/kWh respectively. Another 7,148 observations with zero available capacity formed a separate unclassified group.
 
-一方、JEPX価格感応度のうち売り・買い1,000 MW追加時の最大絶対応答は、混雑状態で平均0.691円/kWh、非混雑状態で平均0.683円/kWhであった。この期間集計では、連系線制約は隣接エリア間の価格差と同時に現れるが、システム全体の価格感応度の高さとは明確に対応しない。
+For an extra 1,000 MW of buying or selling, the mean maximum absolute JEPX price response was 0.691 JPY/kWh with congestion and 0.683 without. Over this period, interconnector constraints coincided with adjacent area spreads but showed little apparent association with high system-wide sensitivity.
 
-出典：日本卸電力取引所（JEPX）および電力広域的運営推進機関（OCCTO）公表データを加工して作成。
+Derived from public JEPX and OCCTO data.
 
-## 定義
+## Definition
 
-30分コマの集合を $\mathcal T$ 、境界の集合を $\mathcal L$ 、JEPXエリアの集合を $\mathcal A$ とする。 $t\in\mathcal T$ 、 $l\in\mathcal L$ について、潮流方向に対応する計画潮流を $F_{l,t}\in\mathbb R$ MW、同方向の空容量を $H_{l,t}\in\mathbb R$ MWとする。マージン控除後の利用可能容量 $K_{l,t}$ と利用率 $U_{l,t}$ は次式で計算した。
+Let $\mathcal T$ denote the set of half-hour slots, $\mathcal L$ the set of boundaries and $\mathcal A$ the set of JEPX areas. For $t\in\mathcal T$ and $l\in\mathcal L$ let $F_{l,t}\in\mathbb R$ MW denote scheduled flow in the flow direction and $H_{l,t}\in\mathbb R$ MW the remaining capacity in that direction. Available capacity after margins $K_{l,t}$ and utilization $U_{l,t}$ are given below.
 
 ```math
 K_{l,t}=|F_{l,t}+H_{l,t}|,
@@ -31,50 +33,50 @@ U_{l,t}=\frac{|F_{l,t}|}{K_{l,t}},
 (t,l)\in\mathcal T\times\mathcal L.
 ```
 
-OCCTOの定義では、空容量は運用容量からマージンと計画潮流を控除した値である。この関係から $K_{l,t}$ を戻すことで、市場利用に割り当てられる容量を分母とした。30分コマ内の5分値ごとに $U_{l,t}$ を計算し、その最大値が0.99以上なら混雑、0.99未満なら非混雑とした。利用可能容量が0で比率を定義できない行は容量判定不能とし、混雑率と混雑・非混雑別の価格分離率の分母から除いた。順方向欄と逆方向欄の計画潮流が逆符号となる5分値も、方向を一意に選べないため利用率から除外した。
+OCCTO defines remaining capacity as operating capacity less the margin and scheduled flow. Restoring $K_{l,t}$ gives the capacity available for market allocation as the denominator. Compute $U_{l,t}$ for each five-minute observation in a half-hour slot. A maximum of at least 0.99 indicates congestion and a lower maximum indicates no congestion. Rows with zero available capacity have no defined ratio. They enter neither the congestion rate denominator nor the price separation rates by status. Five-minute observations with opposite signs in the forward and reverse scheduled flow fields also lack a unique direction and are excluded from utilization.
 
-境界 $l$ の順方向の送電側エリア集合を $\mathcal S_l\subseteq\mathcal A$ 、受電側エリア集合を $\mathcal R_l\subseteq\mathcal A$ とする。各側のエリア価格が許容幅 $10^{-6}$ 円/kWh以内で一致する場合だけ、送電側価格 $P^{\mathrm{source}}_{l,t}$ と受電側価格 $P^{\mathrm{sink}}_{l,t}$ を定義した。順方向価格差は次式とした。
+At boundary $l$ let $\mathcal S_l\subseteq\mathcal A$ and $\mathcal R_l\subseteq\mathcal A$ denote the sending and receiving area sets in the forward direction. Define their respective prices $P^{\mathrm{source}}_{l,t}$ and $P^{\mathrm{sink}}_{l,t}$ only if prices on each side agree within $10^{-6}$ JPY/kWh. The forward spread follows.
 
 ```math
 \Delta P_{l,t}
 =P^{\mathrm{sink}}_{l,t}-P^{\mathrm{source}}_{l,t}.
 ```
 
-計画潮流が逆方向の場合は符号を反転し、潮流方向の受電側が高いときに正となる価格差も保存した。北陸・中部・関西フェンスの片側に複数エリアがある場合、異なるエリア価格を平均して架空の境界価格を作らず、そのコマを境界価格の集計から除外した。
+Reversing the sign for reverse scheduled flows also produces a stored spread that is positive when the receiving side in the flow direction costs more. Where a side of the Hokuriku, Chubu or Kansai fence contains several areas with different prices, the analysis excludes that slot from boundary price aggregates. An average could imply a boundary price that no area recorded.
 
-## 集計結果
+## Aggregate results
 
-| 指標 | 結果 |
+| Metric | Results |
 | --- | ---: |
-| 境界×30分の全行 | 281,286 |
-| 方向・容量・境界価格を確認できた行 | 262,584 |
-| 複数エリア側の価格が一致しない行 | 18,219 |
-| 混雑・非混雑を分類できた行 | 255,436 |
-| 容量判定不能（利用可能容量0） | 7,148 |
-| 容量判定不能かつ価格分離した行 | 3,861 |
-| 混雑行 | 92,799 |
-| 非混雑行 | 162,637 |
-| 価格分離行 | 77,123 |
-| 混雑かつ価格分離した行 | 63,526 |
-| 混雑時の価格分離率 | 68.5% |
-| 非混雑時の価格分離率 | 6.0% |
-| 混雑時の平均絶対価格差 | 3.39円/kWh |
-| 非混雑時の平均絶対価格差 | 0.17円/kWh |
-| 混雑時の平均1,000 MW価格応答 | 0.691円/kWh |
-| 非混雑時の平均1,000 MW価格応答 | 0.683円/kWh |
+| All boundary and half-hour pairs | 281,286 |
+| Rows with known direction, capacity and boundary prices | 262,584 |
+| Rows with differing prices on a multi-area side | 18,219 |
+| Rows classified by congestion status | 255,436 |
+| Unclassified rows (zero available capacity) | 7,148 |
+| Unclassified rows with price separation | 3,861 |
+| Congested rows | 92,799 |
+| Uncongested rows | 162,637 |
+| Rows with price separation | 77,123 |
+| Congested rows with price separation | 63,526 |
+| Separation rate with congestion | 68.5% |
+| Separation rate without congestion | 6.0% |
+| Mean absolute spread with congestion | 3.39 JPY/kWh |
+| Mean absolute spread without congestion | 0.17 JPY/kWh |
+| Mean 1,000 MW response with congestion | 0.691 JPY/kWh |
+| Mean 1,000 MW response without congestion | 0.683 JPY/kWh |
 
-混雑率の分母は各境界で混雑・非混雑を分類できた行である。境界別では、関西・四国間の混雑率が98.9%、中部フェンスが52.4%、中部・関西間が49.6%、東北・東京間が46.0%であった。関西・四国間では5,688行が容量判定不能であり、対象期間の分類可能行の大半で利用率が1となるため、同じ閾値でも他の境界と分布が異なる。境界別の全13系列は、分類可能行と容量判定不能行を分けて[集計CSV](interconnector-boundary-summary-v1.csv)に収録した。
+Each boundary’s congestion rate uses its classifiable rows as the denominator. Rates reached 98.9% for Kansai–Shikoku, 52.4% for the Chubu fence, 49.6% for Chubu–Kansai and 46.0% for Tohoku–Tokyo. Kansai–Shikoku had 5,688 unclassified rows. Utilization equaled 1 on most classifiable rows there, giving a different distribution under the same threshold. The [summary CSV](interconnector-boundary-summary-v1.csv) separates classifiable and unclassified observations for all 13 series.
 
-## データ品質と区分変更
+## Data quality and reclassification
 
-旧区分の中部・関西間、中部・北陸間、北陸・関西間は2026年3月12日までを分析対象とし、中部・北陸・関西フェンスは3月13日から対象とした。元CSVには切替前後の空行や部分行が含まれるため、実潮流、計画潮流、容量、境界価格を確認できる行だけを集計した。
+The Chubu–Kansai, Chubu–Hokuriku and Hokuriku–Kansai sections run through March 12, 2026. The Chubu and Kansai fences start on March 13. The Hokuriku fence spans April 1, 2025 to October 3, 2026. The source CSV includes empty or partial rows around the change. Aggregation requires confirmed actual flow, scheduled flow, capacity and boundary prices.
 
-定義できた利用率は0から1の範囲に収まり、1を超える行はなかった。容量判定不能7,148行のうち3,861行では価格分離を観測したが、容量分母が0なので非混雑へ振り分けない。中国・関西間では順・逆方向の計画潮流が逆符号となる5分値が1,194件あり、199個の30分行に影響した。これらは方向別利用率を計算していない。
+Defined utilization values ranged from 0 to 1, with none exceeding 1. Prices separated in 3,861 of the 7,148 unclassified rows. A zero denominator precludes treating them as uncongested. For Chugoku–Kansai, 1,194 five-minute observations had opposite scheduled flow signs in the two directions, affecting 199 half-hour rows. Directional utilization was omitted for those observations.
 
-## 解釈の限界
+## Limits of interpretation
 
-各行は1つの境界と30分コマの組であり、同じ時刻が境界数だけ現れる。全体率は境界×時間を等しく重み付けした記述統計で、全国の30分コマ数に対する割合ではない。季節、時間帯、境界固有の差を調整しておらず、混雑が価格差を発生させたという因果効果も示さない。
+Each row pairs a boundary with a half-hour slot. The same time occurs once per boundary. Overall percentages weight each boundary and time pair equally and cannot be read as fractions of national time slots. These statistics make no adjustment for season, time of day or differences among boundaries. They do not establish that congestion caused a spread.
 
-価格感応度はJEPXが公表する売買量変化に対する仮想価格の離散点であり、Greeks、板の復元値、実際の取引コストではない。混雑判定の0.99は分析上の閾値であり、提供元による公式な市場分断判定ではない。
+JEPX publishes hypothetical prices at discrete changes in volume. These points give no Greeks, reconstructed order book or actual transaction costs. The study uses 0.99 as its own congestion threshold. It carries no official designation of market splitting by the provider.
 
-機械可読な全体集計は[固定結果JSON](interconnector-market-state-v1.json)、入力品質は[OCCTO連系線潮流データの取得・品質監査](interconnector-data-v1.md)を参照する。
+See the [saved JSON](interconnector-market-state-v1.json) for machine-readable totals and the [OCCTO flow data audit](interconnector-data-v1.md) for input quality.

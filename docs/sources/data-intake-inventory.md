@@ -1,135 +1,137 @@
-# 目的別データ取得範囲と定義
+# Data inventory by research objective
 
-更新日：2026-10-13
+[日本語](../ja/sources/data-intake-inventory.md) · [Documentation](../README.md)
 
-この文書は、価格形成、翌日価格予測、市場リスク、先渡構造の4目的から必要な入力を定め、公式取得版と利用境界を記録する。取得順序や候補一覧ではない。利用条件の判断は[データソースと利用可否](data-sources.md)、分析方法は[分析設計](../design/analysis-design.md)を正本とする。
+Updated 2026-10-13
 
-## 取得範囲の結論
+This inventory defines the inputs required for price formation, day-ahead forecasting, market risk and forward structure. It records the official vintages retrieved and their permitted uses. The order implies no retrieval priority or candidate ranking. See [Data sources and eligibility](data-sources.en.md) for usage decisions and [Analysis design](../design/analysis-design.md) for methods.
 
-4目的に必要で、無償・認証不要・公式経路・加工結果の公開条件を満たすデータは、`public-data-archive-20261012`として取得する。元バイト列はGit管理外とし、各ファイルに取得日時、対象期間、列、行数、SHA-256、応答ヘッダー、値の定義を持つ取得記録を対応付ける。
+## Acquisition scope
 
-| 目的 | 必須の観測 | 公式データ | 取得状態 | 使用境界 |
+The `public-data-archive-20261012` archive covers required data available through free, unauthenticated official channels under terms allowing publication of processed results. Keep original bytes outside Git. Pair each file with a record of retrieval time, dates, columns, row count, SHA-256, response headers and value definitions.
+
+| Objective | Required observations | Official data | Status | Limits |
 | --- | --- | --- | --- | --- |
-| 価格形成 | 約定価格・量、売買曲線、分断、系統容量、需要・供給構成 | JEPX一日前・価格感応度・入札カーブ・HJKS、OCCTO需給・系統 | Raw固定 | 約定後に分かる値は事後分析だけに使う |
-| 翌日価格予測 | 予測時点前の市場履歴、暦、需要・供給力見通し、系統計画、気象予報 | JEPX過去ラグ、公式市場カレンダー、OCCTO翌々日・翌日断面、気象庁予報 | Raw固定 | 発表時刻を復元できない最終版は過去D-1入力に使わない |
-| 市場リスク | 9エリア価格、曲線の厚み、連系線制約、ひっ迫・故障・出力抑制 | JEPX一日前・価格感応度・入札カーブ・HJKS、OCCTO予備率・作業・故障・抑制 | Raw固定 | 実績制約との関係は条件付き分布であり因果効果ではない |
-| 先渡構造 | 商品、約定日、受渡期間、価格、量、権利方向、低頻度市場 | JEPX先渡・間接送電権・ベースロード・非化石価値 | Raw固定 | 無約定を0円とせず、JEPX先渡と有償電力先物を同一視しない |
+| Price formation | Cleared prices and volumes, bid curves, splitting, grid capacity, demand and supply mix | JEPX day-ahead, sensitivity, bid curves and HJKS, OCCTO supply, demand and grid | Raw pinned | Use information known only after clearing for retrospective analysis |
+| Day-ahead forecasting | Prior market history, calendar, demand and supply capability outlooks, grid plans and weather forecasts | JEPX lags, official market calendar, OCCTO 2-day-ahead and day-ahead snapshots, weather agency forecasts | Raw pinned | Exclude final vintages with unrecoverable release times from historical D−1 inputs |
+| Market risk | 9 area prices, curve depth, interconnector constraints, tightness, failures and curtailment | JEPX day-ahead, sensitivity, bid curves and HJKS, OCCTO reserve margins, work, failures and curtailment | Raw pinned | Relations to realized constraints describe conditional distributions without identifying causal effects |
+| Forward structure | Contract, trading date, delivery period, price, quantity, direction of rights and infrequent auctions | JEPX forwards, indirect transmission rights, baseload and non-fossil value | Raw pinned | Distinguish no trade from a zero price and JEPX forwards from paid data on electricity futures |
 
-月次の燃料輸入は市場環境の背景として既存取得を維持する。電力調査統計、FIT・FIP設備導入量、容量市場、電力取引報は制度・設備の長期背景にはなるが、4目的の価格・量・制約・予測時点を直接構成しないため、今回の必須入力には含めない。関連し得ることだけを理由にデータ量を増やさない。
+Retain existing monthly fuel imports as context. Electricity statistics, FIT/FIP capacity installations, capacity markets and electricity trading reports supply long-term context for institutions and assets but do not directly define the prices, quantities, constraints or forecast times in these 4 studies. Possible relevance alone does not justify adding them.
 
-## 実取得・完全性監査
+## Retrieval and integrity audit
 
-2026年10月13日に、標準公開アーカイブのRaw 3,560ファイルと対応する3,560件の取得記録を全件再読込し、ファイルサイズとSHA-256の一致を確認した。総Raw容量は3,455,209,667 byteである。行数は提供元CSVの完全幅データ行を数え、予報JSONだけは系列数を数える。
+On 2026-10-13 the audit reread all 3,560 Raw files and 3,560 matching retrieval records in the standard public archive. All file sizes and SHA-256 hashes matched. The files totaled 3,455,209,667 bytes. Counts refer to full-width data rows in provider CSVs, except for forecast JSON, where they count series.
 
-| 取得群 | Rawファイル | データ行・系列 | 監査結果 |
+| Group | Raw files | Data rows or series | Audit scope |
 | --- | ---: | ---: | --- |
-| JEPX年度公開データ9系列 | 115 | 857,812行 | 公開開始年度から2026年度まで固定 |
-| JEPX日別入札カーブ | 1,596 | 65,960,196行 | 2022-06-01〜2026-10-13を日別に固定 |
-| JEPX日別分断エリア | 1,596 | 216,624行 | 入札カーブと同じ受渡日を固定 |
-| OCCTO需給・系統・発電 | 203 | 7,530,556行 | 期間系列と取得時点スナップショットを区別 |
-| 気象庁時間観測 | 40 | 309,600行 | 10代表官署を年別に固定 |
-| 気象庁府県天気予報 | 10 | 50系列 | 10代表区域の同一発表版を固定 |
+| 9 JEPX annual series | 115 | 857,812 rows | First published fiscal year through fiscal 2026 |
+| Daily JEPX bid curves | 1,596 | 65,960,196 rows | Daily files from 2022-06-01 through 2026-10-13 |
+| Daily JEPX splitting areas | 1,596 | 216,624 rows | Same delivery dates as bid curves |
+| OCCTO supply, demand, grid and generation | 203 | 7,530,556 rows | Historical series distinguished from retrieval-time snapshots |
+| Hourly weather agency observations | 40 | 309,600 rows | Annual files for 10 representative stations |
+| Prefectural weather forecasts | 10 | 50 series | Same issue for 10 representative zones |
 
-OCCTO故障情報には、提供元CSVで引用符なし改行となっている詳細108行があり、完全幅行とは別に数えた。翌日・当日補正料金算定指標の計5ファイルは、公式検索結果がheaderのみであることを正規な0行結果として保存した。空の応答や通信失敗を0行へ置き換えたものではない。
+OCCTO failure CSVs contained 108 detail lines with unquoted line breaks, counted separately from full-width rows. For 5 day-ahead and same-day adjustment charge index files, the official search returned headers only. Preserve these as valid zero-row results. Empty responses and communication failures do not qualify as zero rows.
 
-標準アーカイブ外で既に保存していたファンダメンタルズRaw 68ファイルとHJKS停止情報2スナップショットも全件hash一致を確認した。最新HJKS取得版は58,921行である。これらの元データはGit管理外であり、取得・検査コード、設定、定義、取得件数だけをリポジトリで管理する。
+Hashes also matched for all 68 fundamentals Raw files and 2 HJKS outage snapshots previously stored outside the standard archive. The latest HJKS snapshot contains 58,921 rows. Git holds the acquisition and checking code, configuration, definitions and counts only. Keep the original data outside Git.
 
-上記3,560件のhash照合は保存済みmanifestに対するローカル監査であり、個別hash一覧は公開成果物に含めていない。このため、第三者が後日の公式配布元から同じ全ファイル版を再取得できるという主張ではない。設定scopeの取り違えは実装で拒否するが、公開可能なchecksum inventoryを固定するまでは標準アーカイブ全体をportableな再現成果物とは扱わない。
+The 3,560 hash comparisons constituted a local audit against saved manifests. The per-file hashes are absent from published artifacts, so this audit cannot establish that others can retrieve every identical vintage later. The implementation rejects mismatched requested scopes. Until a publishable checksum inventory is pinned, the archive as a whole cannot serve as a portable reproduction package.
 
-## 時点の契約
+## Time semantics
 
-各観測または各ファイルでは次の時点を区別する。`available_at`は提供元の仕様または保存済みvintageで裏付けられる場合だけ値を持たせる。
+Distinguish these timestamps for each file or observation. Populate `available_at` only when supported by a provider specification or archived vintage.
 
-| 項目 | 意味 |
+| Field | Meaning |
 | --- | --- |
-| `delivery_start` / `observation_time` | 値が表す受渡・観測時刻 |
-| `published_at` | 提供元が公表した時刻 |
-| `source_updated_at` | 提供元が記録した更新時刻 |
-| `downloaded_at` | このプロジェクトが元バイト列を取得した時刻 |
-| `available_at` | 当該予測起点の情報集合に含められると確認できた時刻 |
+| `delivery_start` / `observation_time` | Delivery or observation time represented by the value |
+| `published_at` | Provider publication time |
+| `source_updated_at` | Update time recorded by the provider |
+| `downloaded_at` | Time this project obtained the original bytes |
+| `available_at` | Verified time at which the information could enter the relevant forecast information set |
 
-一日前市場の予測起点を $t$ 、対象受渡コマを $T$ とする。説明変数を過去評価へ使えるのは、当時版が保存され、`available_at <= t`を確認できる場合だけである。現在取得できる最終版、当日断面、実績値を当時既知だった値へ読み替えない。
+Let $t$ be the day-ahead origin and $T$ the target delivery interval. Use a predictor in a historical test only when the original vintage is archived and `available_at <= t` is verified. A current final release, same-day snapshot or observed outcome cannot be assumed known at that origin.
 
-## JEPX市場データ
+## JEPX market data
 
-JEPXの公式年度CSVは公開開始年度から2026年度まで115ファイルを固定した。入札カーブと分断エリアは公式公開開始日の2022-06-01から2026-10-13まで日別に固定する。年度途中のファイルは取得時点の版であり、後日追記された版は別アーカイブとして扱う。年度CSVのmanifestには設定の`snapshot_date`も保存し、同じファイル名でも取得断面が異なるRawを再利用しない。
+The archive pins 115 official annual CSVs from the first available fiscal year through fiscal 2026. It stores daily bid curves and splitting areas from their first official release date, 2022-06-01, through 2026-10-13. Treat an incomplete fiscal-year file as a retrieval-time vintage and archive later appends separately. The annual manifest also stores the configured `snapshot_date` to prevent reuse of identically named files from different vintages.
 
-| データセットID | 公開年度・期間 | 粒度 | 値の定義 | 用途 |
+| Dataset ID | Fiscal years or dates | Grain | Values | Use |
 | --- | --- | --- | --- | --- |
-| `spot_summary` | 2005〜2026年度 | 受渡日・30分コマ | システム・9エリア価格、入札量、約定量、ブロック量 | 全4目的の基準市場 |
-| `spot_index` | 2005〜2026年度 | 受渡日 | 24時間型・昼間型指数、日次約定電力量 | 日次価格水準と長期履歴 |
-| `virtualprice` | 2021〜2026年度 | 受渡日・30分コマ | 所定量の売り・買いを追加した仮想約定価格 | 曲線の薄さと価格応答 |
-| `spot_bid_curves` | 2022-06-01〜2026-10-13 | 受渡日・コマ・価格点・分断 | 価格別の売り・買い入札累積MW | 約定点周辺の曲線形状 |
-| `spot_splitting_areas` | 2022-06-01〜2026-10-13 | 受渡日・コマ・分断群 | 分断連番とエリアグループ | 分断別入札カーブの対応 |
-| `intraday` | 2016〜2026年度 | 受渡日・30分コマ | 始値、高値、安値、終値、平均、約定量、件数 | 一日前後の価格調整と流動性 |
-| `forward` | 2009〜2026年度 | 商品・受渡期間 | 取引高安平均、件数、約定量 | 期間構造と流動性 |
-| `transmission_rights` | 2019〜2026年度 | 商品・対象期間・方向 | 売り入札上限、約定価格・量 | エリア差ヘッジ需要 |
-| `baseload` | 2020〜2026年度 | 商品・開催回 | 基準エリア、約定価格・量 | 中長期調達価格 |
-| `fit_fip` | 2016〜2026年度 | 受渡日・30分コマ | 全国・9エリアの回避可能原価とFIP参照価格 | 制度価格との比較 |
-| `nf_summary` | 2017〜2026年度 | 年度・開催回・商品 | 非化石価値の価格、量、会員数 | 環境価値市場 |
-| `hjks_outage_snapshot` | 2026-10-13取得版 | 発電ユニット・停止期間・更新時刻 | 発電設備の計画停止・計画外停止と変更履歴 | 取得後の価格形成・市場リスクの事後分析 |
+| `spot_summary` | FY2005–2026 | Delivery day and half-hour | System and 9 area prices, bids, cleared and block volumes | Reference market for all 4 objectives |
+| `spot_index` | FY2005–2026 | Delivery day | 24-hour and daytime indices, daily cleared energy | Daily levels and long history |
+| `virtualprice` | FY2021–2026 | Delivery day and half-hour | Hypothetical clearing prices with specified extra sell or buy volumes | Market depth and price response |
+| `spot_bid_curves` | 2022-06-01 to 2026-10-13 | Delivery date, interval, price point and split | Cumulative offered and bid MW by price | Curve shape around the clearing point |
+| `spot_splitting_areas` | 2022-06-01 to 2026-10-13 | Delivery day, interval and split group | Split sequence and groups of areas | Map curves to splits |
+| `intraday` | FY2016–2026 | Delivery day and half-hour | Open, high, low, close, mean, cleared volume and count | Price adjustment after day-ahead trading and liquidity |
+| `forward` | FY2009–2026 | Contract and delivery period | High, low and mean trade prices, counts and cleared volume | Term structure and liquidity |
+| `transmission_rights` | FY2019–2026 | Contract, applicable period and direction | Sell bid cap, cleared price and volume | Demand for spread hedges |
+| `baseload` | FY2020–2026 | Contract and auction | Reference area, cleared price and volume | Medium- and long-term procurement prices |
+| `fit_fip` | FY2016–2026 | Delivery day and half-hour | Nationwide and 9-area avoided costs and FIP reference prices | Comparison with policy prices |
+| `nf_summary` | FY2017–2026 | Fiscal year, auction and contract | Non-fossil value price, volume and membership counts | Environmental value market |
+| `hjks_outage_snapshot` | Retrieved 2026-10-13 | Generating unit, outage period and update time | Scheduled and unscheduled outages and revision history | Retrospective price formation and risk after retrieval |
 
-価格感応度は実注文の市場インパクトではない。入札カーブは公開された累積曲線であり、個別会員の注文や非公開注文属性を復元しない。時間前CSVは受渡コマ別OHLC等であり、個々の約定時刻列を持たないため、取引時刻ベースの市場微細構造分析には使わない。HJKSは過去時点の同一版を再取得できないため、保存した取得版を過去の予測入力へ遡及しない。
+Price sensitivity cannot measure the impact of an actual order. Public cumulative bid curves do not support reconstruction of individual members’ orders or private order attributes. Intraday CSVs report OHLC and other values by delivery interval without individual trade times, precluding trade-time microstructure analysis. HJKS vintages cannot be retrieved again for past dates. Never backfill a saved snapshot into earlier forecasts.
 
-## OCCTO需給・系統データ
+## OCCTO supply, demand and grid data
 
-対象は北海道から沖縄までの10エリアと、公表画面で選べる13連系線・フェンスである。日付範囲を返す系列と、取得時点だけを返す当日画面を分ける。公式画面で履歴対象外となる期間を空データで補わない。
+Coverage spans 10 areas from Hokkaido to Okinawa and 13 interconnectors and fences selectable on the official site. Separate series supporting historical date ranges from same-day pages returning only the current state. Leave out-of-range periods unavailable without creating empty data.
 
-| 系列 | 粒度 | 値の定義 | 履歴上の扱い |
+| Series | Grain | Values | Historical treatment |
 | --- | --- | --- | --- |
-| 翌々日・翌日・当日需要見通し | 策定日・対象日・エリア | 最小・最大需要、最大供給力、使用率、予備率 | 2023-04-01以降の公式検索結果。策定日は保持するが時刻不明の版は過去D-1入力外 |
-| 需要実績 | 対象日・1時間・エリア | 時間電力量、日電力量、日最大電力 | 事後EDAと遅行特徴 |
-| 翌々日・翌日エリア／広域予備率 | 対象30分コマ・エリア・ブロック | 需要、供給力、予備力、予備率 | 公式画面が受理する2025-04-01以降 |
-| 当日エリア／広域予備率 | 取得時点・対象30分コマ | 当日更新された需要、供給力、予備率 | 過去日指定を無視するため取得時点スナップショットだけを保存 |
-| 地内基幹送電線当日容量 | 取得時点・設備・対象時刻 | 運用容量と予想潮流 | 取得時点スナップショット。過去予測へ遡及しない |
-| 地内基幹送電線容量実績断面 | 対象日・エリア・設備 | 運用容量、予想潮流、決定要因 | 公式検索下限の2025-04-01以降を事後制約として保存 |
-| 地内基幹送電線潮流実績 | 対象日・エリア・設備・30分コマ | 正方向と30分潮流値 | 公式検索下限の2025-04-01以降を事後実績として保存 |
-| 作業停止計画・実績 | 設備・作業期間・区分 | 基幹設備の作業停止予定と実績 | 予定と実績を別列で保持 |
-| 故障情報 | 設備・発生復旧時刻 | 基幹設備の故障と状態 | 取得後に公表された原因を事前情報にしない |
-| 再エネ出力抑制 | 実施日・エリア・時間帯 | 抑制時間、理由、抑制量 | 余剰・低価格の事後分析 |
-| 翌日補正料金算定指標 | 対象日・30分コマ・エリア | 翌日断面の補正料金算定インデックス | 公式画面が受理する2025-04-01以降 |
-| 当日補正料金算定指標 | 取得時点・30分コマ・エリア | 当日断面の同指標 | 取得時点スナップショット |
-| 連系線潮流実績 | 対象5分値・連系線・方向 | 実績潮流と運用容量 | 公式検索下限の2025-04-01以降を31日以下に分割し、30分価格へは補間せず集約 |
-| 翌々日・翌日・当日連系線容量 | 対象30分コマ・連系線・方向 | 運用容量、マージン、空容量、計画潮流 | 日付指定した履歴版。実潮流とは別系列 |
-| 1時間前取引受付停止 | 取得時点・連系線・停止期間 | 時間前取引の受付停止と解除 | 取得時点スナップショット |
-| ユニット別発電実績 | ユニット・対象日・30分コマ | 原則100 MW以上の発電方式と発電実績 | 2024-04-01以降、10エリア・9燃種。事後分析専用 |
+| 2-day-ahead, day-ahead and same-day demand outlooks | Preparation date, target date and area | Minimum and maximum demand, maximum supply capability, utilization and reserve margin | Official searches from 2023-04-01. Retain preparation dates but exclude vintages with unknown times from historical D−1 inputs. |
+| Actual demand | Target day, hour and area | Hourly energy, daily energy and peak power | Retrospective EDA and lagged features |
+| 2-day-ahead and day-ahead local and regional reserve margins | Target half-hour, area and block | Demand, supply capability, reserves and reserve margin | Official search from 2025-04-01 |
+| Same-day local and regional reserve margins | Retrieval time and target half-hour | Updated demand, supply capability and reserve margin | Retrieval snapshots only because past date inputs are ignored |
+| Same-day internal trunk line capacity | Retrieval time, facility and target time | Operating capacity and expected flow | Retrieval snapshot only, excluded from earlier forecasts |
+| Historical capacity snapshots of internal trunk lines | Day, area and facility | Operating capacity, expected flow and determining factors | Retrospective constraints from the official lower bound of 2025-04-01 |
+| Actual internal trunk line flow | Day, area, facility and half-hour | Positive direction and measured half-hour flow | Retrospective observations from the official lower bound of 2025-04-01 |
+| Planned and actual maintenance outages | Facility, work period and category | Scheduled and realized maintenance of trunk facilities | Keep scheduled and actual values in separate columns |
+| Failures | Facility, occurrence and recovery times | Trunk equipment failures and status | Exclude causes published after retrieval from advance information |
+| Renewable curtailment | Day, area and time band | Duration, reasons and curtailed volume | Retrospective analysis of surplus and low prices |
+| Day-ahead adjustment charge index | Day, half-hour and area | Index used for day-ahead adjustment charges | Official search from 2025-04-01 |
+| Same-day adjustment charge index | Retrieval time, half-hour and area | Same index at the current-day snapshot | Retrieval-time snapshot |
+| Actual interconnector flows | 5-minute observation, link and direction | Actual flow and operating capacity | From 2025-04-01 in chunks up to 31 days. Aggregate for half-hour prices without interpolation. |
+| 2-day-ahead, day-ahead and same-day interconnector capacity | Target half-hour, link and direction | Operating capacity, margin, available headroom and scheduled flow | Dated historical vintage stored separately from measured flow |
+| Suspension of one-hour-ahead trading | Retrieval time, link and suspension period | Suspension and reopening of intraday order acceptance | Retrieval-time snapshot |
+| Generation by unit | Unit, day and half-hour | Technology and generation, generally for units of at least 100 MW | From 2024-04-01, 10 areas and 9 fuels. Retrospective analysis only. |
 
-公表画面は当日断面の一部で過去日入力を受け取っても現在断面を返す。取得処理はCSV内の日付を確認し、これらを期間別ファイルへ複製しない。最終版しか再取得できない計画値は、当時の各更新版を再現するvintageではない。
+Some same-day pages accept historical date arguments but return the present state. Retrieval checks dates inside the CSV and never duplicates these snapshots into period-specific files. A plan available only in final form cannot reproduce each revision available at the time.
 
-## 気象・燃料・暦
+## Weather, fuel and calendar
 
-| データ | 範囲 | 定義 | 使用境界 |
+| Data | Coverage | Definition | Limits |
 | --- | --- | --- | --- |
-| 気象庁時間観測 | 10エリア代表官署、2023-04-01〜2026-10-11 | 気温、平均風速、日照、全天日射量と品質情報 | 事後EDAまたは十分に遅らせたlag |
-| 気象庁府県天気予報 | 10エリア代表区域、2026-10-12の17時発表版から蓄積 | 天気、降水確率、風、波、最高最低気温 | 発表時刻以降の前向き評価だけに使う |
-| 財務省貿易統計 | 2024〜2026年 | 石炭・原油・LNGの全国月次数量・金額とCIF単価proxy | 発電燃料費やD-1入力とみなさない |
-| 市場カレンダー | 2023〜2027年 | 内閣府祝休日、JEPX先渡昼間型受渡除外日 | 先渡除外日をスポット休場日に変換しない |
+| Hourly weather agency observations | Representative stations in 10 areas, 2023-04-01 to 2026-10-11 | Temperature, mean wind speed, sunshine, global solar radiation and quality | Retrospective EDA or sufficient forecast lag |
+| Prefectural weather forecasts | Representative zones in 10 areas, starting with the 17:00 release on 2026-10-12 | Weather, precipitation probability, wind, waves, maximum and minimum temperature | Prospective evaluation only after release |
+| Ministry of Finance trade statistics | 2024–2026 | National monthly quantities, values and CIF unit value proxies for coal, crude oil and LNG | Neither generation fuel costs nor D−1 inputs |
+| Market calendar | 2023–2027 | Cabinet Office holidays and JEPX daytime forward delivery exclusions | A forward exclusion implies no spot market closure |
 
-気象官署1地点は電力エリア全体の気象を表さない。代表地点比較として使い、エリア需要に対する人口重み付き気温や再エネ出力予測と呼ばない。気象庁の過去短期予報vintageを無償の公式経路で同期間まで復元できないため、現在の予報JSONを過去へ埋め戻さない。
+One weather station cannot represent an entire electricity area. Treat the observations as site comparisons. They do not measure population-weighted temperature for area demand or forecast renewable output. No free official route reconstructs historical short-range forecasts for the same period, so leave past dates unfilled by current forecast JSON.
 
-## 取得しないデータ
+## Excluded data
 
-次のデータは未処理の候補ではなく、現在の公開・無償・再現可能という条件では取得しないと決定した範囲である。
+These are deliberate exclusions under the current public, free and reproducible acquisition criteria.
 
-| データ | 決定理由 |
+| Data | Reason |
 | --- | --- |
-| インバランス料金情報公表サイト | 加工した分析結果の公開条件が利用規約から確定できない |
-| 電力需給調整力取引所 | 自動的大量取得に事前承諾が必要 |
-| JPX/JSCC電力先物履歴 | 継続的な清算値・ヒストリカルデータが有償 |
-| 一般送配電事業者の需給CSV | 提供者ごとに公開条件が異なり、標準公開経路へ混在できない |
-| 発電用LNG在庫 | 公式画面の自動取得制限を回避しない |
-| 過去の短期気象予報 | 同一粒度・発表時刻付きの公式無償アーカイブを確認できない |
-| OCCTOの長期・年間・月間・週間の需要・予備率・連系線空容量・地内基幹線容量 | 4目的では直近の翌々日・翌日・当日断面と実績、JEPX先渡の価格・量・受渡期間を直接使い、低頻度見通しを価格系列の代理にしない |
-| OCCTOの年間・月間需要実績、年度別出力抑制 | 取得済みの日別需要実績と年月別出力抑制から同じ集計を再生成できる |
-| OCCTOの周波数・でんき予報現在値 | 取得開始前の当時版を復元できず、需要実績または翌日価格予測の過去入力へ遡及できない |
-| OCCTOの計画変更・通告変更賦課金 | スポット約定価格、単位エクスポージャー損失、JEPX先渡価格のいずれでもなく、現在の4目的の評価量を構成しない |
+| Imbalance charge publication site | The terms do not establish permission to publish derived results. |
+| Electricity balancing market | Automated bulk retrieval requires advance consent. |
+| JPX/JSCC power futures history | Continuous settlement and historical data require payment. |
+| General transmission and distribution operators’ supply and demand CSVs | Provider-specific terms differ and prevent uniform inclusion in the public workflow. |
+| LNG stocks for generation | Respect the official interface’s automation restrictions. |
+| Historical short-range weather forecasts | No verified official free archive at matching resolution with issue times. |
+| OCCTO long-term, annual, monthly and weekly outlooks for demand, reserve margins, interconnector headroom and internal trunk capacity | The 4 studies use near-term snapshots, observations and JEPX forward prices, quantities and delivery periods directly. Low-frequency outlooks cannot substitute for price series. |
+| OCCTO annual and monthly actual demand and fiscal-year curtailment | Reproduce the same aggregates from archived daily demand and monthly curtailment. |
+| OCCTO frequency and current electricity outlook displays | Pre-collection vintages cannot be recovered or used as historical demand or day-ahead forecast inputs. |
+| OCCTO charges for schedule or notification changes | These charges do not enter the 4 objectives as spot prices, unit-exposure losses or JEPX forward prices. |
 
-これらを別系列の代理変数で置き換えない。権利または履歴がないことは、0、欠測、推定値のいずれでもない。
+Do not substitute proxies for excluded series. A lack of rights or history is distinct from a zero, a missing observation or an estimate.
 
-## 品質契約
+## Quality contract
 
-Raw受入時に空応答とHTML応答を拒否し、文字コード、header、行幅、行数を検査する。年度や制度変更で列が増減し得る系列は、その年度の実列をmanifestへ保存する。日別入札カーブは列名を厳密に固定する。再利用時は本体SHA-256とbyte数だけでなく、dataset、対象期間、地点、取得断面など要求scopeもmanifestと照合する。書込みは同じdirectoryの完了済み一時fileを排他的に公開し、中断した部分fileを最終名へ残さない。OCCTO故障情報だけは、引用符なしで改行された詳細行を元バイト列に残し、完全幅行と継続行を別件数で記録する。それ以外の行幅不一致は拒否する。値を補完する前に、0、空欄、無約定、未公表、対象外、取消しを区別する。各提供元への要求は1秒以上の間隔を空け、一時的な通信失敗と5xxだけを上限付きで再試行する。
+Reject empty and HTML responses at Raw intake. Check encoding, headers, row width and counts. For series whose columns vary by fiscal year or market rules, save the actual column names for each year in the manifest. Enforce exact column names for daily bid curves. Before reuse verify SHA-256, byte count and requested scope, including dataset, period, location and vintage, against the manifest. Publish completed temporary files exclusively from the same directory so partial writes cannot remain under final names. Only OCCTO failure details may contain unquoted line breaks. Preserve those bytes and count full-width records and continuation lines separately. Reject other width mismatches. Distinguish zero, blank, no trade, unpublished, inapplicable and canceled before any imputation. Space requests to each provider at least 1 second apart. Bound retries and limit them to transient communication failures and 5xx responses.
 
-新しい予報・計画系列は、実績Silverへ列を追加せず、`published_at`または`downloaded_at`を含む別relationへ構築する。今回の作業はRawの網羅取得と契約確定までであり、既存の固定分析結果を新しい入力で暗黙に更新しない。
+Build forecasts and schedules as separate relations including `published_at` or `downloaded_at` without adding columns to observed Silver data. This work covers Raw acquisition and contracts only. New inputs leave existing analytical results unchanged.
 
-取得設定は`configs/sources/public-data-archive-20261012.toml`、提供元別実装は`jepx_market_analytics.data.jepx_archive`、`jepx_market_analytics.data.occto_archive`、`jepx_market_analytics.data.jma_archive`、一括実行は`jepx_market_analytics.data.public_archive`を正本とする。
+Configure acquisition in `configs/sources/public-data-archive-20261012.toml`. Provider implementations are `jepx_market_analytics.data.jepx_archive`, `jepx_market_analytics.data.occto_archive` and `jepx_market_analytics.data.jma_archive`. Use `jepx_market_analytics.data.public_archive` for batch execution.

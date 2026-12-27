@@ -1,85 +1,87 @@
-# JEPXスポット価格のTDA分析
+# Topological analysis of JEPX spot prices
 
-更新日：2026-10-13
+[日本語](../ja/results/market-topology-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-13
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | Persistent Homology（PH）が通常の価格曲線統計にない追加情報を持つかを、用途別に検証する。 |
-| 確認する必要があること | 入力、正規化、filtration、時間順評価を固定したとき、PH追加が予測損失を改善し、他用途では何を表現するか。 |
-| 見るもの | 類似日距離、回帰・分類の対標本損失差区間、遅延埋め込み指標、9エリアの月次結合距離。 |
-| この結果から言えること | 現在の日次曲線PH要約は通常統計への予測増分を示さなかったが、類似日・レジーム・エリア構造やPH一般の有効性は否定できない。 |
+| Purpose | Test whether persistent homology (PH) contributes information beyond standard price curve statistics in each application. |
+| Question | With the inputs, normalization, filtration and chronological evaluation held fixed, does adding PH reduce forecast loss? What does PH capture in other applications? |
+| Measures | Distances between similar days, intervals for paired regression and classification loss differences, delay embedding metrics and monthly merge distances for nine areas. |
+| Scope of the conclusion | The current daily curve PH summaries showed no additional predictive value over standard statistics. This leaves open the value of PH for similar-day searches, regimes, area structure and other uses. |
 
-## 対象と条件
+## Scope and settings
 
-2023年4月1日から2026年10月3日までのJEPX一日前市場を対象とした。東京エリアの日次価格曲線、14日遅延埋め込み、翌日予測への特徴追加比較、9エリア月次相関を同じ公開DuckDBから計算した。1,282日はすべて48コマ×9エリアを満たし、除外日はなかった。
+The study covers the JEPX day-ahead market from April 1, 2023 through October 3, 2026. One public DuckDB build supplied the Tokyo daily price curves, 14-day delay embeddings, comparison of extra forecast features and monthly correlations for nine areas. All 1,282 days had 48 slots in all nine areas. No day was excluded.
 
-日次曲線は日ごとにzスコア化した。遅延埋め込みは14日、4次元、4コマ遅延、4点ごとのサブサンプリングとした。予測比較には5分割の拡大型時系列検証を使った。数式と各用途の違いは[Persistent Homologyの定義](../design/topology-methodology.md)、推測統計の判定規則は[評価設計と判定規則](../design/evaluation-design.md)に記載している。
+Each day’s curve was standardized separately using z-scores. The delay embedding used 14 days, four dimensions, a lag of four slots and every fourth point. Forecast evaluation used five expanding chronological splits. See [definitions of persistent homology](../design/topology-methodology.md) for the formulas and uses and [evaluation design and decision rules](../design/evaluation-design.md) for statistical inference.
 
-## 類似日検索
+## Finding similar days
 
-3つの照会日は、低価格かつ0.01円/kWhのコマが多い日、通常水準の日、収録期間の最大価格日として固定した。検索には谷と山のbottleneck距離の大きい方を用いた。
+The three query dates represent a low-price day with many slots at 0.01 JPY/kWh, an ordinary day and the day with the highest price in the sample. The search used the larger of the bottleneck distances for valleys and peaks.
 
-| 照会日 | 価格曲線の位置付け | 1位の類似日 | 距離 |
+| Query day | Price profile | Nearest day | Distance |
 | --- | --- | --- | ---: |
-| 2023-06-04 | 日次平均5.48円/kWh、下限17コマ | 2025-04-27 | 0.270 |
-| 2024-01-15 | 日次平均10.95円/kWh | 2024-02-20 | 0.559 |
-| 2026-04-28 | 日次最大64.28円/kWh | 2026-04-20 | 0.345 |
+| 2023-06-04 | Daily mean 5.48 JPY/kWh, 17 slots at the floor | 2025-04-27 | 0.270 |
+| 2024-01-15 | Daily mean 10.95 JPY/kWh | 2024-02-20 | 0.559 |
+| 2026-04-28 | Daily maximum 64.28 JPY/kWh | 2026-04-20 | 0.345 |
 
-zスコア化しているため、この順位は価格水準の近さではなく、谷と山の相対的な深さに基づく。生価格の距離へ読み替えることはできない。
+After z-score normalization the ranking reflects the relative depth of valleys and prominence of peaks. It gives no distance in original price units.
 
-## 予測特徴の追加比較
+## Adding forecast features
 
-基本特徴に対して、通常の曲線統計、日次曲線PH、両方を追加した。通常の曲線統計は価格レンジ、ランプ、ラグ1自己相関、スペクトルエントロピー、調波電力比を要約する。前日値と直前7日平均だけを使い、予測日の価格は含めていない。
+The comparison adds ordinary curve statistics, daily curve PH or both to the basic features. The statistics summarize range, ramps, lag-one autocorrelation, spectral entropy and harmonic power ratios. Only the previous day and the preceding seven-day average enter as inputs. Target-day prices are excluded.
 
-この固定結果の基本暦特徴は曜日、年周期、週末までで、後から追加した内閣府の祝休日特徴を含まない。現在は翌日価格予測と同じ市場カレンダーマスタを参照するが、既存値を新定義であるかのように置き換えない。
+The saved comparison uses weekday, annual cycle and weekend indicators. It predates the Cabinet Office holiday features. The current code shares a market calendar with the day-ahead forecasts. The published numbers retain their original feature definitions.
 
-| 特徴集合 | 日次最大価格MAE | 日次最大価格RMSE | スパイクBrier score | スパイクROC AUC |
+| Feature set | Daily maximum MAE | Daily maximum RMSE | Spike Brier score | Spike ROC AUC |
 | --- | ---: | ---: | ---: | ---: |
-| 基本特徴 | 3.267 | 4.763 | 0.100 | 0.822 |
-| 基本特徴 + 通常の曲線統計 | 3.435 | 4.941 | 0.111 | 0.793 |
-| 基本特徴 + 日次曲線PH | 3.596 | 5.065 | 0.142 | 0.799 |
-| 基本特徴 + 通常の曲線統計 + 日次曲線PH | 3.741 | 5.235 | 0.147 | 0.777 |
+| Basic features | 3.267 | 4.763 | 0.100 | 0.822 |
+| Basic + curve statistics | 3.435 | 4.941 | 0.111 | 0.793 |
+| Basic + daily curve PH | 3.596 | 5.065 | 0.142 | 0.799 |
+| Basic + curve statistics + daily curve PH | 3.741 | 5.235 | 0.147 | 0.777 |
 
-回帰の単位は円/kWhである。基本特徴だけの条件が4つの指標ですべて最良となった。ただし、PH固有の増分価値を判定する主比較は、通常の曲線統計まで含めた条件を基準とし、そこへPHを追加した条件との差に限定した。
+Regression errors are in JPY/kWh. Basic features alone ranked first on all four metrics. To isolate the incremental value of PH, the primary comparison adds PH to the baseline that already includes ordinary curve statistics.
 
-![通常の曲線統計を基準にした日次曲線PHの追加効果](../assets/topology-ablation-v1.svg)
+![Effect of adding daily curve PH to ordinary curve statistics](../assets/topology-ablation-v1.svg)
 
-## PHの増分価値に対する区間推定
+## Intervals for the incremental value of PH
 
-回帰では日次絶対誤差、分類では日次Brier損失を同じ評価日同士で対応させた。5分割で得た1,045評価日を連結し、分割境界をまたがない7日移動ブロック、2,000回再標本化、乱数シード577で平均差の95%信頼区間を求めた。差は「通常の曲線統計 + PH」から「通常の曲線統計」を引いた値であり、正の値は悪化を表す。
+Pair daily absolute regression errors and daily Brier losses on identical evaluation dates. The 1,045 days from five splits were pooled. Seven-day moving blocks stayed within split boundaries. The 95% confidence intervals for mean differences use 2,000 resamples with seed 577. Subtracting loss with ordinary statistics from loss with statistics and PH makes positive differences indicate deterioration.
 
-| タスク | 基準損失 | PH追加後 | 平均差 | 95%信頼区間 |
+| Task | Baseline loss | With PH | Mean difference | 95% confidence interval |
 | --- | ---: | ---: | ---: | ---: |
-| 翌日最大価格回帰・絶対誤差 | 3.435 | 3.741 | +0.306 | [+0.191, +0.445] |
-| スパイク分類・Brier損失 | 0.1110 | 0.1468 | +0.0358 | [+0.0205, +0.0535] |
+| Next-day maximum price regression, absolute error | 3.435 | 3.741 | +0.306 | [+0.191, +0.445] |
+| Spike classification, Brier loss | 0.1110 | 0.1468 | +0.0358 | [+0.0205, +0.0535] |
 
-両タスクで信頼区間の下端が0より大きかった。[評価契約](../design/evaluation-design.md)の判定規則に従うと、この入力期間、正規化、要約特徴と推定器では、PH追加による損失の悪化が支持される。基本特徴に対する単純な比較だけでなく、通常の曲線統計を条件にしても増分価値は確認できなかった。
+Both intervals had lower bounds above zero. Under the [evaluation rules](../design/evaluation-design.md), this supports an increase in loss for the study period, normalization, summaries and estimators used here. PH provided no detectable gain either alongside the basic features or conditional on ordinary curve statistics.
 
-この結論は、日次曲線の0次PHを前日と7日平均の要約へ変換し、Ridge回帰とロジスティック回帰へ加えた条件に限られる。PH一般、類似日検索、遅延埋め込み、別エリアまたは別のベクトル化手法が無効であることは示さない。
+This conclusion covers only dimension-zero PH of daily curves summarized by the previous day and seven-day mean for Ridge and logistic regression. It does not establish the ineffectiveness of PH generally, similar-day retrieval, delay embeddings, other areas or other vectorizations.
 
-## 遅延埋め込みのレジーム指標
+## Regime indicators from delay embeddings
 
-14日窓を1日ずつ動かし、1,269日の1次PH指標を得た。収録期間の最大価格日である2026年4月28日の最大1次寿命は0.590、直前7日平均は0.493だった。上昇は見られたが、全期間上位5日には入らない。
+Sliding a 14-day window forward one day at a time produced dimension-one PH indicators for 1,269 days. On April 28, 2026, the day of the sample’s highest price, maximum dimension-one lifetime was 0.590 against a preceding seven-day average of 0.493. Despite the increase, the day fell outside the top five.
 
-最大値は2024年2月19日の2.232だった。この値は周期的な幾何構造の強さを表す指標であり、高価格または異常度を直接測る指標ではない。イベント日を事後に選んでいるため、予測力の証拠にもならない。2021年1月は入力期間外であり、検証していない。
+The maximum was 2.232 on February 19, 2024. This metric describes the strength of a periodic geometric structure. It measures neither price level nor anomaly severity directly. Retrospective event selection also precludes a claim of predictive power. January 2021 lies outside the input period and was not tested.
 
-## 9エリアの月次構造
+## Monthly structure across nine areas
 
-43か月を出力し、未完了の2026年10月を除く42か月を比較した。定数系列で無効になった月はなかった。9エリアが1つにつながる最終結合距離の最大は2023年11月の0.575だった。同月は北海道・東北が0.008で先に結合した一方、その成分と中部側の成分が結合する距離は0.575だった。
+The run produced 43 months. Excluding partial October 2026 left 42 months for comparison. Constant series invalidated none. The largest distance at which all nine areas finally merged was 0.575 in November 2023. Hokkaido and Tohoku merged early at 0.008 that month. Their component joined the component on the Chubu side at 0.575.
 
-同月に各エリアの最も近い相手までの距離を比べると、東京が0.281で最大だった。最終結合距離と「最も孤立したエリア」は異なる定義であるため、同じ現象とは断定しない。相関距離は連系線制約の因果効果でもない。
+Tokyo had the largest nearest-neighbor distance that month at 0.281. Final merge distance and isolation measured by nearest-neighbor distance have different definitions and need not describe the same phenomenon. Correlation distance cannot establish a causal effect of interconnector constraints.
 
-## 再生成
+## Reproduction
 
 ```sh
 uv run --locked jepx-market validate-topology configs/topology.toml
 make topology
 ```
 
-固定実行IDは`market-topology-v1-20261010T121019Z-aae95543`である。入力DBの論理フィンガープリントは`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`、設定のSHA-256は`4ffedab04a3c2f5e99e5a6180617692cc55387835fc3860e8e35221b091ff662`である。全パーシステンス図、類似日、分割別評価、日次レジーム指標、月次MSTはGit管理外の実行成果物へ保存し、本文には集計値だけを掲載した。
+The saved run ID is `market-topology-v1-20261010T121019Z-aae95543`, the logical input database fingerprint is `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6` and the configuration SHA-256 is `4ffedab04a3c2f5e99e5a6180617692cc55387835fc3860e8e35221b091ff662`. Full persistence diagrams, similar days, split-level evaluations, daily regime indicators and monthly minimum spanning trees remain in run artifacts outside Git. The report publishes aggregates only.
 
-機械可読結果：[要約JSON](market-topology-v1.json)
+Machine-readable [summary JSON](market-topology-v1.json)
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成。
+Derived from data published by the Japan Electric Power Exchange (JEPX).

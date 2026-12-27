@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from jepx_market_analytics.warehouse.fundamentals.catalog import (
     RELATIONS as FUNDAMENTALS_RELATIONS,
 )
@@ -12,6 +14,21 @@ from jepx_market_analytics.warehouse.market_catalog_relations import MARKET_RELA
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
+JA_DOCS = DOCS / "ja"
+SECTIONS = {
+    DOCS: (
+        "Data infrastructure",
+        "Market analysis",
+        "Forecast evaluation",
+        "Risk evaluation",
+        "Additional analyses",
+    ),
+    JA_DOCS: ("データ基盤", "市場分析", "予測検証", "リスク検証", "補助分析"),
+}
+READER_ROWS = {
+    DOCS: ("Purpose", "Question", "Measures", "Scope of the conclusion"),
+    JA_DOCS: ("目的", "確認する必要があること", "見るもの", "この結果から言えること"),
+}
 EXPECTED_SECTIONS = {
     "adr",
     "assets",
@@ -26,6 +43,7 @@ EXPECTED_SECTIONS = {
 LINK_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 ANALYSIS_RESULT_REPORTS = (
     "area-comparison-v1.md",
+    "fundamental-predictive-value-v1.md",
     "fundamentals-eda-v1.md",
     "interconnector-data-v1.md",
     "interconnector-market-state-v1.md",
@@ -111,38 +129,56 @@ def test_portfolio_readme_stays_focused() -> None:
     assert all(heading in text for heading in required)
 
 
-def test_results_readme_is_a_navigational_index() -> None:
-    """結果索引が個別レポートの内容を再掲して肥大化することを防ぐ"""
-    text = (DOCS / "results" / "README.md").read_text(encoding="utf-8")
-    required = (
-        "## データ基盤",
-        "## 市場分析",
-        "## 予測検証",
-        "## リスク検証",
-        "## 補助分析",
-    )
+def test_translations_link_to_each_other() -> None:
+    """各文書から同じ内容の英語版と日本語版を行き来できることを確かめる"""
+    # 出典表はダッシュボードが読み、カタログはコマンドが生成するため、日本語版のパスを維持する
+    pairs = [
+        (ROOT / "README.md", JA_DOCS / "README.md"),
+        (DOCS / "README.md", JA_DOCS / "index.md"),
+        (ROOT / "configs/README.md", JA_DOCS / "configs/README.md"),
+        (ROOT / "data/README.md", JA_DOCS / "data/README.md"),
+        (DOCS / "PROJECT_HISTORY.md", JA_DOCS / "PROJECT_HISTORY.md"),
+        (DOCS / "sources/data-sources.en.md", DOCS / "sources/data-sources.md"),
+        (DOCS / "results/data-catalog-v1.en.md", DOCS / "results/data-catalog-v1.md"),
+        (
+            DOCS / "results/fundamentals-data-catalog-v1.en.md",
+            DOCS / "results/fundamentals-data-catalog-v1.md",
+        ),
+    ]
+    for directory in ("adr", "design", "guides", "overview", "reference", "results", "sources"):
+        for translation in (JA_DOCS / directory).glob("*.md"):
+            pairs.append((DOCS / translation.relative_to(JA_DOCS), translation))
+    for english, japanese in pairs:
+        for source, target in ((english, japanese), (japanese, english)):
+            links = LINK_PATTERN.findall(source.read_text(encoding="utf-8"))
+            assert any(
+                (source.parent / href).resolve() == target for href in links if "://" not in href
+            ), source
+
+
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_results_readme_is_a_navigational_index(base: Path) -> None:
+    """両言語の結果索引で文量と分析の区分を確認する"""
+    text = (base / "results" / "README.md").read_text(encoding="utf-8")
     assert len(text.splitlines()) <= 160
-    assert all(heading in text for heading in required)
+    assert all(f"## {heading}" in text.splitlines() for heading in SECTIONS[base])
 
 
-def test_analysis_reports_define_reader_contract() -> None:
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_analysis_reports_define_reader_contract(base: Path) -> None:
     """個別分析の目的、確認事項、観測対象、結論の範囲を同じ順序で示す"""
     missing: list[str] = []
-    required_rows = (
-        "目的",
-        "確認する必要があること",
-        "見るもの",
-        "この結果から言えること",
-    )
+    required_rows = READER_ROWS[base]
+    heading = "分析の読み方" if base == JA_DOCS else "How to read this analysis"
     for filename in ANALYSIS_RESULT_REPORTS:
-        source = DOCS / "results" / filename
+        source = base / "results" / filename
         text = source.read_text(encoding="utf-8")
         section = re.search(
-            r"(?ms)^## 分析の読み方\s+(.*?)(?=^## )",
+            rf"(?ms)^## {heading}\s+(.*?)(?=^## )",
             text,
         )
         if section is None:
-            missing.append(f"{filename}: 分析の読み方")
+            missing.append(f"{filename}: {heading}")
             continue
         positions = [section.group(1).find(f"| {label} |") for label in required_rows]
         if any(position < 0 for position in positions) or positions != sorted(positions):
@@ -169,44 +205,57 @@ def test_dashboard_analysis_sections_define_reader_contract() -> None:
     assert not missing, "Missing dashboard reader contract: " + ", ".join(missing)
 
 
-def test_analysis_overviews_use_the_same_four_questions() -> None:
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_analysis_overviews_use_the_same_four_questions(base: Path) -> None:
     """公開入口と設計一覧が個別レポートと同じ読み順を使う"""
-    expected_header = "| 目的 | 確認する必要があること | 見るもの | この結果から言えること |"
-    english_header = "| Purpose | Question | Measures | Scope of the conclusion |"
-    assert english_header in (ROOT / "README.md").read_text(encoding="utf-8")
-    for source in (DOCS / "ja" / "README.md", DOCS / "design" / "analysis-design.md"):
-        assert expected_header in source.read_text(encoding="utf-8")
+    header = "| " + " | ".join(READER_ROWS[base]) + " |"
+    overview = (ROOT if base == DOCS else base) / "README.md"
+    for source in (overview, base / "design" / "analysis-design.md"):
+        assert header in source.read_text(encoding="utf-8")
 
 
-def test_public_analysis_map_keeps_one_canonical_classification() -> None:
-    """5区分をoverviewで定義し、公開入口と結果索引から参照する"""
-    project = (DOCS / "overview" / "project.md").read_text(encoding="utf-8")
-    results = (DOCS / "results" / "README.md").read_text(encoding="utf-8")
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    categories = (
-        "### データ基盤",
-        "### 市場分析",
-        "### 予測検証",
-        "### リスク検証",
-        "### 補助分析",
-    )
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_analysis_indexes_link_to_the_project_sections(base: Path) -> None:
+    """5区分をoverviewで定義し、各言語の公開入口と結果索引から参照する"""
+    project = (base / "overview" / "project.md").read_text(encoding="utf-8")
+    results = (base / "results" / "README.md").read_text(encoding="utf-8")
+    overview = (ROOT if base == DOCS else base) / "README.md"
+    readme = overview.read_text(encoding="utf-8")
+    section = "プロジェクトの構成" if base == JA_DOCS else "Project structure"
+    anchor = section.lower().replace(" ", "-")
+    path = f"overview/project.md#{anchor}"
+    prefix = "docs/" if base == DOCS else ""
 
-    assert all(heading in project for heading in categories)
-    assert "docs/overview/project.md#プロジェクトの構成" in readme
-    assert "../overview/project.md#プロジェクトの構成" in results
+    assert f"## {section}" in project.splitlines()
+    assert all(f"### {heading}" in project.splitlines() for heading in SECTIONS[base])
+    assert f"({prefix}{path})" in readme
+    assert f"(../{path})" in results
 
 
-def test_repository_map_connects_purpose_inputs_and_outputs() -> None:
-    """公開読者が目的からコードと成果物まで一続きにたどれることを保証する"""
-    text = (DOCS / "overview" / "repository-map.md").read_text(encoding="utf-8")
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_repository_map_connects_purpose_inputs_and_outputs(base: Path) -> None:
+    """各言語の案内から目的、コード、成果物をたどれることを確認する"""
+    text = (base / "overview" / "repository-map.md").read_text(encoding="utf-8")
     required_headings = (
-        "## 目的",
-        "## 提供する3つの成果物",
-        "## 入力から公開結果まで",
-        "## 分析ごとの対応",
-        "## 成果物の置き場所",
-        "## コードの読み方",
-        "## 目的別の読み始め",
+        (
+            "## 目的",
+            "## 提供する3つの成果物",
+            "## 入力から公開結果まで",
+            "## 分析ごとの対応",
+            "## 成果物の置き場所",
+            "## コードの読み方",
+            "## 目的別の読み始め",
+        )
+        if base == JA_DOCS
+        else (
+            "## Purpose",
+            "## Three groups of outputs",
+            "## From inputs to published results",
+            "## Research questions, inputs and outputs",
+            "## Artifact locations",
+            "## Reading the code",
+            "## Where to start",
+        )
     )
     required_paths = (
         "configs/",
@@ -223,9 +272,10 @@ def test_repository_map_connects_purpose_inputs_and_outputs() -> None:
     assert all(path in text for path in required_paths)
 
 
-def test_gold_data_model_covers_catalogued_views() -> None:
+@pytest.mark.parametrize("base", [DOCS, JA_DOCS], ids=["en", "ja"])
+def test_gold_data_model_covers_catalogued_views(base: Path) -> None:
     """公開warehouseのGoldビューをER図とrelation定義から漏らさない"""
-    text = (DOCS / "design" / "gold-data-model.md").read_text(encoding="utf-8")
+    text = (base / "design" / "gold-data-model.md").read_text(encoding="utf-8")
     expected = {
         spec.qualified_name
         for spec in (*MARKET_RELATIONS, *FUNDAMENTALS_RELATIONS)
@@ -234,8 +284,12 @@ def test_gold_data_model_covers_catalogued_views() -> None:
     missing = sorted(name for name in expected if f"`{name}`" not in text)
 
     assert "```mermaid\nerDiagram" in text
-    assert "## 中核Goldのrelation定義" in text
-    assert "## ファンダメンタルズ拡張Goldのrelation定義" in text
+    if base == JA_DOCS:
+        assert "## 中核Goldのrelation定義" in text
+        assert "## ファンダメンタルズ拡張Goldのrelation定義" in text
+    else:
+        assert "## Core Gold relations" in text
+        assert "## Extended Gold relations" in text
     assert not missing, "Missing Gold relations: " + ", ".join(missing)
 
 

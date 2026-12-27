@@ -21,7 +21,7 @@ JEPX Market Analytics の独立 review で、requirement、実装、data provena
 6. **Risk and finance**：loss sign、currency、MW／MWh／kWh、VaR／Expected Shortfall、exposure、valuation date、scenario の規約が一貫するか。
 7. **SQL and warehouse**：[SQLコーディング規約](docs/reference/sql-style.md)に従い、parameter binding、row grain、join cardinality、transaction、Bronze／Silver／Gold の責務を守るか。
 8. **Implementation and types**：Pydantic contract、例外、file I/O、resource cleanup、numerical stability が正しいか。
-9. **Directory, module, and abstraction boundaries**：[実装ごとの構成レビュー](docs/design/architecture.md#実装ごとの構成レビュー)と[抽象化の確認項目](docs/design/architecture.md#抽象化の確認項目)に従い、変更箇所と隣接モジュールを確認する。責務、変更理由、依存方向、データ契約、テスト境界に加え、用語・数式・既定値・モデル一覧・成果物ライフサイクルの正本が重複していないかを調べ、`KEEP`、`MOVE`、`MERGE`、`SPLIT`の判断が妥当か確認する。Findingは、同期して直すことになる具体的な変更と対象fileをevidenceとし、行数やcode形状の類似だけを根拠にしない。信頼境界を分けるための重複契約は、その検証責任を確認する。
+9. **Directory, module, and abstraction boundaries**：[実装ごとの構成レビュー](docs/design/architecture.md#reviewing-the-module-structure)と[抽象化の確認項目](docs/design/architecture.md#abstraction-checklist)に従い、変更箇所と隣接モジュールを確認する。責務、変更理由、依存方向、データ契約、テスト境界に加え、用語・数式・既定値・モデル一覧・成果物ライフサイクルについて、同じ定義を複数箇所で管理していないかを調べ、`KEEP`、`MOVE`、`MERGE`、`SPLIT`の判断が妥当か確認する。Findingは、同期して直すことになる具体的な変更と対象fileをevidenceとし、行数やcode形状の類似だけを根拠にしない。信頼境界を分けるための重複契約は、その検証責任を確認する。
 10. **Test adequacy**：expected、boundary、failure、revision、timezone、unit、SQL injection、回帰条件を検証するか。
 11. **Documentation consistency**：README、config、実行 guide、結果文書、実装が一致するか。
 12. **Scope discipline**：無関係な feature、refactor、format、data artifact を混ぜていないか。
@@ -38,7 +38,7 @@ JEPX Market Analytics の独立 review で、requirement、実装、data provena
 - Code、raw／derived data、database、model、result、notebook output、画像、文書、Agent 設定を asset ごとに inventory する。
 - Author／provider、source URL、取得日、version、取得方法、license／利用規約、attribution、再配布条件を source 自体で確認する。
 - Data を取得できること、加工結果を公開できること、raw data を再配布できることを別々に判断する。
-- README から取得 command、保存先、Git 境界、利用条件の正本へ辿れるか確認する。
+- README から取得 command、保存先、Git 境界、提供元が利用条件を定めるページへたどれるか確認する。
 - Current tree だけでなく Git history、tag、release、Git LFS に credential、private data、公開不可 asset がないか確認する。
 - 判定できない asset は `Blocked／unknown` とし、公開範囲へ含めない。
 
@@ -54,7 +54,7 @@ Claude Code は、finding がない場合も含め、完了した review を `.a
 
 既存の `current.md` がある場合は、内容を判断材料にせず `.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md` へ移してから新しい結果を書く。Artifact には review 日時、base／head または対象 diff、確認した requirement・文書・test、summary、finding、未確認領域、残る不確実性を記録する。各 finding には `Codex validation: UNREVIEWED` を付ける。
 
-`.ai/reviews/` は local-only の一時成果物であり、Git 管理しない。Credential、個人の絶対 path、private data、不要な code 全文を転記しない。Codex は各 finding を検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commit を artifact へ追記する。恒久的な設計判断だけを architecture、ADR、仕様、test へ反映し、raw review を正本にしない。
+`.ai/reviews/` は local-only の一時成果物であり、Git 管理しない。Credential、個人の絶対 path、private data、不要な code 全文を転記しない。Codex は各 finding を検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commit を artifact へ追記する。恒久的な設計判断だけを architecture、ADR、仕様、test へ反映し、レビューの原文だけに判断を残さない。
 
 ## Verification
 

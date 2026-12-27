@@ -1,93 +1,95 @@
-# 分析結果
+# Analysis results
 
-更新日：2026-11-15
+[日本語](../ja/results/README.md) · [Documentation](../README.md)
 
-この文書は結果の入口です。各個別レポートの冒頭では「目的」「確認する必要があること」「見るもの」「この結果から言えること」を同じ順序で示します。数値の定義、全指標、実行ID、入力・設定のSHA-256はリンク先の個別レポートを正本とします。異なる期間の数値を直接比べず、特定事業者の損益や将来成果として解釈しません。全体の区分は[分析の範囲と前提](../overview/project.md#プロジェクトの構成)に従います。
+Updated 2026-11-15
 
-## 主要結果
+Each report starts with the purpose, question, measures and scope of the conclusion, in that order. Follow the links for definitions, full metrics, run IDs and SHA-256 hashes of inputs and settings. Avoid direct comparisons across different periods. These estimates describe neither a particular operator’s profit and loss nor future performance. The categories follow [scope and assumptions](../overview/project.md#project-structure).
 
-| 区分 | 確認したこと | 現時点の結論 |
+## Main findings
+
+| Category | Question examined | Finding |
 | --- | --- | --- |
-| 市場分析 | 価格の時系列依存と地域差 | 地域差は例外ではなく、全国共通価格だけではエリア別エクスポージャーを十分に表せない |
-| 市場分析 | 連系線混雑と価格分離 | 連系線状態は地域価格差を整理する重要な記述軸になる。ただし因果効果は識別していない |
-| 予測検証 | 学習モデルと前日同コマ基準 | 3学習モデルは4期間集約で基準を上回った。公開済みv1は目的関数が不統一で、同一期間再分析でもあるため、学習モデル間の順位は将来のv2評価で確認する |
-| リスク検証 | VaR超過の頻度と連続性 | 超過は時間的に集中したが、同日閾値の共有と価格系列の依存を含むため、独立性棄却だけで状態把握能力を判断しない |
-| リスク検証 | 翌日価格曲線シナリオ | v3でOUの依存を修正しても裾の校正不良が残る。加法・EWMAの全期間非棄却は季節別の安定性を保証しない |
-| 補助分析 | 公開ファンダメンタルズとPH | 全遅行実績・派生特徴とPHは採用を支持せず、需要・気象の一部は市場履歴との差を区別できないため将来検証候補として残る |
+| Market analysis | Serial dependence and regional differences in prices | Area differences recur often enough that a single national price misses part of each area’s exposure. |
+| Market analysis | Congestion and price separation | Interconnector conditions help describe regional spreads. The analysis identifies no causal effect. |
+| Forecast evaluation | Learned models versus the same slot a day earlier | All three learned models beat the baseline across four periods in aggregate. The v1 objectives differ, and the analysis reuses previously examined periods. A future v2 evaluation must check the model rankings. |
+| Risk evaluation | Frequency and clustering of VaR exceedances | Exceedances clustered. Shared thresholds within a day and serial dependence in prices complicate interpretation. Rejection of independence alone cannot establish how well a method tracks market conditions. |
+| Risk evaluation | Day-ahead price curve scenarios | Correcting the OU dependence structure in v3 left poor tail calibration. Failure to reject coverage for additive and EWMA resampling over the full period does not establish seasonal stability. |
+| Additional analyses | Public fundamentals and PH | Results do not support adopting the full set of lagged observations, derived features or PH. Some demand and weather results were indistinguishable from the market baseline and warrant further testing. |
 
-![公開データから固定分析結果までの流れ](../assets/analysis-overview-v1.svg)
+![From public data to published results](../assets/analysis-overview-v1.svg)
 
-## データ基盤
+## Data infrastructure
 
-分析は、取得バイト列、検査済みデータ、再利用する集計を分けたDuckDBから実行します。検査に合格した版だけを通常参照先へ反映し、設定、環境、乱数シード、成果物ハッシュを実行単位で保存します。
+The pipeline keeps downloaded bytes, validated records and reusable DuckDB aggregates separate. Only builds passing validation replace the working database. Each run records settings, environment, random seeds and artifact hashes.
 
-- [中核データカタログ](data-catalog-v1.md)
-- [ファンダメンタルズ・データカタログ](fundamentals-data-catalog-v1.md)
-- [データフロー](../overview/data-flow.md)
-- [メダリオンアーキテクチャ](../design/medallion-architecture.md)
+- [Core data catalog](data-catalog-v1.en.md)
+- [Fundamentals data catalog](fundamentals-data-catalog-v1.en.md)
+- [Data flow](../overview/data-flow.md)
+- [Medallion architecture](../design/medallion-architecture.md)
 
-## 市場分析
+## Market analysis
 
-| 対象 | 要点 | 詳細 |
+| Subject | Summary | Details |
 | --- | --- | --- |
-| 市場概況 | 61,536コマの価格、約定量、日内・季節変動、自己相関を集計 | [市場概況](market-overview-v1.md)・[市場EDA](market-eda-v1.md) |
-| 価格感応度 | 追加売買量に対する仮想価格応答と公表版間の差を監査 | [価格感応度](price-sensitivity-v1.md) |
-| 9エリア | 水準、相関、予測誤差、VaR超過を共通条件で比較 | [9エリア比較](area-comparison-v1.md) |
-| 連系線 | 混雑時と非混雑時の価格差を13境界で比較 | [連系線データ](interconnector-data-v1.md)・[市場状態](interconnector-market-state-v1.md) |
+| Market overview | Prices, cleared volumes, intraday and seasonal patterns and autocorrelation across 61,536 slots | [Market overview](market-overview-v1.md) and [exploratory analysis](market-eda-v1.md) |
+| Price sensitivity | Hypothetical price responses to additional purchases or sales and discrepancies across published versions | [Price sensitivity](price-sensitivity-v1.md) |
+| Nine areas | Levels, correlations, forecast errors and VaR exceedances under common conditions | [Nine-area comparison](area-comparison-v1.md) |
+| Interconnectors | Spreads with and without congestion at 13 boundaries | [Interconnector data](interconnector-data-v1.md) and [market conditions](interconnector-market-state-v1.md) |
 
-価格感応度は需給曲線上の仮想応答であり、板情報、執行コスト、Greeksではありません。連系線分析も同時点の記述で、因果推定ではありません。
+Price sensitivity measures a hypothetical response on supply and demand curves. It gives no order book information, execution costs or Greeks. The interconnector analysis describes simultaneous observations and cannot identify causality.
 
-## 予測検証
+## Forecast evaluation
 
-| 比較 | 評価範囲 | 結果 |
+| Comparison | Evaluation period | Results |
 | --- | --- | --- |
-| 9エリア共通6候補 | 1期間だけの固定評価 | 3学習モデルは全エリアで前日同コマ基準を改善。v1は目的関数が不統一なので、学習モデル間の勝者数は構造だけの差を示さない |
-| 東京の90日評価×4 | 互いに重ならない360日 | Ridge、LightGBM、MLPはいずれも前日同コマ基準より低い日次MAE |
-| ファンダメンタルズ特徴 | 東京の非重複90日×4 | 全遅行実績と派生特徴は3モデルで悪化。LightGBMの前週実績proxy、需要、気象は市場履歴との差を区別できなかった |
-| 初回特徴量追加 | 東京の固定分割 | 27個の遅行特徴を一括追加した履歴結果。群別・モデル選択後の判断は後続分析を使う |
-| PH専用比較 | 5つの時間順分割 | 通常の曲線統計へのPH追加は回帰・分類の両方で損失を増やした |
+| Six common candidates in nine areas | One fixed period | All three learned models beat the previous-day baseline everywhere. Differences in v1 objectives mean that win counts cannot isolate model architecture. |
+| Four 90-day windows in Tokyo | 360 non-overlapping days | Ridge, LightGBM and the MLP each had lower daily MAE than the previous-day baseline. |
+| Fundamental features | Four non-overlapping 90-day windows in Tokyo | All lagged observations together and the derived features worsened results for all three models. For LightGBM the prior-week proxy, demand and weather were indistinguishable from market history alone. |
+| Initial feature comparison | Fixed Tokyo split | Historical results with 27 lagged features added together. Use the follow-up study for conclusions by feature group after model selection. |
+| Dedicated PH comparison | Five chronological splits | Adding PH to ordinary curve statistics increased both regression and classification loss. |
 
-詳細は[予測方法論](../design/forecast-methodology.md)、[評価設計](../design/evaluation-design.md)、[固定分割比較](price-forecast-v1.md)、[複数起点比較](price-forecast-rolling-v1.md)、[ファンダメンタルズ増分価値](fundamental-predictive-value-v1.md)、[初回特徴量比較](price-forecast-fundamentals-v1.md)を参照してください。
+See [forecast methodology](../design/forecast-methodology.md), [evaluation design](../design/evaluation-design.md), [fixed split](price-forecast-v1.md), [rolling origins](price-forecast-rolling-v1.md), [incremental value of fundamentals](fundamental-predictive-value-v1.md) and the [initial feature comparison](price-forecast-fundamentals-v1.md).
 
-東京4起点の95%区間は各モデルと前日同コマ基準の個別比較です。モデル同士の同時比較や最良モデルの選定には使いません。
+The 95% intervals for the four Tokyo origins compare each model separately with the same slot on the previous day. They cannot support simultaneous comparisons among models or selection of a winner.
 
-## リスク検証
+## Risk evaluation
 
-| 比較 | 見る対象 | 結果 |
+| Comparison | Measures examined | Results |
 | --- | --- | --- |
-| 全期間ベースライン | 分布仮定によるVaR・Expected Shortfallの差 | 99%でヒストリカルVaRは正規近似より約36%、Expected Shortfallは約61%大きい |
-| 365日ローリングVaR | 超過頻度、独立性、超過損失 | EWMAは頻度を改善したが、超過の時間的集中は残った |
-| 5つの日次状態モデル | 累積購入損失、48コマ区間、分布スコア、依存・季節別診断 | v3のOUは平均スコアが最小でもVaR被覆と超過独立性が棄却され、採用を支持しない |
+| Full-sample baseline | Changes in VaR and expected shortfall under different distributional assumptions | At 99%, historical VaR exceeds the Gaussian approximation by about 36% and historical expected shortfall by about 61%. |
+| 365-day rolling VaR | Exceedance frequency, independence and losses beyond the threshold | EWMA improved frequency, but exceedances still clustered. |
+| Five daily state models | Cumulative purchase loss, 48 slot intervals, distribution scores, dependence and seasonal diagnostics | The v3 OU model had the lowest average scores, yet tests rejected VaR coverage and exceedance independence. The results do not support adopting it. |
 
-詳細は[リスク計測の定義](../design/risk-methodology.md)、[ベースライン](risk-baseline-v1.md)、[VaRバックテスト](risk-backtest-v1.md)、[翌日価格曲線シナリオv3](path-risk-v3.md)を参照してください。
+See [risk definitions](../design/risk-methodology.md), [baseline](risk-baseline-v1.md), [VaR backtest](risk-backtest-v1.md) and [day-ahead curve scenarios v3](path-risk-v3.md).
 
-VaRは、指定した確率で損失が収まる上限です。Expected Shortfallは、その上限を超えた場合の平均損失です。価格曲線シナリオは、1つの評価時点から翌日の48受渡コマを同時に表します。複数日にわたる価格軌跡や、コマごとに情報が更新される取引過程ではありません。
+VaR is a loss threshold at a specified probability. Expected shortfall measures average loss beyond that threshold. Each curve scenario represents the 48 delivery slots of the next day jointly at one forecast origin. It describes neither a multi-day trajectory nor trading with new information arriving at each slot.
 
-## 補助分析
+## Additional analyses
 
-| 対象 | 確認したこと | 詳細 |
+| Subject | Question examined | Details |
 | --- | --- | --- |
-| 公開ファンダメンタルズ | 需要、発電、気象、燃料輸入の同時関係と、群別の増分予測価値 | [市場要因EDA](fundamentals-eda-v1.md)・[増分予測価値](fundamental-predictive-value-v1.md)・[初回特徴量比較](price-forecast-fundamentals-v1.md) |
-| Persistent Homology（PH） | 価格曲線の凹凸や周期構造を位相的に要約し、類似日、予測特徴、エリア相関へ使えるか | [TDA分析](market-topology-v1.md)・[PH方法論](../design/topology-methodology.md) |
+| Public fundamentals | Contemporaneous relationships among demand, generation, weather and fuel imports, and incremental predictive value by group | [Exploratory analysis](fundamentals-eda-v1.md), [incremental predictive value](fundamental-predictive-value-v1.md) and [initial feature comparison](price-forecast-fundamentals-v1.md) |
+| Persistent homology (PH) | Can topological summaries of price curve shape and periodicity help identify similar days, construct forecast features or describe area correlations? | [Topological data analysis](market-topology-v1.md) and [PH methodology](../design/topology-methodology.md) |
 
-同時相関は因果寄与を表しません。PHの予測結果は現在の正規化、要約特徴、対象期間に限られ、他の3用途を否定するものではありません。
+Contemporaneous correlation cannot identify causal contributions. Forecast results for PH apply only to the normalization, summaries and period tested. The other three uses remain separate questions.
 
-## 横断的に確認できたこと
+## Findings across studies
 
-1. 価格には強い日次・週次依存がある一方、高価格状態は複数コマ続き、分布の右裾が長い。
-2. 地域差は価格水準、予測誤差、VaR超過に現れ、東京の結果を全国へそのまま適用できない。
-3. 複雑なモデルや追加特徴は常に改善をもたらさない。単純基準と同じ評価日で比較する必要がある。
-4. VaRの水準だけでは妥当性を判断できない。超過頻度、連続性、超過損失を時間順に確認する必要がある。
-5. 価格曲線の平均分布スコアだけでは共同依存と累積損失の裾を保証しない。修正版v3で依存診断と期間・季節別の安定性を確認する必要がある。
+1. Prices show strong daily and weekly dependence, sustained high prices across several slots and a long right tail.
+2. Regional differences in price levels, forecast errors and VaR exceedances limit extrapolation from Tokyo to the rest of Japan.
+3. More complex models and additional features sometimes perform worse. Compare them with simple baselines on the same dates.
+4. Assess VaR by checking the frequency, sequence and magnitude of exceedances chronologically as well as the threshold itself.
+5. Average distribution scores alone cannot establish that a curve model captures joint dependence or the tail of cumulative loss. Check dependence and stability across periods and seasons in the corrected v3 results.
 
-## 次の検証
+## Next steps
 
-[本編の章構成](../overview/project.md#本編の構成)に沿って既存結果と評価条件を整理し、東京・翌日48コマの点予測と価格シナリオを接続する比較へ進みます。接続の効果は未検証です。固定した方式の前向き評価と地域一般化を後続に置き、公開発電形状の市場価値と複数日価格面は発展課題として保持します。作業状態と完了条件は[検証ロードマップ](../reference/roadmap.md#次の検証)を参照してください。
+Organize results and evaluation conditions around the [study chapters](../overview/project.md#main-study), then test a combination of point forecasts and price scenarios for Tokyo’s 48 next-day slots. Its effect remains untested. Prospective evaluation of a fixed method and transfer to other areas follow. The market value of published generation profiles and multi-day price surfaces remain topics for further study. The [evaluation roadmap](../reference/roadmap.md#next-evaluations) gives progress and completion criteria.
 
-## データ来歴と免責
+## Data provenance and disclaimer
 
-出典：日本卸電力取引所（JEPX）、電力広域的運営推進機関（OCCTO）、気象庁、財務省貿易統計（e-Stat）の公表データを加工して作成。
+Derived from public data published by the Japan Electric Power Exchange (JEPX), the Organization for Cross-regional Coordination of Transmission Operators, Japan (OCCTO), the Japan Meteorological Agency and the Ministry of Finance (Trade Statistics via e-Stat).
 
-元データ、全期間の個別コマ、個別設備明細、DuckDBはGitへ含めていません。固定結果のJSON・CSV、入力版、SHA-256、再実行方法は各個別レポートと[データカタログ](data-catalog-v1.md)に記録しています。
+Git excludes the original data, complete slot-level histories, individual facility records and DuckDB files. The reports and [data catalog](data-catalog-v1.en.md) document the saved JSON and CSV results, input versions, SHA-256 hashes and reproduction steps.
 
-本プロジェクトの分析は無保証であり、投資、取引、ヘッジ、設備運用に関する助言ではありません。
+The analysis comes without warranty and provides no investment, trading, hedging or facility operating advice.

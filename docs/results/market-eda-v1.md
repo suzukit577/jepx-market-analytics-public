@@ -1,81 +1,83 @@
-# JEPX東京エリア価格の探索的データ分析
+# Exploratory analysis of JEPX Tokyo area prices
 
-更新日：2026-10-13
+[日本語](../ja/results/market-eda-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-13
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 翌日予測とリスク計測が捉えるべき東京エリア価格の分布、季節性、時系列依存を特定する。 |
-| 確認する必要があること | 単純な暦・ラグ基準で説明できる構造と、裾や持続性として別に評価すべき構造があるか。 |
-| 見るもの | 30分価格曲線、分位点と歪度、季節・時間帯別集計、自己相関、エリア間相関。 |
-| この結果から言えること | 右裾、季節差、強い日次・週次依存は確認できるが、高価格や地域差の原因は識別できない。 |
+| Purpose | Identify the distribution, seasonality and serial dependence that day-ahead forecasts and risk estimates need to capture in Tokyo. |
+| Question | Which patterns can simple calendar and lag baselines explain, and which require separate assessment of tails or persistence? |
+| Measures | Half-hourly price curves, quantiles, skewness, seasonal and intraday summaries, autocorrelation and correlations between areas. |
+| Scope of the conclusion | Prices show a long right tail, seasonal differences and strong daily and weekly dependence. The analysis cannot explain the causes of high prices or regional differences. |
 
-## 対象と目的
+## Scope and purpose
 
-2023年4月1日から2026年10月3日までのJEPX一日前市場について、東京エリア価格の分布、季節性、時系列依存、他エリアとの相関を確認した。予測モデルを追加する前に、単純基準で捉えるべき構造と、評価指標を分ける必要がある構造を確認するための事後分析である。
+This retrospective analysis examines the distribution, seasonality, serial dependence and cross-area correlations of Tokyo day-ahead prices from April 1, 2023 through October 3, 2026. Before introducing forecast models, it identifies patterns a simple baseline should capture and aspects that require separate metrics.
 
-- 実行ID：`market-eda-v1-20261010T121019Z-92065e50`
-- 日数：1,282日
-- 30分値：61,536コマ
-- 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
-- 設定 SHA-256：`9fc020a82d383a04f7dc474cdf3c1fbf045a6f7ce7ff86930f87d1fd3dc2ff56`
-- 固定結果：[要約JSON](market-eda-v1.json)、[季節性CSV](market-eda-seasonality-v1.csv)、[エリア相関CSV](market-eda-area-correlation-v1.csv)
-- 出典：日本卸電力取引所（JEPX）公表データを加工して作成
+- Run ID `market-eda-v1-20261010T121019Z-92065e50`
+- 1,282 days
+- 61,536 half-hour slots
+- Input database logical fingerprint `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
+- Configuration SHA-256 `9fc020a82d383a04f7dc474cdf3c1fbf045a6f7ce7ff86930f87d1fd3dc2ff56`
+- Saved results in [summary JSON](market-eda-v1.json), [seasonality CSV](market-eda-seasonality-v1.csv) and [area correlations CSV](market-eda-area-correlation-v1.csv)
+- Derived from data published by the Japan Electric Power Exchange (JEPX).
 
-## 集約前の1日48コマ
+## A day in 48 slots before aggregation
 
-月次や全期間の統計だけでは入力データの粒度が伝わらないため、分析期間の最後の完全な受渡日を固定規則で選び、2026年10月3日の東京エリア価格とシステムプライスを集約せずに示す。対象日は図の形を見て選んだものではない。左図は48個の30分値、右図は同じ元データを暦月ごとに平均した長期推移である。
+Monthly and full-period figures obscure the granularity of the input. A fixed rule selects October 3, 2026, the last complete delivery day in the study, regardless of the shape of its price curve. The left panel shows 48 unaggregated half-hour prices for Tokyo and the system. The right panel shows the longer series averaged by calendar month.
 
-![JEPX一日前市場の1日48コマと月平均システムプライス](../assets/market-eda-v1.svg)
+![A day of 48 JEPX slots and the monthly average system price](../assets/market-eda-v1.svg)
 
-対象日の東京エリア価格は0.01〜26.10円/kWhで、20〜27コマは0.01円/kWhだった。システムプライスも19〜28コマで0.01円/kWhとなり、その後は両系列とも上昇した。この図は集約前の形状を確認するための記述であり、低価格の原因を識別するものではない。
+Tokyo prices ranged from 0.01 to 26.10 JPY/kWh and stood at 0.01 JPY/kWh in slots 20–27. The system price also reached 0.01 JPY/kWh in slots 19–28. Both series then rose. The chart illustrates the unaggregated profile without identifying why prices fell.
 
-## 価格分布
+## Price distribution
 
-| 指標 | 東京エリア価格 | システムプライス | 東京エリア価格差 |
+| Metric | Tokyo area price | System price | Tokyo area spread |
 | --- | ---: | ---: | ---: |
-| 平均 | 13.892 | 12.134 | 1.757 |
-| 標準偏差 | 5.426 | 5.162 | 2.727 |
-| 中央値 | 12.840 | 11.490 | 0.950 |
-| 95%分位点 | 23.200 | 20.610 | 7.150 |
-| 99%分位点 | 32.010 | 29.803 | 11.947 |
-| 最大 | 64.280 | 52.940 | 41.780 |
-| 歪度 | 1.323 | 0.760 | 2.758 |
+| Mean | 13.892 | 12.134 | 1.757 |
+| Standard deviation | 5.426 | 5.162 | 2.727 |
+| Median | 12.840 | 11.490 | 0.950 |
+| 95th percentile | 23.200 | 20.610 | 7.150 |
+| 99th percentile | 32.010 | 29.803 | 11.947 |
+| Maximum | 64.280 | 52.940 | 41.780 |
+| Skewness | 1.323 | 0.760 | 2.758 |
 
-単位は円/kWhである。東京エリア価格とエリア価格差はいずれも右裾が長い。平均二乗誤差だけでは少数の高価格コマに評価が左右されるため、予測比較ではMAE、RMSE、スパイク区間のMAEを分けた。
+Prices and spreads are in JPY/kWh. Tokyo prices and spreads both have long right tails. A few high-price slots can dominate mean squared error, so forecasts are evaluated separately on MAE, RMSE and MAE during spikes.
 
-99%分位点の32.01円/kWh以上を事後的なスパイクとすると620コマあり、228個の連続区間に分かれた。最長は16コマ、8時間である。孤立した高値だけでなく、複数コマに続く高価格状態がある。
+Using the full-sample 99th percentile of 32.01 JPY/kWh as an inclusive retrospective threshold gives 620 spike slots in 228 runs. The longest lasted 16 slots, or eight hours. High prices can persist across multiple slots.
 
-## 季節性
+## Seasonality
 
-月別では9月の平均が16.646円/kWh、スパイク率が4.08%で最も高かった。12–18時のスパイク率は2.09%、18–24時は1.45%で、0–6時の0.05%より高い。曜日別では水曜日の平均が14.748円/kWh、日曜日は12.307円/kWhだった。
+September had the highest monthly mean (16.646 JPY/kWh) and spike rate (4.08%). Spike rates reached 2.09% from 12:00 to 18:00 and 1.45% from 18:00 to 24:00, compared with 0.05% from 00:00 to 06:00. Wednesday prices averaged 14.748 JPY/kWh and Sunday prices 12.307 JPY/kWh.
 
-この差から、コマ、曜日、年周期を基本特徴量へ含めた。曜日や月ごとに標本を完全に分けると上側裾の標本数が減るため、木モデルとニューラルモデルでは暦を条件変数として同じ学習標本を共有する。
+These differences motivated including slot, weekday and annual cycle as basic features. Separate samples by day or month would leave few upper-tail observations. Tree and neural models therefore share the training sample and condition on the calendar.
 
-## 時系列依存
+## Serial dependence
 
-| 系列 | 1コマ | 1日 | 1週間 |
+| Series | One slot | One day | One week |
 | --- | ---: | ---: | ---: |
-| 価格水準 | 0.948 | 0.732 | 0.652 |
-| コマ平均を除いた系列 | 0.944 | 0.686 | 0.590 |
+| Price level | 0.948 | 0.732 | 0.652 |
+| After subtracting slot means | 0.944 | 0.686 | 0.590 |
 
-単純なコマ別平均を除いた後も自己相関が残る。暦だけでは説明できないため、前日、前週、複数日のラグとローリング統計を予測特徴へ含めた。前日同コマと前週同コマは、複雑なモデルがこの依存を実際に上回るか確認する基準である。
+Autocorrelation persists after subtracting the mean for each slot. Calendar features alone leave part of this pattern unexplained. Forecast inputs include prior-day, prior-week and multi-day lags and rolling statistics. The same slots one day and one week earlier provide benchmarks for testing whether more complex models exploit this dependence any better.
 
-## エリア間の関係
+## Relationships across areas
 
-東京との同時刻相関は、中部0.863、東北0.771、北陸0.768、関西0.762、中国0.694、北海道0.644、九州0.639、四国0.540だった。近隣エリアとの相関が比較的高い一方、全国一様ではない。
+Contemporaneous correlations with Tokyo were 0.863 for Chubu, 0.771 for Tohoku, 0.768 for Hokuriku, 0.762 for Kansai, 0.694 for Chugoku, 0.644 for Hokkaido, 0.639 for Kyushu and 0.540 for Shikoku. Correlations were relatively high in nearby areas but varied across Japan.
 
-相関は連系線制約の因果効果を表さない。現在の予測モデルでは対象日の他エリア実績を使わず、東京価格とシステムプライスの過去値から全国共通成分と東京固有差を表す。連系線情報を予測へ追加する場合は、受渡時点の実績ではなく予測時点で公表済みの計画値を使う必要がある。
+Correlation does not measure the causal effect of interconnector constraints. Forecasts use past Tokyo and system prices to represent common movements and Tokyo-specific spreads. They exclude target-day observations from other areas. Adding interconnector features would require schedules already published at the forecast origin, since realized delivery flows would arrive too late.
 
-## 実行
+## Running the analysis
 
 ```sh
 make eda
 ```
 
-集計処理は固定した公開DuckDBだけを読み、CSVとJSONを`artifacts/`へ出力する。図の再生成に必要な選択済み1日48コマは要約JSONへ保存するが、年度CSV、全期間の30分明細、DuckDBはGitへ追加しない。
+Aggregation reads only the specified public DuckDB build and writes CSV and JSON to `artifacts/`. The summary JSON retains the selected day’s 48 slots to reproduce the figure. Git excludes annual CSVs, the full half-hour history and DuckDB.
 
-## 制約
+## Limitations
 
-分布と相関は対象期間をまとめた記述統計であり、制度変更や年度ごとの構造変化を分離していない。スパイク閾値は全期間の99%分位点であり、運用上の警戒水準を示さない。気温、燃料価格、需要、設備停止を条件付けていないため、観測した季節性の原因は特定できない。
+The distribution and correlations summarize the entire period without isolating rule changes or structural shifts by year. The full-period 99th percentile defines spikes for this study and has no operational alert role. The analysis cannot attribute seasonality to particular causes without controlling for temperature, fuel prices, demand and outages.

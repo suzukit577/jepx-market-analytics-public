@@ -1,15 +1,17 @@
-# データの扱い
+# Data handling
 
-外部データは提供元の利用条件に従って取得する。元ファイル、DuckDB、分析の実行結果はGitへ含めない。このリポジトリに置くのは、取得・検査コード、取得対象を固定する設定、テスト用に作った小さな合成データである。
+[日本語](../docs/ja/data/README.md) · [Documentation](../docs/README.md)
 
-公開する分析結果には、出典表示などの条件を守れば加工結果を公開できるデータだけを使う。一般送配電事業者の個別データは、利用条件を個別に確認できるまで標準取得経路へ含めない。
+Follow each provider’s terms when downloading data. Keep original files, DuckDB databases and analysis runs out of Git. This repository includes the download and validation code, configurations that pin the inputs, and small synthetic test datasets.
 
-## 保存先
+Use only data whose terms permit publication of derived results under conditions such as attribution. Exclude individual transmission and distribution operators’ data from the default download until their respective terms have been checked.
+
+## Storage
 
 ```text
 data/
-├── raw/                 取得した元ファイルと取得記録
-│   ├── jepx/           一日前市場と価格感応度の年度CSV
+├── raw/                 Original downloads and retrieval records
+│   ├── jepx/           Annual day-ahead and price sensitivity CSV files
 │   ├── hjks/
 │   ├── occto/interconnector_flow/
 │   ├── fundamentals/demand/
@@ -17,29 +19,29 @@ data/
 │   ├── fundamentals/weather/
 │   ├── fundamentals/fuel-import/
 │   └── public-archive-20261012/
-│       ├── jepx/       全公式年度系列、日別入札カーブ、分断エリア
-│       ├── occto/      10エリア需給・発電、予備率、系統制約
-│       ├── jma-observation/  10エリア代表官署の時間観測
-│       └── jma-forecast/     10エリア代表区域の発表時刻付き予報
-├── processed/           元ファイルから再生成できる中間データ
-├── public-warehouse/    中核市場データのDuckDBと台帳
-├── fundamentals-warehouse/  需要・発電・気象・燃料を加えたDuckDBと台帳
-└── warehouse/           公開結果へ使わない検証用DuckDBと台帳
+│       ├── jepx/       All official annual series, daily bid curves and split areas
+│       ├── occto/      Supply, demand, generation, reserve margins and grid constraints in 10 areas
+│       ├── jma-observation/  Hourly observations from representative stations in 10 areas
+│       └── jma-forecast/     Forecasts with issue times for representative zones in 10 areas
+├── processed/           Intermediate data that can be rebuilt from the downloads
+├── public-warehouse/    Core market DuckDB database and register
+├── fundamentals-warehouse/  Database and register extended with demand, generation, weather and fuel
+└── warehouse/           Validation database and register excluded from public results
 ```
 
-DuckDBのBronze層には取得版の台帳、Silver層には形式と単位を検査した値、Referenceには方向・対応・閾値、Gold層には再利用可能な集計と結合を保存する。中核分析は`public-warehouse/`、公開ファンダメンタルズ分析は`fundamentals-warehouse/`から再構築でき、`warehouse/`の再取得不能または公開対象外の入力を参照しない。層間で行う検査と変換は[メダリオンアーキテクチャ](../docs/design/medallion-architecture.md)、GoldのER図と論理キーは[Goldデータモデル](../docs/design/gold-data-model.md)を正本とする。
+In DuckDB, Bronze records the version of each download, Silver stores values checked for format and units, Reference defines directions, mappings and thresholds, and Gold holds reusable aggregates and joins. Rebuild the core analysis from `public-warehouse/` and the public fundamentals analysis from `fundamentals-warehouse/`. Neither requires restricted or irretrievable inputs from `warehouse/`. See the [warehouse design](../docs/design/medallion-architecture.md) for validation and transformations between layers and the [Gold data model](../docs/design/gold-data-model.md) for the entity–relationship diagram and logical keys.
 
-## 守ること
+## Handling rules
 
-1. 取得した元ファイルを上書きしない。訂正版は別の版として保存する。
-2. 完了年度はファイル全体、進行年度は`source_end`までの元バイト列をSHA-256で照合する。
-3. 受渡日時、取得日時、公表日時、仮定した利用可能時刻を区別する。
-4. 欠損、重複、5分・30分刻みからのずれ、単位不明の値を黙って補正しない。
-5. 有限の極端価格を、外れ値という理由だけで削除しない。
-6. 過去の公表版を確認できない実績値は事後分析に限って使う。
-7. 分析結果に提供元、データ名、版、入力ハッシュを残す。
+1. Keep original files intact. Store corrections as separate versions.
+2. Verify SHA-256 over the complete file for a closed fiscal year and over the original bytes through `source_end` for the current fiscal year.
+3. Keep delivery, retrieval, publication and assumed availability times separate.
+4. Flag missing and duplicate records, deviations from the five- or 30-minute grid and unknown units. Never correct them silently.
+5. Keep finite extreme prices even when they qualify as outliers.
+6. Use observed values only for retrospective analysis if their historical releases cannot be verified.
+7. Record the provider, dataset name, version and input hashes with each result.
 
-## 取得コマンド
+## Download commands
 
 ```sh
 uv run --locked jepx-market download-jepx configs/sources/jepx-20261003.toml
@@ -51,6 +53,6 @@ uv run --locked jepx-market acquire-public-archive configs/sources/public-data-a
 uv run --locked jepx-market download-hjks data/raw/hjks
 ```
 
-`acquire-public-archive`は、価格形成、翌日価格予測、市場リスク、先渡構造に必要な公式Rawを一括取得する。長時間の取得は`--group`で`jepx-annual`、`jepx-daily`、`occto`、`jma-observation`、`jma-forecast`に分けて再開できる。取得済みの元ファイルとmanifestがそろう期間は通信せず、異なるバイト列で既存版を上書きしない。
+`acquire-public-archive` fetches official inputs for price formation, day-ahead forecasting, market risk and forward market structure. To resume a long download in parts, select `jepx-annual`, `jepx-daily`, `occto`, `jma-observation` or `jma-forecast` with `--group`. If the original file and manifest already exist for a period, the command skips the network request. It will not overwrite a stored version with different bytes.
 
-提供元と利用上の注意は[データソース](../docs/sources/data-sources.md)、DuckDBの構築とリスク計測は[実行ガイド](../docs/guides/getting-started.md)に記載している。
+See [data sources](../docs/sources/data-sources.en.md) for providers and conditions of use, and the [run guide](../docs/guides/getting-started.md) for building DuckDB and estimating risk.

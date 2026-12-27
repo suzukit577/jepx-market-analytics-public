@@ -1,39 +1,41 @@
-# データ更新と復旧
+# Data updates and recovery
 
-更新日：2026-12-17
+[日本語](../ja/guides/operations.md) · [Documentation](../README.md)
 
-## この文書の役割
+Updated 2026-12-17
 
-この文書は、固定した公開データから市場DuckDBを構築し、日常参照用の版へ反映する現在の運用手順と失敗時の状態を説明する。データ取得条件と公開可否は[データソース](../sources/data-sources.md)、層間の変換と品質契約は[メダリオンアーキテクチャ](../design/medallion-architecture.md)、個々の実行コマンドは[実行ガイド](getting-started.md)を正本とする。
+## Scope
 
-現在の実装は単一ホスト上で手動実行する分析用バッチ処理である。常駐API、定期スケジューラ、外部監視、通知、無停止切替、遠隔バックアップは実装していない。この文書の「監視」は、各バッチの終了時に確認する項目を意味する。
+This guide explains how to build a market DuckDB database from pinned public inputs, select it for routine use and identify the state left by a failure. See [Data sources](../sources/data-sources.en.md) for acquisition and publication conditions, [Medallion architecture](../design/medallion-architecture.md) for transformations and quality criteria and [Getting started](getting-started.md) for individual commands.
 
-## 管理する状態
+The current implementation is a manual batch process on one host. It includes no continuously running API, scheduler, external monitoring, alerts, uninterrupted switchover or remote backups. Monitoring here means checks performed at the end of each batch.
 
-更新処理は、次の4つの状態を区別する。
+## Managed states
 
-| 状態 | 識別方法 | 用途 |
+The update process distinguishes 4 states.
+
+| State | Identification | Purpose |
 | --- | --- | --- |
-| Rawスナップショット | 元ファイルと取得マニフェストまたはデータソース設定のSHA-256 | 提供元から得たバイト列を固定する |
-| 構築中または失敗した実行 | 一意な実行ディレクトリがあり、`run.json`がない | 不完全な成果物を完了版から区別する |
-| 完了した実行 | `run.json`があり、直下成果物のSHA-256を列挙する | 入力、設定、環境と構築結果を追跡する |
-| 現在参照版 | `market.duckdb`と`current.json`のhashが一致する | 分析が参照する検査済みDuckDBを選ぶ |
+| Raw snapshot | Original file and SHA-256 from the retrieval manifest or source settings | Preserve the provider’s bytes |
+| Running or failed build | Unique run directory with no `run.json` | Distinguish incomplete outputs from completed runs |
+| Completed run | `run.json` listing SHA-256 hashes for immediate artifacts | Trace inputs, settings, environment and build results |
+| Current version | Hash of `market.duckdb` matches `current.json` | Select the validated database for analysis |
 
-RawスナップショットはGit管理外に置く。取得経路は元バイト列に加え、提供元、データセット、対象期間、取得時刻、ファイル名、byte数、行数、SHA-256を保存する。warehouse構築時には、これらを`bronze.source_snapshot`と`input_manifest.json`へ引き継ぐ。マニフェストだけを書き換えて入力版を変えられないよう、構築時にRaw本体からハッシュを再計算する。
+Keep Raw snapshots out of Git. Alongside original bytes, record provider, dataset, period, retrieval time, filename, byte count, row count and SHA-256. The build carries these records into `bronze.source_snapshot` and `input_manifest.json`. Recompute hashes from Raw files at build time so editing the manifest alone cannot change the input version.
 
-実行IDは分析ID、UTC開始時刻と乱数suffixから作るため、再実行は既存の実行結果を上書きしない。`run.json`は全成果物の生成と検査が終わった後に最後に書く。明示的な`failed`状態ファイルはなく、`run.json`の欠如を未完了として扱う。
+Each ID combines analysis ID, UTC start time and a random suffix, so reruns preserve previous results. Write `run.json` last, after generating and checking all artifacts. There is no explicit `failed` file. Missing `run.json` means incomplete.
 
-## 通常の更新手順
+## Routine update
 
-### 1. 取得条件を確認する
+### 1. Check retrieval conditions
 
-提供元の利用条件、配布画面、ファイル名、期間と形式が前回から変わっていないかを確認する。変更がある場合は、取得を続ける前にデータソース台帳とデータソース設定を更新する。ハッシュ不一致を自動的に新しい正解として受理しない。
+Check for changes since the previous run in provider terms, download pages, filenames, periods and formats. Update the source register and configuration before resuming retrieval after a change. Never accept an unexpected hash automatically.
 
-JEPXの進行年度ファイルは`source_end`までの元バイト列を照合し、それより後の追記を分析へ含めない。OCCTO等の月次入力も、設定した期間と期待SHA-256を単位として固定する。
+For current fiscal year JEPX files, compare the original bytes through `source_end` and exclude later appends. Pin monthly inputs from OCCTO and other providers by configured period and expected SHA-256.
 
-### 2. Rawスナップショットを取得して検査する
+### 2. Retrieve and check Raw snapshots
 
-公開用の市場入力は次のコマンドで取得する。
+Retrieve public market inputs with the following commands.
 
 ```sh
 uv run --locked jepx-market download-jepx configs/sources/jepx-20261003.toml
@@ -41,106 +43,106 @@ uv run --locked jepx-market download-price-sensitivity configs/sources/jepx-pric
 uv run --locked jepx-market download-interconnector configs/sources/occto-interconnector-20261003.toml
 ```
 
-取得処理は期待ハッシュ、列数、時刻、値、重複と対象期間を検査する。ファンダメンタルズは低頻度の公式配布を個別マニフェスト付きで保存する。取得に失敗した場合は、不完全な入力をwarehouseへ渡さず、応答形式、対象期間と提供元の変更を調べる。
+Retrieval checks expected hashes, column counts, times, values, duplicates and coverage. Store infrequent official releases of fundamentals with separate manifests. If retrieval fails, withhold incomplete inputs from the warehouse and investigate the response format, period and provider changes.
 
-### 3. 設定と入力版を検証する
+### 3. Validate settings and input versions
 
 ```sh
 make validate-config
 ```
 
-設定ローダーは日付順、値域、参照ファイルの存在とSHA-256を検査する。分析設定は参照するDuckDBの論理フィンガープリントを固定する。取得時刻などの運用メタデータだけが変わった再構築は同じ内容として扱い、分析値を持つrelationの内容が変わった場合は後続分析を停止する。新しい版を採用するときは、入力差分を確認してから分析設定を更新する。
+The settings loader checks date order, ranges, referenced files and SHA-256 hashes. Analysis settings pin the logical DuckDB fingerprint. A rebuild changing only operational metadata such as retrieval time counts as equivalent. A change in relations containing analytical values stops dependent analyses. Inspect the input diff before updating settings to accept a new version.
 
-### 4. 新しいrun内で全件構築する
+### 4. Build all data in a fresh run
 
-公開可能なJEPXとOCCTO入力だけを使う経路は次のコマンドで実行する。
+Use this command for the path limited to JEPX and OCCTO inputs eligible for public analysis.
 
 ```sh
 uv run --locked jepx-market run-public-market configs/public-market.toml
 ```
 
-処理は既存の現在参照版へ追記せず、新しい実行ディレクトリ内へDuckDBを全件構築する。SilverからBronzeへの系譜、48コマの日次完全性、必須relation、価格感応度とのキー整合、9エリア件数、連系線Referenceの対応を検査し、結果を`warehouse_validation.json`へ保存する。
+Build a complete DuckDB in a new run directory without appending to the active version. Check Silver-to-Bronze lineage, 48 complete intervals per day, required relations, matching price sensitivity keys, counts across 9 areas and interconnector Reference mappings. Record checks in `warehouse_validation.json`.
 
-ファンダメンタルズ拡張も検査済みの市場DBを新しい実行ディレクトリへコピーし、需要、発電、気象、燃料のrelationを加えた後に市場契約と拡張契約を再検査する。公開市場版と拡張版は別の保存先へ反映し、入力範囲を混同しない。
+For the fundamentals extension, copy the checked market database to another new run directory, add demand, generation, weather and fuel relations, then recheck both market and extension contracts. Publish core and extended databases to separate destinations so their input scopes remain distinguishable.
 
-### 5. 完了した実行を反映する
+### 5. Publish a completed run
 
-すべての品質検査が合格すると、環境情報、入力マニフェスト、設定のコピーと成果物を確定し、`run.json`へハッシュ一覧を書き出す。publisherは反映前に次を再確認する。
+Once all quality checks pass, finalize environment information, input manifest, configuration copies and artifacts and write their hashes to `run.json`. Before publication, the publisher rechecks these conditions.
 
-- `market.duckdb`が`run.json`記載のSHA-256と一致すること
-- warehouse契約versionが実装と一致すること
-- `warehouse_validation.json`が存在し、記録ハッシュと一致すること
-- validationの`passed`が`true`であること
+- `market.duckdb` matches its SHA-256 in `run.json`.
+- The warehouse contract version matches the implementation.
+- `warehouse_validation.json` exists and matches its recorded hash.
+- The validation field `passed` is `true`.
 
-不合格の実行は完了扱いにせず、現在参照版へ反映しない。
+Failed runs cannot count as complete or replace the current version.
 
-## 排他制御と切替の境界
+## Locking and switchover
 
-publisherは保存先の`.publish.lock`へ`flock`の排他ロックを取り、同じ保存先へのpublisherを直列化する。ロックはpublisherの範囲だけを保護し、取得、warehouse構築、予測学習等の同時実行を制御しない。プロセスが終了すればOSがロックを解放するため、空のロックファイルが残っていてもロック保持中とは限らない。
+The publisher acquires an exclusive `flock` on `.publish.lock` in the destination to serialize publishers writing there. The lock covers only the publisher. It does not coordinate retrieval, warehouse builds or model training. The OS releases it on process exit, so an empty lock file does not establish that anyone holds the lock.
 
-反映時は、実行ディレクトリ内のDuckDBを保存先と同じディレクトリの一時ファイルへコピーし、SHA-256を再確認する。次に相対的な`source_run`、選択時刻、契約versionとdatabase hashを一時`current`メタデータへ書く。その後、次の順序で`Path.replace`を実行する。
+Copy the run’s DuckDB to a temporary file in the destination directory and recheck SHA-256. Write the relative `source_run`, selection time, contract version and database hash to temporary `current` metadata. Then call `Path.replace` in this order.
 
-1. 一時DuckDBを`market.duckdb`へ置き換える。
-2. 一時metadataを`current.json`へ置き換える。
+1. Replace `market.duckdb` with the temporary database.
+2. Replace `current.json` with the temporary metadata.
 
-各ファイルの置換は同一filesystem内で原子的だが、2ファイル全体を1トランザクションでは更新していない。2つの置換の間で停止すると、新しいDBと古い`current.json`が残り得る。この場合、readerは`current.json`記載のハッシュとDB本体を照合して不一致を検出し、不完全な組を開かずに停止する。
+Each replacement is atomic within the filesystem. The pair does not share a transaction. An interruption between replacements can leave a new database and old `current.json`. Readers compare the database with the hash recorded in `current.json` and stop without opening an inconsistent pair.
 
-## 読取り時の検査
+## Reader checks
 
-現在参照版を読む処理は、`current.json`のschema version、warehouse契約version、DB名、`source_run`とSHA-256を検査する。DB名はwarehouseディレクトリ直下のファイル名だけを許し、外部パスを参照しない。ハッシュが一致した後、DuckDBを読み取り専用で開く。
+Validate the schema version, warehouse contract version, database name, `source_run` and SHA-256 in `current.json`. Accept only a filename directly in the warehouse directory and reject external paths. After verifying the hash, open DuckDB in read-only mode.
 
-ローカル検証用warehouseの状態は次で確認できる。
+Inspect the local validation warehouse as follows.
 
 ```sh
 uv run --locked jepx-market data-status configs/warehouse.toml
 ```
 
-この出力は実行ID、database hash、選択時刻、`source_run`、Bronze入力版と主要relationの件数を表示する。公開市場版は`make data-catalog`で、検査済みDuckDBの構造、期間、件数とハッシュをMarkdownへ出力できる。対話確認用の`make db-preview`も市場DBを読み取り専用で接続する。
+The output shows the run ID, database hash, selection time, `source_run`, Bronze inputs and row counts for key relations. For the public warehouse, `make data-catalog` writes structure, periods, counts and hashes from the validated database to Markdown. The interactive `make db-preview` connection is also read-only.
 
-## 失敗時の状態と復旧
+## Failure states and recovery
 
-| 失敗箇所 | 残る状態 | 復旧方法 |
+| Failure point | State left behind | Recovery |
 | --- | --- | --- |
-| 取得またはデータソース検証 | Rawがない、または期待ハッシュと不一致 | 提供元の訂正・形式変更・対象期間を確認し、設定を直して再取得する |
-| warehouse構築中 | `run.json`のない一意な実行ディレクトリ | 原因を直し、同じ固定入力から新しい実行として全件再実行する |
-| 品質検査 | validationに不合格項目が残り、`run.json`はない | relation、粒度、系譜または入力を修正し、現在参照版を維持したまま再実行する |
-| `run.json`作成後、DB置換前 | 完了した実行と従来の現在参照版 | 同じ入力で構築を再実行し、publisherまで完了させる |
-| DB置換後、`current.json`置換前 | DBとメタデータのハッシュが不一致 | 読取りを停止し、固定入力から全件再実行して2ファイルを再反映する |
-| 反映後の破損または手動変更 | catalog hash不一致 | 破損版を使わず、保存済みRawから全件再構築する |
-| 分析実行 | 一意な分析実行が未完了 | 入力DBのハッシュと設定を確認し、新しい実行として再実行する |
+| Retrieval or source validation | Missing Raw input or unexpected hash | Check for corrections, format changes and coverage. Update settings as needed and retrieve again. |
+| Warehouse build | Unique run directory without `run.json` | Correct the cause and start a new full run from the same pinned inputs. |
+| Quality check | Failed validation records and no `run.json` | Correct relations, grain, lineage or inputs and rerun while retaining the current version. |
+| After `run.json` but before database replacement | Completed run and previous current version | Rebuild from the same inputs and let publication finish. |
+| After database replacement but before `current.json` | Database hash differs from metadata | Stop reads, perform a full run from the pinned inputs and republish both files. |
+| Corruption or manual edits after publication | Catalog hash mismatch | Stop using the damaged version and rebuild from saved Raw files. |
+| Analysis | Incomplete analysis in a unique run directory | Check the database hash and settings, then start a fresh run. |
 
-既存の完了した実行を選んで再反映する公開CLIは現在ない。通常の復旧は、固定済みRawと設定から全件再構築する。`current.json`やDuckDBのハッシュを手作業で合わせると系譜を失うため、復旧方法にはしない。
+The public CLI cannot select an existing completed run for republication. Normally rebuild in full from pinned Raw files and settings. Manually adjusting `current.json` or DuckDB hashes destroys lineage and is unsuitable for recovery.
 
-元配布を再取得できるとは限らないため、復旧可能性はローカルに保存したRawスナップショットと取得マニフェストに依存する。現在は遠隔バックアップを自動作成しない。公開用warehouseへは再取得可能で公開条件を確認した入力だけを使い、再取得できない固定版を混在させない。
+Original releases may be unavailable later. Recovery depends on locally retained Raw snapshots and retrieval manifests. No automatic remote backups are created. Use only retrievable inputs with verified publication terms in the public warehouse and keep irretrievable vintages separate.
 
-## バッチ終了時の確認項目
+## End-of-batch checks
 
-自動監視と通知はないため、更新担当者は各実行で次を確認する。
+In the absence of automated monitoring and notifications, the operator must review the following on each run.
 
-| 対象 | 確認項目 | 異常の判断 |
+| Stage | Check | Failure indicators |
 | --- | --- | --- |
-| 取得 | 提供元、期間、取得時刻、byte数、行数、SHA-256 | 期待ハッシュ、形式、期間または件数契約との不一致 |
-| 構築 | プロセス終了code、`run.json`、所要時間、成果物ハッシュ | 非0終了、完了マニフェスト欠如、ハッシュ不一致 |
-| 品質 | `warehouse_validation.json`の全check | `passed=false`または必須check欠落 |
-| 反映 | `current.json`のschema・契約version・`source_run`・DB hash | メタデータ不備、DB欠落、ハッシュ不一致 |
-| 内容 | Bronze入力版、relation件数、48コマ、系譜、参照対応 | 期待粒度、件数または外部キー契約との不一致 |
-| 分析 | 入力DB・設定・依存・source code・成果物のハッシュ | 固定した入力版との不一致、未完了の実行 |
+| Retrieval | Provider, period, time, bytes, rows and SHA-256 | Hash, format, period or count outside expectations |
+| Build | Exit code, `run.json`, duration and artifact hashes | Nonzero exit, missing completion manifest or hash mismatch |
+| Quality | All checks in `warehouse_validation.json` | `passed=false` or missing required check |
+| Publication | Schema and contract versions, `source_run` and database hash in `current.json` | Invalid metadata, missing database or hash mismatch |
+| Contents | Bronze versions, relation counts, 48 intervals, lineage and reference mappings | Unexpected grain, count or foreign key relationship |
+| Analysis | Input database, settings, dependencies, source and artifact hashes | Different pinned input or incomplete run |
 
-`run.json`の`duration_seconds`と成果物sizeは、計算時間やストレージ制約が単一ホストの範囲を超えていないかを判断する材料になる。ただし、閾値監視や容量警告は未実装である。運用上の失敗を発見した場合は、不完全な版を継続利用せず、原因、入力版と再実行した実行IDを結果文書または変更履歴へ記録する。
+Use `duration_seconds` in `run.json` and artifact sizes to assess whether a single host can still handle compute and storage requirements. There is no threshold monitoring or storage alert. On failure, stop using the incomplete version and record the cause, input version and new run ID in the report or change log.
 
-## 前向き予測評価
+## Prospective forecast evaluation
 
-現在の予測結果は、同じ期間を一度評価した後に候補と再学習手順を変えた再分析である。付属の`forecast-2026q4.toml`は過去の設定例で、今から2026年10月4日開始の条件を新たに固定することはできない。初回の締切は2026年10月3日10時（日本時間）で、現行の暦版は10月12日付である。テストで過去の時刻を指定しても、実際の事前固定を示す証拠にはならない。新しい評価では次の順序で進める。
+Current forecasts were reanalyzed after an initial evaluation of the same dates led to changes in candidates and refitting. The supplied `forecast-2026q4.toml` is a historical example. A design starting 2026-10-04 can no longer be fixed prospectively. Its initial deadline was 2026-10-03 at 10:00 JST, and the current calendar version is dated October 12. Supplying a historical timestamp in a test does not prove advance registration. For a new evaluation, proceed in this order.
 
-1. 過去の設定例を別名で複製する。学習・検証・評価の期間、入力DBのフィンガープリント、候補モデル、特徴量、列選択規則、欠測規則を確定する。評価開始日は検証最終日の翌日とし、評価期間を90日以上確保する
-2. `freeze-forecast-spec`で設定SHA-256、凍結時までの市場入力、Git commit、MLPの5 seed、評価開始日をlockへ保存する
-3. [初日の入札締切](../design/evaluation-design.md#価格予測の複数起点比較)前に仕様を固定したうえで、評価開始日から毎日48コマを記録する。期間がそろうまで評価指標を開かない
-4. 固定した期間を1回採点し、日次MAE差、分位点指標、起点別結果を既存と同じ粒度で保存する
-5. その結果を見て候補や特徴量を変えた場合、同じ期間を確認用へ戻さず、次の未観測期間を使う
+1. Copy the example under a new name. Fix training, validation and test periods, the input database fingerprint, candidate models, features, column selection and missing-data rules. Start testing the day after validation ends and reserve at least 90 days.
+2. Run `freeze-forecast-spec` to record the settings SHA-256, market inputs through the freeze, Git commit, 5 MLP seeds and evaluation start date in a lock.
+3. Freeze the design before the [first bidding deadline](../design/evaluation-design.md#rolling-origin-price-forecast-comparison) and record 48 intervals every day from the start of evaluation. Do not inspect metrics until the whole period is available.
+4. Score the fixed period once. Save daily MAE differences, quantile measures and results by origin at the existing level of detail.
+5. After inspecting results, any change to candidates or features needs a new unseen period for confirmation. The original period cannot be reused for that purpose.
 
-未コミット変更がある場合、同じパスにlockがある場合、または固定時刻が初回受渡日の前日10時（日本時間）以降の場合は、新しいlockを作成しない。lockは参照先のコミットを変えないようにGit対象外とし、アクセスを制限した場所にバックアップする。
+Do not create a lock with uncommitted changes, an existing lock at the same path or a freeze time at or after 10:00 JST on the day before first delivery. Keep the lock outside Git to preserve the referenced commit and back it up in a restricted location.
 
-シェル変数`START`に評価開始日を`YYYY-MM-DD`形式で指定し、`SPEC`に作成済みの設定ファイルのパスを指定する。凍結に成功したら、表示されたコミットに評価期間を識別できるタグを付ける。
+Set shell variable `START` to the first evaluation date in `YYYY-MM-DD` format and `SPEC` to the path of the prepared configuration. After a successful freeze, tag the displayed commit to identify the evaluation period.
 
 ```sh
 uv run --locked jepx-market freeze-forecast-spec \
@@ -149,7 +151,7 @@ uv run --locked jepx-market freeze-forecast-spec \
   --evaluation-start "${START:?}"
 ```
 
-90日以上あっても設定した評価最終日が欠けていれば採点しない。評価期間の全日が同じDuckDBへ追加された後、凍結時と同じcommitをcheckoutし、次を1回だけ実行する。採点前に設定、seed集合、学習期間の入力digest、評価開始日を照合し、同じlockを記録した完了runがあれば停止する。この照合で検出できるのは、同じ保存先に残る同一lockの再採点である。別環境での実行やlockの再作成は検出できず、ローカルの時計と記録だけで固定時刻や採点回数は証明できない。DB全体のfingerprintは追加期間によって変わるため、凍結時と採点時の値を両方manifestへ残す。
+Withhold scoring if the configured last day is missing even when 90 days or more are present. Once all test dates have been added to the same DuckDB, check out the frozen commit and run the following once. First verify settings, seeds, training input digest and evaluation start. Stop if an existing completed run records the same lock. This detects repeat scoring only with the same lock and retained files in the same location. It cannot detect another environment or a recreated lock. Local clocks and records alone cannot prove freeze time or the number of evaluations. Save both database fingerprints in the manifest because adding dates changes the fingerprint.
 
 ```sh
 uv run --locked jepx-market score-forward-forecast \
@@ -157,20 +159,20 @@ uv run --locked jepx-market score-forward-forecast \
   "${SPEC%.toml}.lock.json"
 ```
 
-候補集合の変更履歴は[候補試行台帳](../results/forecast-candidate-ledger-v1.csv)へ集約して残す。台帳は集約指標と最初に記録した参照だけを保持し、評価期間を見た後の試行を確認的な結果として扱わない。
+Record candidate set changes in the [candidate trial ledger](../results/forecast-candidate-ledger-v1.csv), retaining only aggregate measures and the first recorded references. Trials made after inspecting the test period remain exploratory.
 
-## 現在の運用上の限界
+## Current operational limits
 
-- スケジューラ、再試行queue、通知、サービス水準目標はない。
-- publisherの排他ロックはPOSIX `flock`を使うため、現在の対象はmacOSまたはLinuxの単一filesystemである。
-- DBと`current.json`はファイル単位の原子的置換であり、2ファイルをまとめたトランザクションではない。
-- 未完了runは自動削除しない。完了runは`jepx-market prune-runs`のdry-runで、公開文書の参照と分析ごとの最新版を保護した削除候補を確認できる。
-- Rawスナップショット、DuckDBと実行成果物はGit管理外で、バックアップは利用者の保存方針に依存する。
-- データ更新後の分析再実行と公開文書更新は自動化していない。
+- There is no scheduler, retry queue, notification system or service-level objective.
+- The publisher relies on POSIX `flock`. Current support is limited to a single filesystem on macOS or Linux.
+- The database and `current.json` are replaced atomically per file without a shared transaction.
+- Incomplete runs are never deleted automatically. For completed runs, the `jepx-market prune-runs` dry run lists deletion candidates while protecting published references and each study’s latest run.
+- Raw snapshots, DuckDB and run artifacts are outside Git. Backup depends on the user’s retention arrangements.
+- Rerunning analyses and updating public documents after data changes are manual tasks.
 
-これらの制約は、現在の規模で追跡可能性と失敗時の停止を優先した結果である。実測した更新頻度、同時実行数、復旧時間または保存量が単一ホストの上限を超えた場合に、スケジューラ、オブジェクトストレージ、外部監視やトランザクション対応のcatalogを検討する。
+At this scale the design prioritizes traceability and stopping on failure. Consider scheduling, object storage, external monitoring or a transactional catalog if measured update frequency, concurrency, recovery time or storage exceeds single-host capacity.
 
-成果物を整理するときは、まず削除を伴わない既定動作を確認する。各分析の最新runと`README.md`・`docs/`が参照するrunは候補にならない。表示内容を確認した後だけ`--apply`を付ける。
+First inspect the default dry run when cleaning artifacts. The latest run per analysis and any run referenced by `README.md` or `docs/` are protected. Add `--apply` only after reviewing the output.
 
 ```sh
 uv run --locked jepx-market prune-runs

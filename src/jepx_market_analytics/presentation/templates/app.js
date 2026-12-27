@@ -475,7 +475,7 @@ function renderPathRisk() {
   setText("path-estimate-finding", `At a fixed origin, the 95% VaR ranged from JPY ${integer.format(minimum.var_yen)} to JPY ${integer.format(maximum.var_yen)} across methods. ${directionStatement} ${testStatement}`);
 }
 
-// 利用可否は正本文書から抽出された行を表示し、画面側で判断を上書きしない
+// データの利用可否は、ダッシュボード生成時に読み込んだ各行の decision をそのまま使う
 function renderEligibility() {
   const counts = data.eligibility.reduce((result, item) => ({ ...result, [item.decision]: (result[item.decision] || 0) + 1 }), {});
   document.getElementById("data-summary").innerHTML = Object.entries(counts).map(([decision, count]) => `<span>${escapeHtml(sourceLabel(decision))} <strong>${count}</strong></span>`).join("");

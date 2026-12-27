@@ -1,98 +1,100 @@
-# 可視化規約
+# Visualization guidelines
 
-更新日：2026-10-10
+[日本語](../ja/reference/visualization-style.md) · [Documentation](../README.md)
 
-## 目的
+Updated 2026-10-10
 
-固定結果から生成する図を、分析条件、比較対象、不確実性、解釈上の制約を確認できる査読論文調の図として統一する。図だけで結論を強調せず、結果本文と機械可読成果物を補助する役割に限定する。カード、強調色の多用、大きな見出しなど画面向けの装飾は避け、白地、ゴシック系書体、細い軸、控えめな図題を基本とする。
+## Purpose
 
-本書はMatplotlibで生成する公開SVGと、データ座標を持たない分析フロー図に適用する。Plotly画面の構成は[静的分析ダッシュボード](../design/dashboard.md)を正本とする。配色、文字寸法、線幅、保存処理の実装値は`presentation/figure_style.py`と`presentation/figure_output.py`で管理し、個別図へ複製しない。
+Use a consistent journal style for figures generated from recorded results so readers can inspect study conditions, comparisons, uncertainty and limitations. Figures support the written results and machine-readable artifacts. Avoid interface decoration such as cards, excessive accents and large headings. Use a white background, sans-serif type, thin axes and restrained titles.
 
-## 図の構成
+These conventions cover public Matplotlib SVGs and the conceptual analysis flow diagram, which has no data coordinates. See the [static dashboard design](../design/dashboard.md) for Plotly layouts. Maintain colors, text sizes, line widths and export logic in `presentation/figure_style.py` and `presentation/figure_output.py` without copying them into individual figures.
 
-1つの図は1つの分析上の問いへ対応させる。図題は対象、指標、比較方法を短く記載し、「良好」「有効」「ほぼない」など結果の評価を含めない。複数パネルには左から`(a)`、`(b)`、`(c)`を付け、本文から位置を参照できるようにする。
+## Figure structure
 
-図内の情報は次の3段階に分ける。
+Address 1 research question per figure. State the subject, measure and comparison briefly in the title. Omit judgments such as “good,” “effective” or “almost none.” Label multiple panels `(a)`, `(b)`, `(c)` from the left for reference in the text.
 
-1. 図題：対象と比較方法
-2. パネル題・軸：変数、単位、比較方向
-3. 注記：対象期間、標本数、推定窓、再標本化回数など、値を読むために必要な条件
+Organize information at 3 levels.
 
-結果の解釈、因果関係ではないこと、一般化できる範囲は本文または図のキャプションへ記載する。図内の注記へ長い結論を入れない。
+1. The figure title identifies the subject and comparison.
+2. Panel titles and axes give variables, units and direction of comparison.
+3. Notes provide the dates, sample size, estimation window, resample count and other conditions needed to interpret values.
 
-## 共通の表示値
+Explain interpretation, limits on causal claims and generalizability in the text or caption. Keep long conclusions out of the figure.
 
-| 要素 | 規約 | 理由 |
+## Shared settings
+
+| Element | Convention | Reason |
 | --- | --- | --- |
-| 図題 | 10.5 pt、左揃え、標準ウェイト | 本文見出しより図を強く見せず、複数図の階層をそろえるため |
-| パネル題 | 9 pt、左揃え、標準ウェイト | パネル識別子と指標名を同じ位置で読めるようにするため |
-| 軸・目盛 | 軸8.5 pt、目盛7.5 pt以上 | READMEと結果文書の標準表示幅で判読できる大きさを保つため |
-| データ線 | 1.1 pt | gridより明確にし、太い装飾線を避けるため |
-| 基準線 | 0.8 pt、破線を基本 | データ線と区別し、色が見えない場合も役割を残すため |
-| marker | 4.8 ptを基本 | 点推定を読める大きさに保ち、重なりを抑えるため |
-| grid | 比較する主軸だけ、0.45 pt | 値の読取りを補助しつつデータより目立たせないため |
-| 凡例 | 枠なし、図全体で1つ | パネルごとの重複を避け、データ領域を確保するため |
+| Figure title | 10.5 pt, left-aligned, regular | Keep a consistent hierarchy below document headings |
+| Panel title | 9 pt, left-aligned, regular | Align panel identifiers and metric names |
+| Axes and ticks | Axis labels 8.5 pt, ticks at least 7.5 pt | Retain legibility at the standard README and report width |
+| Data lines | 1.1 pt | Stand out against the grid without decorative weight |
+| Reference lines | 0.8 pt, normally dashed | Distinguish from data lines without relying on color |
+| Markers | Normally 4.8 pt | Keep point estimates legible with limited overlap |
+| Grid | Main comparison axis only, 0.45 pt | Help read values without obscuring the data |
+| Legend | 1 frameless legend per figure | Avoid repeating information across panels and preserve plotting space |
 
-最終表示幅で文字が8 pt未満になる場合は、図を分割するか情報を本文表へ移す。文字寸法を下げて1枚へ詰め込まない。
+If text would fall below 8 pt at the final width, split the figure or move information into a table. Do not reduce type size just to fit a single figure.
 
-## 配色と識別
+## Color and identification
 
-| 役割 | 色 | 用途 |
+| Role | Color | Use |
 | --- | --- | --- |
-| 主要系列 | `#1f4e79` | 主比較の点・線 |
-| 第2系列 | `#687f8f` | 独立した第2の系列 |
-| 損失増加・検定棄却 | `#9b4a32` | 符号または判定に意味がある場合だけ使用 |
-| 基準 | `#4d4d4d` | 単純基準、名目値、参照系列 |
-| 接続・範囲 | `#c7c7c7` | 点間の接続、補助区間 |
-| 本文・grid | `#111111`、`#dddddd` | 文字と補助線 |
+| Primary series | `#1f4e79` | Points and lines for the main comparison |
+| Secondary series | `#687f8f` | Independent second series |
+| Higher loss or test rejection | `#9b4a32` | Only where the sign or decision carries meaning |
+| Baseline | `#4d4d4d` | Simple baselines, nominal values and references |
+| Connectors and ranges | `#c7c7c7` | Connections between points and auxiliary intervals |
+| Text and grid | `#111111`, `#dddddd` | Text and guide lines |
 
-色は評価語の代わりに使わない。主要系列と基準系列は、色に加えて丸と四角、実線と破線などでも区別する。正負を示す発散色はゼロを中心とし、正負で同じ絶対値へ同じ濃さを割り当てる。
+Color should not communicate a judgment by itself. Also distinguish main and reference series with shapes such as circles and squares or solid and dashed lines. Center diverging scales on zero and assign equal intensity to positive and negative values of equal magnitude.
 
-## 図形の選択
+## Choosing marks and scales
 
-平均、推定値、区間を比較する場合は、棒の面積より点と区間を優先する。棒はゼロからの量そのものを比較する場合に限る。対応する条件の前後比較は点を細い線で結び、比率を使う場合は基準を1、差を使う場合は基準を0として明示する。
+Prefer points and intervals for means, estimates and uncertainty. Reserve bars for comparing magnitudes from zero. Connect paired before-and-after values with thin lines. Mark 1 as the reference for ratios and 0 for differences.
 
-比較可能なパネルは軸範囲と変換をそろえる。単位や指標が異なるため共通軸にできない場合は、パネルを分け、軸ラベルで違いを明示する。対数軸、切断軸、ゼロ以外から始まる棒軸は、その選択が必要な場合だけ使用し、図内またはキャプションで示す。
+Use common axis ranges and transformations for comparable panels. Separate panels with incompatible units or metrics and label the differences explicitly. Use logarithmic scales, broken axes and bars with nonzero baselines only when necessary and disclose the choice in the figure or caption.
 
-ヒートマップは多数の同種比較へ限定する。数値をセルへ併記し、色尺度、ゼロ、単位をcolorbarで示す。概念図はデータ図と区別し、処理順と境界だけを示して数値的な大小を連想させない。
+Reserve heatmaps for many comparisons of the same type. Include cell values and identify the color scale, zero and units on the color bar. Conceptual diagrams show processing order and boundaries without implying quantitative magnitude.
 
-## 不確実性と検定
+## Uncertainty and tests
 
-区間は、起点間の最小・最大、信頼区間、予測区間を同じ線種で混同しない。パネル題または軸ラベルへ区間の種類を記載する。
+Distinguish minimum-to-maximum ranges across origins, confidence intervals and prediction intervals with different line styles. Name the interval type in a panel title or axis label.
 
-基準との差を検証する図では、候補から基準を引いた向きを軸ラベルへ記載し、ゼロ線を表示する。検定結果を示す場合は、有意な結果だけを色で強調せず、棄却・非棄却を形でも区別する。p値の非棄却を適合性や同等性の証拠とは表現しない。
+For baseline comparisons, label the axis as candidate minus baseline and show a zero line. For tests, distinguish rejection and non-rejection by shape and avoid color emphasis reserved only for significant results. Failure to reject does not establish fit or equivalence.
 
-記述統計、固定分割の比較、複数起点の推測統計を図題で混同しない。結果本文と同じ対象期間、標本数、評価単位を注記する。
+Titles must distinguish descriptive summaries, fixed-split comparisons and multiple-origin inference. Annotate the same dates, sample size and evaluation unit as the report.
 
-## 単位と表記
+## Units and formatting
 
-単位は軸ラベルへまとめ、値ごとに反復しない。金額は値の規模に応じて円または百万円、価格は円/kWh、電力量はMWh、比率は%を使う。差をパーセントポイントで示す場合は百分率と区別する。
+Place units on the axes without repeating them for each value. Use yen or millions of yen according to scale, yen/kWh for prices, MWh for energy and % for proportions. Distinguish changes in percentage points from percentage changes.
 
-丸める桁数は同じ指標内でそろえる。丸め後にゼロとなる値を棄却判定や符号の根拠に使わず、判定には機械可読成果物の未丸め値を使う。
+Use consistent precision within each metric. Make decisions about signs and rejection from unrounded machine-readable values, especially when displayed numbers round to zero.
 
-## SVGとアクセシビリティ
+## SVG and accessibility
 
-公開SVGには次を含める。
+Include the following in every public SVG.
 
 - `role="img"`
-- 図題を持つ`<title>`
-- 対象、指標、比較方法を説明する`<desc>`
-- `aria-labelledby`による両要素への参照
-- 文字をpathへ変換しない設定
+- A `<title>` with the figure title
+- A `<desc>` explaining subject, metric and comparison
+- References to both elements via `aria-labelledby`
+- Export settings that preserve text without converting it to paths
 
-説明文は結果の全数値を反復せず、図が何を比較するかを記載する。色だけに依存せず、marker、線種、位置、数値注記を併用する。対話表示にだけ存在する情報へ依存せず、固定図または本文表から同じ主要値を確認できるようにする。
+Describe the comparison without listing all values. Use markers, line patterns, position and numerical annotations alongside color. Make the same principal values available in a static figure or table without requiring interaction.
 
-## 生成と確認
+## Generation and review
 
-図は固定JSONまたはCSVから生成し、SVGを直接編集しない。変更時は次を確認する。
+Generate figures from frozen JSON or CSV inputs and leave the SVGs unedited. Check the following after a change.
 
-1. 図題が結論を先取りしていない
-2. パネル識別子、軸、単位、比較方向が明示されている
-3. 比較可能な軸が共通化されている
-4. 区間の種類と基準線の意味が分かる
-5. 色を使わなくても系列と判定を区別できる
-6. README幅と狭い画面で文字、凡例、注記が切れず、データ領域と重ならない
-7. `<title>`、`<desc>`、参照属性が生成される
-8. 結果文書の値と固定成果物が一致する
+1. Titles do not presuppose conclusions.
+2. Panel identifiers, axes, units and the direction of comparison are clear.
+3. Comparable axes use common scales.
+4. Readers can identify interval types and reference lines.
+5. Series and decisions remain distinguishable without color.
+6. At README width and on narrow screens, text, legends and notes remain visible without clipping or obscuring data.
+7. Generated SVGs include `<title>`, `<desc>` and the attributes referencing them.
+8. Reported values agree with the frozen artifacts.
 
-固定図の変更は`make figures`で再生成し、文書検証、図の契約テスト、Git差分の空白検査を実行する。
+Regenerate changed figures with `make figures`. Run document validation, figure contract tests and the Git diff whitespace check.

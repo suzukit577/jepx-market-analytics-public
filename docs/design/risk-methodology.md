@@ -1,51 +1,53 @@
-# リスク計測の定義
+# Risk measurement
 
-更新日：2026-11-15
+[日本語](../ja/design/risk-methodology.md) · [Documentation](../README.md)
 
-## 最初に読む概要
+Updated 2026-11-15
 
-### 目的
+## Overview
 
-この分析は、東京エリアで各コマ1 MWhを購入する共通条件を置き、損失分布の作り方によってVaRとExpected Shortfallがどれだけ変わるかを比較する。さらに、各評価日より前のデータだけで推定した値が、その後の実績に合うかを時間順に検証する。
+### Objective
 
-VaRは「損失が起きる確率」ではなく、損失分布の上側分位点である。95% VaRが校正されていれば、同じ条件を繰り返したとき、実現損失がVaRを上回る割合は約5%になる。実現損失がVaRより大きい事象を、この文書では**VaR超過**と呼ぶ。
+Assume a buyer purchases 1 MWh in Tokyo in each interval. Compare how the choice of loss distribution changes value at risk (VaR) and expected shortfall (ES). Then test chronologically whether estimates based only on observations before each evaluation day match subsequent outcomes.
 
-| 用語・検定 | 何を表すか | この分析で確認すること |
+VaR is an upper quantile of loss. It does not measure the probability of incurring a loss. A calibrated 95% VaR should be exceeded about 5% of the time under repeated comparable conditions. A **VaR exceedance** occurs when realized loss strictly exceeds VaR.
+
+| Term or test | Meaning | Question |
 | --- | --- | --- |
-| VaR | 信頼水準 $\alpha$ における損失の上側分位点 | 実現損失が閾値を上回る割合が $1-\alpha$ に近いか |
-| Expected Shortfall | VaRを超える側の損失の平均 | 超過時の損失規模をどの程度捉えるか。現状は記述診断で、正式なES検定ではない |
-| Kupiec検定 | 超過の総数だけを見る無条件カバレッジ検定 | 95%なら約5%、99%なら約1%という超過率に整合するか |
-| Christoffersen独立性検定 | 超過の並び方を見る検定 | 1回超過した後に超過が続きやすくなっていないか |
-| 条件付きカバレッジ検定 | 超過率と独立性を合わせた検定 | 頻度と時間的な集中の両方に整合するか |
+| VaR | Upper loss quantile at confidence level $\alpha$ | How closely does the observed exceedance rate match the $1-\alpha$ target? |
+| Expected shortfall | Mean loss in the tail beyond VaR | How well does it capture exceedance severity? The current diagnostic is descriptive and supplies no formal ES test. |
+| Kupiec test | Unconditional coverage test using only the total exceedance count | Are the rates consistent with about 5% at 95% confidence and 1% at 99%? |
+| Christoffersen independence test | Test of the sequence of exceedances | Is an exceedance more likely to follow another? |
+| Conditional coverage test | Joint test of rate and independence | Are both frequency and timing consistent with the model? |
 
-検定のp値が5%未満なら、固定したモデルと評価条件では帰無仮説を棄却する。ただし、この形式的な読み方は超過指標を独立試行として扱える場合に限る。日次で同じVaRを48コマへ適用するバックテストでは、同日内の閾値共有と価格系列の依存によりこの前提を満たさないため、コマ単位のKupiec・Christoffersen p値は記述的な参考値とし、モデルの採否には使わない。実測超過率、日単位の超過episode、将来の日単位block bootstrapを優先する。5%以上でもモデルが正しいと証明したことにはならない。
+A p-value below 5% rejects the null under the fixed model and test conditions. This formal interpretation requires treating the exceedance indicators as independent trials. In an interval backtest, the 48 intervals share a daily VaR and prices are dependent, violating that assumption. Treat interval-level Kupiec and Christoffersen p-values as descriptive and exclude them from adoption decisions. Give priority to observed rates, daily exceedance episodes and, in future, a day-level block bootstrap. A p-value of 5% or more does not prove the model correct.
 
-### 固定パラメータ
+### Fixed parameters
 
-| 対象 | 固定値 | 役割 |
+| Parameter | Setting | Purpose |
 | --- | --- | --- |
-| 単位エクスポージャー | 東京エリア各コマ1 MWh購入 | 手法を同じ円単位で比べる。実在事業者の数量ではない |
-| 価格差 | 前日同コマとの差、48コマlag | 同じ受渡時刻の前日変化を損失へ換算する |
-| 信頼水準 | 95%、99% | 想定超過率をそれぞれ5%、1%とする |
-| ローリング推定窓 | 各評価日の直前365日 | 評価日以降の情報を使わない |
-| EWMA半減期 | 30日 | 直近の分散を重くする。評価結果から最適化していない |
-| 基準モンテカルロ | 100,000シナリオ、seed 20261004 | 正規分布の解析解との計算整合性を確認する |
-| 価格曲線の全期間比較 | 5方式、各100,000本、seed 20261008 | 日次再標本化と分布仮定による翌日48コマ曲線の差を示す |
-| 価格曲線のローリング検証 | 各評価日・各方式2,000本 | 直前365日で再校正し、翌日の実績で検証する |
-| 価格範囲 | 0.01〜1,000円/kWh | 数値発散を防ぐ分析上の境界 |
-| 日次状態モデル | 加法差、EWMA半減期30日、5因子 | 48コマを同時生成し、コマ方向へ分散を累積しない |
+| Unit exposure | Purchase of 1 MWh per interval in Tokyo | Compare methods in yen without assigning a position to an actual firm |
+| Price change | Same interval one day earlier, lag 48 | Convert the daily change for a fixed delivery time into loss |
+| Confidence levels | 95% and 99% | Expected exceedance rates of 5% and 1%, respectively |
+| Rolling estimation window | 365 days immediately before each test day | Exclude test-day and subsequent information |
+| EWMA half-life | 30 days | Give recent variance more weight. No optimization on the evaluation results. |
+| Baseline Monte Carlo | 100,000 scenarios, seed 20261004 | Check agreement with the analytical Gaussian result |
+| Full-sample curve comparison | 5 methods, 100,000 curves each, seed 20261008 | Compare the effects of daily resampling and distributional assumptions on the next 48 prices |
+| Rolling curve evaluation | 2,000 curves per test day and method | Recalibrate on 365 prior days and test on the following day |
+| Price range | 0.01–1,000 yen/kWh | Bound prices to prevent numerical divergence |
+| Daily state model | Additive changes, 30-day EWMA half-life, 5 factors | Generate all 48 intervals jointly without accumulating variance across intervals |
 
-### 詳細の読み分け
+### Further detail
 
-| 読みたい内容 | 参照先 |
+| Question | Sections |
 | --- | --- |
-| 損失をどう定義し、VaR・Expected Shortfallをどう計算するか | [損失系列](#損失系列)、[VaRとExpected Shortfall](#varとexpected-shortfall)、[全期間で比較した3つの方法](#全期間で比較した3つの方法) |
-| 乗法・加法・EWMA再標本化、因子正規、日次OUで翌日48コマをどう生成するか | [翌日価格曲線シナリオの比較](#翌日価格曲線シナリオの比較) |
-| 未知期間で想定確率が合うかをどう判定するか | [バックテスト](#バックテスト)、[Kupiec無条件カバレッジ検定](#kupiec無条件カバレッジ検定)、[Christoffersen独立性検定](#christoffersen独立性検定) |
+| How are loss, VaR and ES calculated? | [Loss series](#loss-series), [VaR and expected shortfall](#var-and-expected-shortfall), [3 full-sample methods](#3-methods-compared-over-the-full-sample) |
+| How do multiplicative, additive and EWMA resampling, the Gaussian factor model and daily OU generate the 48 prices? | [Comparing next-day price curve scenarios](#comparing-next-day-price-curve-scenarios) |
+| How are probabilities assessed out of sample? | [Backtesting](#backtesting), [Kupiec unconditional coverage test](#kupiec-unconditional-coverage-test), [Christoffersen independence test](#christoffersen-independence-test) |
 
-## 記号と定義域
+## Notation and domains
 
-市場因子の添字集合を $\mathcal J$ とし、観測した30分コマを通し番号で表す添字集合を $\mathcal T\subseteq\mathbb Z$ とする。市場因子はシステムプライスと9エリアの価格差で構成するため、因子数は $d=|\mathcal J|=10$ である。前日と同じコマを比較できる時点だけを、次の集合で表す。
+Let $\mathcal J$ index market factors and $\mathcal T\subseteq\mathbb Z$ index observed half-hour intervals consecutively. The system price and 9 area spreads give $d=|\mathcal J|=10$ factors. Restrict comparisons to intervals for which the previous day’s corresponding observation exists.
 
 ```math
 \mathcal T_\Delta
@@ -55,7 +57,7 @@ VaRは「損失が起きる確率」ではなく、損失分布の上側分位�
 \mathcal T.
 ```
 
-時点 $t$ の市場因子ベクトルを $\mathbf f_t$ とし、前日差には $\Delta\mathbf f_t$ を用い、MWh単位の線形エクスポージャー係数を $\mathbf w$ とする。48コマは30分値の1日に相当する。各記号の定義域と損失単位は次のとおりである。
+At time $t$ let $\mathbf f_t$ denote the market factor vector, $\Delta\mathbf f_t$ its daily change and $\mathbf w$ the linear exposure coefficients in MWh. A day contains 48 half-hour intervals. The domains and loss units are
 
 ```math
 \Delta\mathbf f_t
@@ -70,13 +72,13 @@ L_t\in\mathbb R,
 t\in\mathcal T_\Delta.
 ```
 
-$\mathbf f_t$ と $\Delta\mathbf f_t$ の価格単位は円/kWhである。線形エクスポージャー係数 $\mathbf w$ の単位はMWhであり、損失 $L_t$ の単位は円である。
+$\mathbf f_t$ and $\Delta\mathbf f_t$ are in yen/kWh. The linear exposure coefficients $\mathbf w$ are in MWh, and loss $L_t$ is in yen.
 
-## 価格感応度、エクスポージャー係数、Greeks
+## Price sensitivity, exposure coefficients and Greeks
 
-JEPX価格感応度は、売りまたは買いの数量を所定のMWだけ変化させた場合に公表される仮想システムプライス応答である。市場の需給曲線に関する離散的な応答であり、現在の損失計算へ直接入力していない。
+JEPX price sensitivity is the published hypothetical response of the system price to a specified MW change in buy or sell volume. It measures a discrete response of market supply and demand curves. The current loss calculation does not use it directly.
 
-$\mathbf w$ は、保有数量を市場因子の列へ対応付ける線形エクスポージャー係数である。評価モデルから微分して求める量ではない。デリバティブ評価額を $V$ 、原資産価格を $S$ 、ボラティリティを $\sigma$ とした場合のGreeksは、例えば次の偏微分として定義される。
+$\mathbf w$ maps held quantities to market factor columns as linear exposure coefficients. These quantities do not come from differentiating a valuation model. For a derivative with value $V$ at underlying price $S$ and volatility $\sigma$ the following partial derivatives are examples of Greeks.
 
 ```math
 \text{Delta}=\frac{\partial V}{\partial S},
@@ -86,29 +88,29 @@ $\mathbf w$ は、保有数量を市場因子の列へ対応付ける線形エ�
 \text{Vega}=\frac{\partial V}{\partial\sigma}.
 ```
 
-現在の実装はデリバティブ評価関数を持たないため、Greeksを計算していない。また、 $\Delta\mathbf f_t$ の $\Delta$ は前日差を表す差分記号であり、Greek Deltaではない。EWMA半減期などを変える比較はパラメータの感度分析であり、これもGreeksとは区別する。
+The implementation contains no derivative valuation function and computes no Greeks. In the expression $\Delta\mathbf f_t$ the symbol $\Delta$ denotes a day-over-day difference, distinct from Greek delta. Varying the EWMA half-life or another setting is parameter sensitivity analysis, also distinct from Greeks.
 
-## 損失系列
+## Loss series
 
-市場因子価格の上昇を損失として扱い、円建ての損失を次で定義する。
+Treat an increase in the price of a market factor as a loss and define loss in yen as
 
 ```math
 L_t = 1{,}000 \cdot \mathbf{w}^{\mathsf{T}} \Delta\mathbf{f}_t.
 ```
 
-正のエクスポージャー係数を持つ因子が上昇すると、損失が増える。東京エリア1 MWh購入の設定では、システムプライスと東京エリア価格差の係数を各1 MWhとする。2つの因子を足すと東京エリア価格になる。ここで $L_t$ は、東京エリア価格変化を円へ換算した値である。
+A factor with a positive exposure coefficient increases loss when its price rises. For a Tokyo purchase of 1 MWh, set the system price and Tokyo spread coefficients to 1 MWh each. The 2 factors sum to the Tokyo price. In this case $L_t$ is the Tokyo price change converted to yen.
 
-この設定は計算方法を比べるための基準である。実在事業者の需要、発電量、契約、ヘッジ、インバランス料金は含まない。
+This benchmark compares methods. It excludes the demand, generation, contracts, hedges and imbalance charges of any real firm.
 
-## 計測値の位置づけ
+## What the estimates measure
 
-ここで計算するのは、単位エクスポージャーに対する市場価格因子のベンチマークである。実在事業者のポートフォリオVaR、収益リスク、ヘッジ後損益ではない。
+The estimates benchmark market price factors under unit exposure. They cannot quantify a firm’s portfolio VaR, earnings risk or hedged profit and loss.
 
-VaRとExpected Shortfallは、与えた損失分布を要約する関数である。価格スパイク、平均回帰、時変分散を表現できるかは、指標ではなく損失分布とシナリオの作り方に依存する。
+VaR and ES summarize a given loss distribution. The construction of that distribution and its scenarios determines whether they capture spikes, mean reversion and time-varying variance.
 
-## VaRとExpected Shortfall
+## VaR and expected shortfall
 
-確率空間 $(\Omega,\mathcal F,\mathbb P)$ 上の実数値損失を $L:\Omega\to\mathbb R$ とし、信頼水準を $\alpha\in(0,1)$ とする。VaRは損失分布の $\alpha$ 分位点である。現在の実装では、上側の損失を測るため $\alpha\in(0.5,1)$ に制限している。
+On the probability space $(\Omega,\mathcal F,\mathbb P)$ consider the real-valued loss $L:\Omega\to\mathbb R$ and let $\alpha\in(0,1)$ denote the confidence level. VaR is the $\alpha$ quantile of loss. The implementation restricts the confidence level to $\alpha\in(0.5,1)$ to focus on the upper tail.
 
 ```math
 \text{VaR}_{\alpha}(L)
@@ -116,7 +118,7 @@ VaRとExpected Shortfallは、与えた損失分布を要約する関数であ�
 \inf\{l\in\mathbb R\mid\mathbb P(L\le l)\ge\alpha\}.
 ```
 
-Expected Shortfallは、VaRより上側にある分位点の平均と定義する。
+Define expected shortfall as the average of quantiles above the VaR level.
 
 ```math
 \text{ES}_{\alpha}(L)
@@ -126,19 +128,19 @@ Expected Shortfallは、VaRより上側にある分位点の平均と定義す�
 \text{VaR}_{u}(L)\,du.
 ```
 
-損失分布が連続なら、この値は $\mathbb E[L\mid L\ge\text{VaR}_{\alpha}(L)]$ と一致する。
+For a continuous loss distribution, $\mathbb E[L\mid L\ge\text{VaR}_{\alpha}(L)]$ gives the same result.
 
-有効な損失標本数を $n\in\mathbb N$ とする。有限標本のヒストリカル法ではnearest-rank法でVaRを選び、上側 $n-\lfloor\alpha n\rfloor$ 個の平均をExpected Shortfallとする。補間方法によって値が変わるため、この選択を実装と結果文書で固定している。
+Let $n\in\mathbb N$ be the valid loss sample size. Historical simulation uses nearest-rank VaR and averages the largest $n-\lfloor\alpha n\rfloor$ observations for ES. The implementation and reports fix this convention because interpolation choices can change the estimates.
 
-## 全期間で比較した3つの方法
+## 3 methods compared over the full sample
 
-### ヒストリカル法
+### Historical simulation
 
-観測した $L_t$ の経験分布をそのまま使う。分布の非対称性や実際に起きた価格スパイクを残せる一方、観測していない規模の損失は生成できず、古い期間と直近の期間を同じ重みで扱う。
+Use the empirical distribution of observed $L_t$ directly. This retains observed asymmetry and spikes but cannot generate losses of unobserved magnitude and weights older and recent observations equally.
 
-### 分散共分散法
+### Variance–covariance method
 
-損失の平均を $\mu_L\in\mathbb R$ とし、標準偏差を $\sigma_L\in\mathbb R_{\ge 0}$ とする。損失分布は $L\sim\mathcal{N}(\mu_L,\sigma_L^2)$ と近似する。市場因子変化の標本共分散行列を、対称半正定値な $\Sigma\in\mathbb R^{d\times d}$ とすると、
+Let $\mu_L\in\mathbb R$ denote mean loss and $\sigma_L\in\mathbb R_{\ge 0}$ its standard deviation. Use $L\sim\mathcal{N}(\mu_L,\sigma_L^2)$ as the normal approximation to the distribution of losses. For the symmetric positive semidefinite sample covariance matrix $\Sigma\in\mathbb R^{d\times d}$ of market factor changes, the loss variance is
 
 ```math
 \sigma_L
@@ -146,7 +148,7 @@ Expected Shortfallは、VaRより上側にある分位点の平均と定義す�
 1{,}000\sqrt{\mathbf{w}^{\mathsf T}\Sigma\mathbf{w}}.
 ```
 
-標準正規分布の分位点を $z_\alpha$ とし、密度を $\phi$ とすれば、
+Let $z_\alpha$ denote the standard normal quantile and $\phi$ the standard normal density. The risk measures are
 
 ```math
 \text{VaR}_{\alpha}=\mu_L+z_{\alpha}\sigma_L,
@@ -158,11 +160,11 @@ Expected Shortfallは、VaRより上側にある分位点の平均と定義す�
 \mu_L+\sigma_L\frac{\phi(z_{\alpha})}{1-\alpha}.
 ```
 
-計算が速く、因子ごとの寄与を追いやすい。ただし、電力価格に見られる急騰、非対称性、時期による分布の変化は正規分布では表しにくい。
+This calculation is fast and makes factor contributions easy to trace. A Gaussian distribution has difficulty representing electricity price spikes, skewness and shifts over time.
 
-### 正規モンテカルロ法
+### Gaussian Monte Carlo
 
-シナリオ数を $S\in\mathbb N$ とし、シナリオの添字集合を $\mathcal S=\{1,\ldots,S\}$ とする。市場因子変化の標本平均 $\hat{\boldsymbol\mu}\in\mathbb R^d$ と標本共分散 $\hat\Sigma\in\mathbb R^{d\times d}$ から、各 $s\in\mathcal S$ について次の乱数を生成する。
+Let $S\in\mathbb N$ be the number of scenarios and $\mathcal S=\{1,\ldots,S\}$ their index set. Using the sample mean $\hat{\boldsymbol\mu}\in\mathbb R^d$ and sample covariance $\hat\Sigma\in\mathbb R^{d\times d}$ of market factor changes, generate each scenario $s\in\mathcal S$ as follows.
 
 ```math
 \Delta\mathbf{f}^{(s)}
@@ -170,13 +172,13 @@ Expected Shortfallは、VaRより上側にある分位点の平均と定義す�
 \mathcal{N}(\hat{\boldsymbol\mu},\hat\Sigma).
 ```
 
-生成した各シナリオを同じ損失式へ通す。現在の実装は分散共分散法と同じ正規分布を仮定している。このため、2つの値が近いことは実装の整合性を確認する材料にはなるが、モンテカルロ法を採用するだけでは、分布の裾に対する表現力は改善しない。
+Apply the same loss formula to every draw. Because the distributional assumption matches the variance–covariance method, similar estimates support computational consistency. Monte Carlo alone cannot improve tail representation.
 
-各シナリオは、同一の多変量正規分布から独立に抽出した1期間の因子変化であり、価格曲線は生成していない。次節の価格曲線シナリオ比較とは目的と校正対象が異なる。
+Each scenario independently draws a single-period factor change from the same multivariate Gaussian. This method produces no price curves. Its objective and calibration target differ from the next comparison.
 
-## 翌日価格曲線シナリオの比較
+## Comparing next-day price curve scenarios
 
-受渡日を $d$ 、30分コマの集合を $\mathcal H=\{1,\ldots,48\}$ とする。評価時点 $t_d$ で生成するシナリオ $s\in\mathcal S$ は、翌日の48商品を同時に表す価格ベクトルである。
+Let $d$ be the delivery day and $\mathcal H=\{1,\ldots,48\}$ the set of half-hour intervals. At origin $t_d$ each scenario $s\in\mathcal S$ is a joint price vector for the 48 next-day contracts.
 
 ```math
 \mathbf P_d^{(s)}
@@ -186,11 +188,11 @@ Expected Shortfallは、VaRより上側にある分位点の平均と定義す�
 [P_{\min},P_{\max}]^{48}.
 ```
 
-$P_{\min}$ と $P_{\max}$ は $0<P_{\min}<P_{\max}$ を満たす価格境界である。 $h$ は受渡順のコマを表し、シミュレーション中に新しい市場情報を30分ごとに観測する時刻ではない。このため、現在の出力を公開文書では**翌日価格曲線シナリオ**と呼ぶ。全方式が48コマを1つの日次状態として同時に生成し、コマ順を時間発展のstepとして扱わない。
+The price bounds $P_{\min}$ and $P_{\max}$ must satisfy $0<P_{\min}<P_{\max}$ throughout the simulation. The index $h$ orders delivery intervals. It does not represent observation times when new market information arrives every half-hour during simulation. Public reports therefore call these outputs **next-day price curve scenarios**. All methods generate the 48 intervals jointly as a daily state without treating interval order as a time evolution.
 
-現在のシナリオは1受渡日だけを対象とする。複数日 $D\in\mathbb N$ にわたる $\left(P_{d+k,h}\right)_{k\in\{0,\ldots,D-1\},h\in\mathcal H}$ も、観測時点 $t$ と受渡時点 $T$ を分けた先渡曲線 $F(t,T)$ も生成していない。内部の分析ID、CLI、モジュール名に残る`path`は既存成果物との互換識別子であり、この適用範囲を広げない。
+Scenarios cover a single delivery day. For a horizon of $D\in\mathbb N$ days, the implementation generates neither a surface $\left(P_{d+k,h}\right)_{k\in\{0,\ldots,D-1\},h\in\mathcal H}$ nor a forward curve with observation time $t$ and delivery time $T$ as arguments of $F(t,T)$ for each contract. The name `path` in internal study IDs, CLI commands and modules preserves compatibility with existing artifacts and does not extend the scope.
 
-乗法・加法・EWMAフィルタ付きの日次変化ベクトル再標本化、因子正規、コマ別日次OUを曲線生成規則として実装する。モデル集合を次で定義し、各 $m\in\mathcal M_{\text{curve}}$ から同じ数のシナリオ曲線を生成する。
+The 5 rules are multiplicative, additive and exponentially weighted moving average (EWMA) filtered resampling of daily change vectors, a Gaussian factor model and daily Ornstein–Uhlenbeck (OU) dynamics by interval. Generate equal numbers of curves from each $m\in\mathcal M_{\text{curve}}$ in the following set.
 
 ```math
 \mathcal M_{\text{curve}}
@@ -199,7 +201,7 @@ $P_{\min}$ と $P_{\max}$ は $0<P_{\min}<P_{\max}$ を満たす価格境界で�
 \text{FilteredBootstrap},\text{FactorGaussian},\text{DailyOU}\}.
 ```
 
-日次変化ベクトル再標本化は、校正窓内の連続する受渡日 $u-1,u$ から48次元の同コマ対数変化を作る。
+For consecutive delivery days $u-1,u$ in the calibration window, form the 48-dimensional vector of log changes between matching intervals.
 
 ```math
 \mathbf r_u
@@ -210,7 +212,7 @@ $P_{\min}$ と $P_{\max}$ は $0<P_{\min}<P_{\max}$ を満たす価格境界で�
 \in\mathbb R^{48}.
 ```
 
-シナリオごとに観測済みの $\mathbf r_u$ を1本選び、予測日前日の曲線へコマ別に掛ける。
+For each scenario select one observed $\mathbf r_u$ and apply its multiplicative changes interval by interval to the preceding day’s curve.
 
 ```math
 P_{d,h}^{(s)}
@@ -220,7 +222,7 @@ P_{d-1,h}\exp\left(r_{u_s,h}\right),
 u_s\sim\text{Uniform}(\mathcal D_{\text{calibration}}).
 ```
 
-この基準は48コマの同時変化を分解しないため、コマ間依存と同じコマの前日差を経験的に残す。一方、0.01円/kWh付近の価格を対数化すると変化が大きくなるため、加法版も比較する。加法変化ベクトルを $\Delta\mathbf P_u=\mathbf P_u-\mathbf P_{u-1}$ とし、次で生成する。
+Resampling the entire vector retains empirical dependence across intervals and day-over-day changes at matching times. Log changes can be large near 0.01 yen/kWh, so also compare additive changes. Define the additive vector as $\Delta\mathbf P_u=\mathbf P_u-\mathbf P_{u-1}$ and generate prices as follows.
 
 ```math
 \mathbf P_d^{(s)}
@@ -228,7 +230,7 @@ u_s\sim\text{Uniform}(\mathcal D_{\text{calibration}}).
 \mathbf P_{d-1}+\Delta\mathbf P_{u_s}.
 ```
 
-EWMAフィルタ付き再標本化は、校正窓の平均変化 $\bar{\boldsymbol\Delta}$ を引き、日次スカラー分散 $v_u$ を半減期30日のEWMAで更新する。日 $u$ の標準化残差は当日の変化を $v_u$ へ加える前に計算し、尺度の先読みを防ぐ。
+EWMA-filtered resampling subtracts the calibration-window mean change $\bar{\boldsymbol\Delta}$ and updates a scalar daily variance $v_u$ with a 30-day half-life. Calculate standardized residuals for day $u$ before incorporating the current change into $v_u$ to avoid looking ahead in the scale estimate.
 
 ```math
 \mathbf z_u
@@ -243,7 +245,7 @@ v_u
 \lVert\Delta\mathbf P_u-\bar{\boldsymbol\Delta}\rVert_2^2.
 ```
 
-予測時は観測済みの $\mathbf z_u$ を再標本化し、直近の尺度へ戻す。
+For forecasts, resample observed $\mathbf z_u$ and restore the most recent scale.
 
 ```math
 \mathbf P_d^{(s)}
@@ -255,7 +257,7 @@ v_u
 \sqrt{v_D}\mathbf z_{u_s}.
 ```
 
-因子正規モデルは、中心化した加法変化行列の特異値分解から上位 $k=5$ 因子を取り、因子得点とコマ別残差を独立な正規分布から生成する。負荷行列を $B\in\mathbb R^{48\times k}$ 、因子尺度を $\boldsymbol\sigma_f$ 、残差尺度を $\boldsymbol\sigma_e$ とする。
+The Gaussian factor model takes the leading $k=5$ factors from a singular value decomposition of the centered additive change matrix. Generate factor scores and interval residuals from independent normal distributions. Let $B\in\mathbb R^{48\times k}$ denote the loading matrix, $\boldsymbol\sigma_f$ the factor scales and $\boldsymbol\sigma_e$ the residual scales.
 
 ```math
 \mathbf P_d^{(s)}
@@ -269,7 +271,7 @@ B\left(\boldsymbol\sigma_f\odot\boldsymbol\varepsilon_f^{(s)}\right)
 \boldsymbol\sigma_e\odot\boldsymbol\varepsilon_e^{(s)}.
 ```
 
-コマ別日次OUは、各コマの全日平均 $m_h$ を除いた残差 $X_{u,h}=P_{u,h}-m_h$ に、日方向のAR(1)を別々に推定する。AR係数はコマ別に持つが、48コマのinnovationは同じ日のベクトルとして扱い、校正窓で推定した共分散行列 $\Sigma_\eta$ から同時生成する。
+Daily OU subtracts each interval’s mean $m_h$ across days and fits a separate AR(1) to the daily series of residuals $X_{u,h}=P_{u,h}-m_h$ for that interval. Each interval has its own autoregressive coefficient. Generate the 48 innovations jointly as a daily vector using the covariance matrix $\Sigma_\eta$ estimated in the calibration window.
 
 ```math
 X_{d,h}^{(s)}
@@ -285,17 +287,17 @@ X_{d,h}^{(s)}
 \boldsymbol\eta^{(s)}\sim\mathcal N(\mathbf 0,\Sigma_\eta).
 ```
 
-これは受渡コマ間のOUではなく、同じコマを日方向へ追う平均回帰モデルである。innovation共分散は固有値を0以上へ丸めた半正定値行列として保存し、独立なコマ別ショックによる累積損失分散の過小評価を避ける。全方式の出力は最後に価格境界へ収める。季節や市場状態で再標本化対象を条件付けず、因子数・EWMA半減期も固定値である。この比較は生成仮定によるモデルリスクを示すシナリオ分析であり、ローリングVaRの代替ではない。
+Mean reversion operates across days for a fixed delivery interval. Clip negative eigenvalues to zero to store a positive semidefinite innovation covariance, avoiding the understatement of cumulative loss variance caused by independent interval shocks. Clip all methods’ final outputs to the price bounds. Resampling is unconditional on season and market state. The factor count and EWMA half-life remain fixed. This scenario analysis shows model risk from generation assumptions and does not replace rolling VaR.
 
-校正と検証は、観測した価格の経験分布に基づく統計的な確率測度 $\mathbb P$ の下で行う。デリバティブ評価のためのリスク中立測度 $\mathbb Q$ への変換は行わず、ここで得た分布をオプション価格や無裁定な先渡価格へ読み替えない。
+Calibration and testing use the statistical probability measure $\mathbb P$ based on the empirical distribution of observed prices. There is no conversion to the risk-neutral measure $\mathbb Q$ used in derivatives valuation. These distributions cannot be read as option prices or arbitrage-free forward prices.
 
-価格は市場下限 $P_{\min}=0.01$ 円/kWhと分析上限 $P_{\max}=1{,}000$ 円/kWhへ制限する。上限は数値発散を防ぐ仮定なので、結果文書では必ず記載し、上限感度を未検証の制約として扱う。修正版の固定結果は[翌日価格曲線シナリオの再評価](../results/path-risk-v3.md)に記録し、[旧v2](../results/path-risk-v2.md)も履歴として残す。
+Constrain prices to a market floor of $P_{\min}=0.01$ yen/kWh and an analytical ceiling of $P_{\max}=1{,}000$ yen/kWh. The ceiling is an assumption to prevent numerical divergence. Always report it and flag sensitivity to it as untested. See the [corrected next-day curve evaluation](../results/path-risk-v3.md) and the retained [historical v2](../results/path-risk-v2.md).
 
-### 価格曲線シナリオのローリング検証
+### Rolling evaluation of price curves
 
-全期間で校正したシナリオ比較とは別に、評価日 $d$ の直前365暦日だけで5方式を再校正する。校正窓は完全な48コマを持つ連続日だけを受け付け、評価日以降の価格を含めない。各方式は評価日ごとに2,000本のシナリオ曲線を生成し、乱数seedを評価日と方式の組へ固定する。
+Separately from the full-sample comparison, recalibrate all 5 methods for each test day $d$ using only the preceding 365 calendar days. Require consecutive days with all 48 intervals and exclude prices from the test day onward. Each method generates 2,000 curves per day with a fixed seed for each day–method pair.
 
-1コマの一様購入量を $v=1$ MWh、前日の実現価格を基準曲線 $P_{d-1,h}$ とする。実現した翌日累積購入損失とシナリオ $s$ の損失は次で定義する。
+Set the uniform purchase quantity to $v=1$ MWh per interval and use the previous day’s observed prices $P_{d-1,h}$ as the reference curve. Define cumulative next-day purchase loss for the observed curve and scenario $s$ as follows.
 
 ```math
 L_d^{\text{realized}}
@@ -314,11 +316,11 @@ L_{m,d}^{(s)}
 s\in\mathcal S.
 ```
 
-各日のシナリオ損失分布からVaRとExpected Shortfallを求め、実現累積損失がVaRを上回ったかを日次系列としてKupiec・Christoffersen検定へ渡す。超過日の実現損失と予測Expected Shortfallの差は記述診断として残すが、形式的なES検定とはみなさない。
+Estimate VaR and ES from each day’s simulated losses. Pass the daily indicator of whether realized cumulative loss exceeded VaR to the Kupiec and Christoffersen tests. Retain the difference between observed loss and predicted ES on exceedance days as a descriptive diagnostic only. It supplies no formal ES test.
 
-曲線全体の形も確認するため、各コマ $h$ についてシナリオ価格の中央 $\alpha$ 区間を作り、48コマに占める実現価格の被覆率を日ごとに計算する。これは累積損失VaRと異なる対象であり、点別区間の平均被覆が目標へ近くても、累積購入損失のVaR適合性を保証しない。
+To examine curve shape, for each interval $h$ construct a central prediction interval of level $\alpha$ from the simulated prices and calculate the share of the 48 prices covered each day. This target differs from cumulative-loss VaR. Average pointwise coverage near the target does not guarantee valid VaR for cumulative purchases.
 
-区間被覆だけでは、中心からのずれと分布の広さを同時に比較できない。このため、各コマの経験分布 $F_h$ と実現価格 $y_h$ に対するCRPSを48コマで平均する。 $X_h,X_h'$ は $F_h$ から独立に得る価格とする。
+Coverage cannot compare location errors and distribution width together. Average the continuous ranked probability score (CRPS) over 48 intervals, comparing each empirical distribution $F_h$ with the corresponding realized price $y_h$ for that interval. Let $X_h,X_h'$ be independent draws from $F_h$ for the same interval.
 
 ```math
 \mathrm{CRPS}(F_h,y_h)
@@ -328,7 +330,7 @@ s\in\mathcal S.
 \frac{1}{2}\mathbb E|X_h-X_h'|.
 ```
 
-48次元の共同分布 $F$ はEnergy Scoreで評価する。シナリオ曲線を $\mathbf X,\mathbf X'\in\mathbb R^{48}$ 、実現曲線を $\mathbf y\in\mathbb R^{48}$ とし、尺度を1コマ当たりへそろえるためユークリッド距離を $\sqrt{48}$ で割る。
+Evaluate the 48-dimensional joint distribution $F$ with the energy score. When comparing scenario curves $\mathbf X,\mathbf X'\in\mathbb R^{48}$ and the realized curve $\mathbf y\in\mathbb R^{48}$ divide Euclidean distances by $\sqrt{48}$ for a per-interval scale.
 
 ```math
 \mathrm{EScore}(F,\mathbf y)
@@ -339,11 +341,11 @@ s\in\mathcal S.
 \mathbb E\left[\frac{\|\mathbf X-\mathbf X'\|_2}{\sqrt{48}}\right].
 ```
 
-CRPSとEnergy Scoreはいずれも小さい方がよい。CRPSの経験分布計算は全シナリオを使い、Energy Scoreの第2項は計算量を二乗に増やさないため、生成順序を1つ循環移動した固定対で近似する。Energy Scoreは高次元の依存構造の誤りに対する感度が弱いことがあるため、最小値だけで共同分布を採用しない。累積購入損失の被覆と、以下のvariogram score・コマ間相関診断を併記する。評価設計と採用判定は[評価設計と判定規則](evaluation-design.md)を正本とする。
+Lower CRPS and energy scores are better. Use all scenarios for empirical CRPS. Approximate the second energy-score term with fixed pairs obtained by circularly shifting generation order one position to avoid quadratic cost. The energy score can be insensitive to misspecified high-dimensional dependence, so its minimum alone cannot justify adoption. Report cumulative purchase-loss coverage, the variogram score and the correlation diagnostics below. See [Evaluation design and decision rules](evaluation-design.md) for assessment and adoption criteria.
 
-### 依存構造と高価格日の補助診断
+### Diagnostics for dependence and high-price days
 
-v3の再評価では、[Scheuerer・Hamill（2015）](https://doi.org/10.1175/MWR-D-14-00269.1)のvariogram scoreを加える。次数を0.5、異なるコマ対の重みを等しく固定し、全1,128対で平均する。シナリオ数を $S=|\mathcal S|$ とし、シナリオ $s$ のコマ $h$ の価格を $x_h^{(s)}$ とすると、
+The v3 reanalysis adds the variogram score of [Scheuerer and Hamill (2015)](https://doi.org/10.1175/MWR-D-14-00269.1). Fix order 0.5 and equal weights across all 1,128 distinct interval pairs. With $S=|\mathcal S|$ scenarios, write the price of scenario $s$ in interval $h$ as $x_h^{(s)}$ and average over the pairs.
 
 ```math
 \text{VS}_{0.5}
@@ -355,17 +357,17 @@ v3の再評価では、[Scheuerer・Hamill（2015）](https://doi.org/10.1175/MW
 \right)^2.
 ```
 
-単位は円/kWhで、小さい方がよい。このスコアはコマ共通の価格移動を識別しないため、CRPSや累積損失の検証と併用する。次数や対の重みを実行結果から選び直さない。
+The score is in yen/kWh and lower is better. Use it alongside CRPS and cumulative-loss tests because it cannot identify price shifts common to all intervals. Do not adjust the order or pair weights after seeing results.
 
-各評価日には、生成したシナリオ間で求めたコマ対のPearson相関を平均する。価格境界への切断後の曲線を使い、一定値のコマを含む対は未定義として除外し、有効対数も保存する。有効対がない場合は欠測を返す。これは生成分布が持つ依存の記述であり、実績への適合スコアではない。直前日価格はシナリオ間で共通なので、価格から同コマの参照価格を引いても相関は変わらない。
+For each evaluation day, average the Pearson correlations of interval pairs across simulated scenarios. Use curves after price clipping. Exclude pairs with a constant interval as undefined and save the count of valid pairs. Return missing if none are valid. This describes simulated dependence without scoring the fit to observations. Subtracting each interval’s previous-day reference price leaves correlations unchanged because it is fixed across scenarios.
 
-高価格日は、直前365日の日最大価格の経験95%分位点を当日の日最大価格が厳密に上回る日とする。分位点は線形補間で求め、閾値、予測超過確率、実現した超過を保存する。閾値はモデル間で共通とし、評価日の実績を含めない。この事象は価格水準の上振れであり、前日基準の購入損失VaR超過とは異なる。予測確率と実現率の差は補助診断に限定する。
+A high-price day has a maximum strictly above the empirical 95th percentile of daily maxima over the preceding 365 days. Compute the quantile by linear interpolation and save the threshold, predicted exceedance probability and observed indicator. All models share the threshold and exclude the test day in its calculation. This event concerns the price level and differs from a VaR exceedance for purchases relative to yesterday. Use the gap between forecast probability and observed frequency only as a supplementary diagnostic.
 
-## バックテスト
+## Backtesting
 
-### 時間順の推定
+### Chronological estimation
 
-評価日集合を $\mathcal D_{\text{test}}$ とし、推定窓を $W=365$ 日とする。各評価日 $d\in\mathcal D_{\text{test}}$ について、受渡日が $[d-W,d)$ に属する損失だけを推定に使う。評価日以降の実現値は推定標本へ含めない。
+Let the test dates be $\mathcal D_{\text{test}}$ and the estimation window $W=365$ days. For each $d\in\mathcal D_{\text{test}}$ use only losses with delivery dates in the interval $[d-W,d)$ preceding the test date. Exclude realizations on and after the test date.
 
 ```math
 \mathcal T_{\text{train},d}
@@ -375,7 +377,7 @@ v3の再評価では、[Scheuerer・Hamill（2015）](https://doi.org/10.1175/MW
 |\mathcal T_{\text{train},d}|=365\times48=17{,}520.
 ```
 
-方法 $m\in\mathcal M$ と信頼水準 $\alpha\in\{0.95,0.99\}$ に対し、推定標本から日次の予測値 $V_{m,\alpha,d}\in\mathbb R$ を求める。現在の無条件ベースラインでは、同じ日の48コマへ同じ予測値を適用する。
+For each method $m\in\mathcal M$ and confidence level $\alpha\in\{0.95,0.99\}$ estimate the daily forecast $V_{m,\alpha,d}\in\mathbb R$ from the estimation sample. In the current unconditional baseline all 48 intervals on a day share that value.
 
 ```math
 I_{m,\alpha,t}
@@ -385,11 +387,11 @@ I_{m,\alpha,t}
 t\in\mathcal T_{\text{test}}.
 ```
 
-#### 季節・時間帯別ヒストリカル法
+#### Historical simulation by season and time of day
 
-予測時点で確定している暦月と受渡時間だけを条件に使う。季節の集合を $\mathcal K$ 、6時間帯の集合を $\mathcal H$ とし、条件集合を $\mathcal G=\mathcal K\times\mathcal H$ とする。各時点の条件を $g(t)\in\mathcal G$ で表す。
+Condition only on calendar month and delivery time, both known at the origin. Let $\mathcal K$ denote the set of seasons and $\mathcal H$ the set of 6-hour bands. Their Cartesian product $\mathcal G=\mathcal K\times\mathcal H$ contains all combinations, with $g(t)\in\mathcal G$ denoting the condition at each time.
 
-評価日 $d$ と条件 $g\in\mathcal G$ に対する推定標本は次の部分集合である。
+The estimation sample for test day $d$ and condition $g\in\mathcal G$ is restricted to the following subset.
 
 ```math
 \mathcal T_{\text{train},d,g}
@@ -399,7 +401,7 @@ t\in\mathcal T_{\text{test}}.
 \mathcal T_{\text{train},d}.
 ```
 
-条件付きヒストリカルVaRは、この集合に含まれる損失のnearest-rank分位点とする。評価時点 $t$ には、受渡前に確定している $g(t)$ に対応する閾値を適用する。
+Conditional historical VaR is the nearest-rank quantile of losses in the subset. At evaluation time $t$ apply the threshold corresponding to the condition $g(t)$ known before delivery.
 
 ```math
 V_{\text{season-time},\alpha,d,g(t)}
@@ -408,11 +410,11 @@ V_{\text{season-time},\alpha,d,g(t)}
 \left(\{L_s\mid s\in\mathcal T_{\text{train},d,g(t)}\}\right).
 ```
 
-365日窓では、1つの季節・6時間帯に含まれる標本は1,080〜1,104コマとなる。未来の価格や混雑は条件選択に使わないが、99%裾に残る観測が約11〜12件となるため、標本分割による推定の不安定さを結果と合わせて評価する。
+A 365-day window contains 1,080–1,104 intervals for each season and 6-hour band. No future price or congestion enters selection. Only about 11–12 observations remain in the 99% tail, so assess the instability introduced by stratification alongside the results.
 
-#### EWMAフィルタード・ヒストリカル法
+#### EWMA-filtered historical simulation
 
-過去のスパイクと非対称性を経験残差として残しながら、損失の尺度だけを推定窓末の分散へ合わせる。評価日 $d$ の学習損失を時刻順に $L_{d,i}$ とし、添字集合を $\mathcal I_d=\{1,\ldots,n\}$ とする。ここでは $n=17{,}520$ である。学習標本の平均 $\bar L_d$ と中心化損失 $x_{d,i}$ を次で定義する。
+Preserve historical spikes and asymmetry in empirical residuals while adjusting only the loss scale to the variance at the window end. For day $d$ write training losses in chronological order as $L_{d,i}$ with indices $\mathcal I_d=\{1,\ldots,n\}$ covering all $n=17{,}520$ observations. Define the training mean $\bar L_d$ and centered losses $x_{d,i}$ as follows.
 
 ```math
 \bar L_d
@@ -422,7 +424,7 @@ V_{\text{season-time},\alpha,d,g(t)}
 x_{d,i}=L_{d,i}-\bar L_d\in\mathbb R.
 ```
 
-半減期を30日、初期化期間を30日とする。30分コマ数では $h=q=30\times48=1{,}440$ であり、EWMAの減衰率は $\lambda=2^{-1/h}\in(0,1)$ となる。最初の $q$ コマの不偏標本分散を $v_{d,q}\in\mathbb R_{>0}$ とする。
+Set both half-life and initialization to 30 days, or $h=q=30\times48=1{,}440$ half-hours. Use $\lambda=2^{-1/h}\in(0,1)$ as the EWMA decay factor. For the first $q$ intervals let $v_{d,q}\in\mathbb R_{>0}$ denote the unbiased sample variance.
 
 ```math
 \bar x_{d,q}
@@ -434,7 +436,7 @@ v_{d,q}
 \frac{1}{q-1}\sum_{i=1}^{q}(x_{d,i}-\bar x_{d,q})^2.
 ```
 
-標準化残差は次の順序で計算する。
+Calculate standardized residuals in the following order.
 
 ```math
 z_{d,i}
@@ -456,7 +458,7 @@ v_{d,i}
 q<i\le n.
 ```
 
-各 $x_{d,i}$ は $z_{d,i}$ を求めた後に分散へ反映するため、同じコマの損失でそのコマ自身の尺度を調整しない。推定窓末の分散 $v_{d,n}$ へ残差を再尺度化し、シナリオ集合を作る。
+Incorporate each $x_{d,i}$ into variance only after calculating $z_{d,i}$ so an interval’s loss cannot adjust its own scale. Rescale residuals to the final window variance $v_{d,n}$ to create a scenario set.
 
 ```math
 \widetilde L_{d,i}
@@ -469,15 +471,15 @@ q<i\le n.
 \subseteq\mathbb R.
 ```
 
-$V_{\text{EWMA},\alpha,d}$ とExpected Shortfallは、 $\widetilde{\mathcal L}_d$ のnearest-rank分位点と上側平均から求め、評価日の48コマへ同じ値を適用する。平均は365日窓で固定し、EWMAには分散水準への追随だけを担わせる。
+Estimate $V_{\text{EWMA},\alpha,d}$ and expected shortfall from the nearest-rank quantile and upper-tail mean of $\widetilde{\mathcal L}_d$ respectively. Apply the same values to all 48 intervals of the test day. Hold the mean fixed across the 365-day window and use EWMA only to track variance.
 
-主設定の半減期は、月単位の状態変化を表す30日とする。実装は評価期間の成績から半減期を選ぶ処理を持たない。14日・30日・60日の比較は感度分析として結果文書へ記録し、最もよい値を選ぶモデル選択には使わない。
+The main half-life of 30 days represents changes on a monthly scale. The implementation does not select it based on test performance. Report the 14-, 30- and 60-day comparison as sensitivity analysis without using it for model selection.
 
-正規モンテカルロ法では、線形損失へ射影した標本平均と標本分散から1変量正規乱数を生成する。多変量正規分布の線形変換は1変量正規分布となるため、因子シナリオを毎日10列生成する場合と同じ損失分布を、少ない計算量で評価できる。乱数列は基準シードと評価日の組に固定し、評価期間の切り出しを変えても同じ日の予測値が変わらないようにしている。
+For Gaussian Monte Carlo, draw univariate normal losses using the sample mean and variance after projection onto linear loss. A linear transformation of a multivariate normal is normal, yielding the same loss distribution at lower cost than simulating 10 factor columns daily. Fix each random stream by base seed and test day so changing the evaluation date range cannot alter the forecast on a shared day.
 
-### Kupiec無条件カバレッジ検定
+### Kupiec unconditional coverage test
 
-評価数を $N=|\mathcal T_{\text{test}}|\in\mathbb N$ とし、超過数を $x=\sum_t I_{m,\alpha,t}$ とする。期待超過率を $p_0=1-\alpha$ とし、観測超過率を $\hat p=x/N$ とする。Kupiec検定は帰無仮説 $H_0:\hat p=p_0$ に対して次の尤度比統計量を使う。
+Let $N=|\mathcal T_{\text{test}}|\in\mathbb N$ be the observation count and $x=\sum_t I_{m,\alpha,t}$ the exceedance count. Write $p_0=1-\alpha$ for the expected rate and $\hat p=x/N$ for the observed rate. The Kupiec test evaluates the null hypothesis $H_0:\hat p=p_0$ using the following likelihood ratio statistic.
 
 ```math
 \text{LR}_{\text{uc}}
@@ -490,11 +492,11 @@ $V_{\text{EWMA},\alpha,d}$ とExpected Shortfallは、 $\widetilde{\mathcal L}_d
 \chi^2_1.
 ```
 
-この検定は超過頻度だけを評価し、超過が連続して発生するかは扱わない。
+This test considers only frequency and ignores whether exceedances occur consecutively.
 
-### Christoffersen独立性検定
+### Christoffersen independence test
 
-連続する超過指標の遷移数を $n_{ij}\in\mathbb N_0$ とする。ここで $i,j\in\{0,1\}$ は前期と当期の超過状態である。状態別の超過確率と全遷移の超過確率を次で推定する。
+Let $n_{ij}\in\mathbb N_0$ count transitions between consecutive exceedance indicators, where $i,j\in\{0,1\}$ denote the preceding and current states. Estimate state-specific and pooled exceedance probabilities as follows.
 
 ```math
 \hat\pi_{01}=\frac{n_{01}}{n_{00}+n_{01}},
@@ -504,7 +506,7 @@ $V_{\text{EWMA},\alpha,d}$ とExpected Shortfallは、 $\widetilde{\mathcal L}_d
 \hat\pi=\frac{n_{01}+n_{11}}{n_{00}+n_{01}+n_{10}+n_{11}}.
 ```
 
-独立なベルヌーイ列の尤度を $\mathcal L_0$ とし、1次マルコフ列の尤度を $\mathcal L_1$ とすると、独立性検定は次の統計量を使う。
+Let $\mathcal L_0$ be the likelihood of an independent Bernoulli sequence and $\mathcal L_1$ that of a first-order Markov sequence. The independence test statistic is
 
 ```math
 \text{LR}_{\text{ind}}
@@ -513,11 +515,11 @@ $V_{\text{EWMA},\alpha,d}$ とExpected Shortfallは、 $\widetilde{\mathcal L}_d
 \chi^2_1.
 ```
 
-条件付きカバレッジ統計量は $\text{LR}_{\text{cc}}=\text{LR}_{\text{uc}}+\text{LR}_{\text{ind}}$ とし、漸近的に自由度2のカイ二乗分布へ従う。実装は厳密な不等号 $L_t>V_t$ を超過とし、同値を超過へ数えない。
+The conditional coverage statistic $\text{LR}_{\text{cc}}=\text{LR}_{\text{uc}}+\text{LR}_{\text{ind}}$ has an asymptotic chi-square distribution with 2 degrees of freedom. The implementation requires strict inequality $L_t>V_t$ and excludes ties.
 
-### VaR超過の連続区間と超過幅
+### Exceedance runs and magnitudes
 
-30分間隔で連続するVaR超過の極大区間を1つの連続超過区間とする。方式 $m$ と信頼水準 $\alpha$ の区間集合を $\mathcal C_{m,\alpha}$ とし、各区間を $C_k\in\mathcal C_{m,\alpha}$ とする。欠測をまたぐ2つの超過は別区間として扱う。区間数 $K_{m,\alpha}$ 、区間長 $r_k$ 、複数コマ区間に含まれる超過の比率 $q_{m,\alpha}$ は次で表す。
+A run is a maximal sequence of VaR exceedances spaced 30 minutes apart. For method $m$ and confidence level $\alpha$ let $\mathcal C_{m,\alpha}$ denote the set of runs and $C_k\in\mathcal C_{m,\alpha}$ a single run. Missing observations break runs. Define $K_{m,\alpha}$ as the run count, $r_k$ as run length and $q_{m,\alpha}$ as the proportion of exceedances belonging to multi-interval runs.
 
 ```math
 K_{m,\alpha}
@@ -543,7 +545,7 @@ r_k\mathbf 1(r_k>1)
 \in[0,1].
 ```
 
-VaRを超えた大きさも、平均と最大値で保存する。
+Also retain the mean and maximum excess above VaR.
 
 ```math
 \overline D_{m,\alpha}
@@ -558,11 +560,11 @@ D^{\max}_{m,\alpha}
 (L_t-V_{m,\alpha,t}).
 ```
 
-この診断は、超過が孤立しているか、複数コマにわたって持続するかを記述する。一定の予測閾値を日次または6時間単位で適用することも連続長へ影響するため、潜在レジームの検定とは区別する。
+This diagnostic distinguishes isolated exceedances from persistence across intervals. Applying a constant threshold for a day or a 6-hour band also affects run length, so the diagnostic cannot test for latent regimes.
 
-### Expected Shortfallの超過損失診断
+### Expected shortfall diagnostics on exceedances
 
-方式 $m\in\mathcal M$ と信頼水準 $\alpha$ に対するVaR超過時点の集合を次で定義する。
+The set of VaR exceedance times for method $m\in\mathcal M$ and confidence level $\alpha$ is
 
 ```math
 \mathcal E_{m,\alpha}
@@ -572,7 +574,7 @@ D^{\max}_{m,\alpha}
 \mathcal T_{\text{test}}.
 ```
 
-各時点のExpected Shortfall予測を $E_{m,\alpha,t}\in\mathbb R$ とし、平均ES残差を次で集計する。
+Let $E_{m,\alpha,t}\in\mathbb R$ denote the ES forecast at each time. Aggregate the mean ES residual as follows.
 
 ```math
 \overline R_{m,\alpha}
@@ -582,10 +584,10 @@ D^{\max}_{m,\alpha}
 \left(L_t-E_{m,\alpha,t}\right).
 ```
 
-$\overline R_{m,\alpha}>0$ なら、予測ESがVaR超過時の平均損失を下回っている。この診断は超過損失の規模を比較する記述値である。VaRのカバレッジ誤差と系列依存を分離した有意差検定ではない。
+A positive residual mean $\overline R_{m,\alpha}>0$ indicates that predicted ES understates average loss on VaR exceedances. This describes loss severity without providing a significance test that disentangles VaR coverage error and serial dependence.
 
-### 条件別診断
+### Conditional diagnostics
 
-季節と時間帯は受渡前に確定するため、条件付きヒストリカル法の予測条件として使用する。エリア価格分離は実現した市場価格から、連系線混雑はOCCTO実績から事後に分類する。東京エリア1 MWh購入については、東京に接続する東北・東京間と東京・中部間を診断対象として設定に記録する。エリア価格分離と実績混雑はVaR予測へ入力せず、超過が集中する状態を特定するためだけに使う。
+Season and time of day are known before delivery and enter the conditional historical forecast. Classify area price separation from realized market prices and interconnector congestion from OCCTO observations after the fact. For a 1 MWh Tokyo purchase, configure the Tohoku–Tokyo and Tokyo–Chubu boundaries connected to Tokyo for diagnostics. Neither price separation nor observed congestion enters VaR forecasts. Use them only to identify states where exceedances concentrate.
 
-固定結果は[ローリングVaRバックテスト](../results/risk-backtest-v1.md)に記録している。Expected Shortfallも各予測条件で保存するが、現在の統計検定はVaRだけを対象とする。
+See the [rolling VaR backtest](../results/risk-backtest-v1.md) for recorded results. Save ES for each forecast condition as well. Current statistical tests cover only VaR.

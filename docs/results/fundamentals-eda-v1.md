@@ -1,51 +1,53 @@
-# 公開ファンダメンタルズと東京エリア価格
+# Public fundamentals and Tokyo area prices
 
-更新日：2026-10-13
+[日本語](../ja/results/fundamentals-eda-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Updated 2026-10-13
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 公開ファンダメンタルズを東京エリア価格へ結合し、利用可能範囲と同時点の共変動を把握する。 |
-| 確認する必要があること | 提供元ごとの粒度、期間、欠測、公表境界を保ったうえで比較可能な系列を作れるか。 |
-| 見るもの | データ別の期間・件数・欠測、日次価格とのPearson相関、月次燃料輸入単価proxy。 |
-| この結果から言えること | 対象期間の同時変動と予測候補データの範囲は記述できるが、因果効果、翌日予測力、個別設備の採算は示さない。 |
+| Purpose | Join public fundamentals to Tokyo prices and describe coverage and contemporaneous movements. |
+| Question | Can the series be compared while respecting each provider’s frequency, coverage, missing observations and publication timing? |
+| Measures | Dates, counts and missing observations by source, Pearson correlations with daily prices and monthly fuel import unit cost proxies. |
+| Scope of the conclusion | The data describe concurrent movements and coverage for potential forecast inputs. They establish no causal effects, day-ahead predictive value or plant profitability. |
 
-## 目的
+## Purpose
 
-JEPX東京エリア価格に、公開条件と自動取得方法を確認した需要、ユニット別発電実績、気象、燃料輸入統計を結合し、利用可能な範囲と同時点の共変動を確認した。ここで示すPearson相関はEDAの記述値であり、因果効果、翌日予測力、個別発電所の採算を示さない。
+The study joins JEPX Tokyo area prices with demand, unit-level generation, weather and fuel import statistics after checking publication terms and automated retrieval methods. Pearson correlations summarize the available observations and how the series move together. They cannot identify causes, demonstrate forecasting power or measure a plant’s profitability.
 
-## データ範囲
+## Coverage
 
-| データ | 粒度 | 行数 | 期間 |
+| Dataset | Granularity | Rows | Period |
 | --- | --- | ---: | --- |
-| OCCTOエリア需要 | 東京・1時間 | 21,984 | 2024-04-01〜2026-10-03 |
-| OCCTOユニット別発電実績 | ユニット・30分 | 5,918,304 | 2024-04-01〜2026-10-03 |
-| 気象庁東京観測 | 観測地点・1時間 | 21,984 | 2024-04-01〜2026-10-03 |
-| 財務省燃料輸入 | 燃料・暦月 | 96 | 2024-01〜2026-08 |
-| 東京エリア日次比較 | 受渡日 | 916 | 2024-04-01〜2026-10-03 |
+| OCCTO area demand | Tokyo, hourly | 21,984 | 2024-04-01 to 2026-10-03 |
+| OCCTO unit-level generation | Unit and 30-minute slot | 5,918,304 | 2024-04-01 to 2026-10-03 |
+| JMA observations in Tokyo | Station and hour | 21,984 | 2024-04-01 to 2026-10-03 |
+| Ministry of Finance fuel imports | Fuel and calendar month | 96 | 2024-01 to 2026-08 |
+| Daily comparison for Tokyo | Delivery day | 916 | 2024-04-01 to 2026-10-03 |
 
-需要1時間値は同じ時間内の2つの30分コマへ対応付ける。気象庁の時別値は観測区間の終了時刻としてJEPXコマへ結合する。ユニット別発電CSVの空欄は停止を意味する0と決めつけず欠損として保持する。Gold集計では、報告値があるユニットだけを燃種別に合計し、報告数と欠損数を併記する。
+Each hourly demand reading maps to both half-hour slots in that hour. JMA hourly timestamps mark the end of the observation interval when joined to JEPX slots. Blank unit generation fields remain missing, distinct from a zero indicating a shutdown. Gold sums reported generation by fuel and records counts of reported and missing values.
 
-東京エリアの公開ユニット別実績では、対象期間の風力・太陽光系列を取得できなかった。相関表では値を0へ置換せず、観測数0・`insufficient_observations`としている。
+The published Tokyo unit records provided no wind or solar series for this period. The correlation table shows zero observations and `insufficient_observations`, leaving the values missing.
 
-## 日次の記述的関係
+## Daily associations
 
-| 要因 | 日平均価格との相関 | 日最大価格との相関 |
+| Factor | Correlation with daily mean price | Correlation with daily maximum price |
 | --- | ---: | ---: |
-| 需要 | 0.237 | 0.120 |
-| 気温 | 0.289 | 0.308 |
-| 日射量 | -0.068 | 0.137 |
-| ガス火力公表発電量 | 0.214 | 0.109 |
-| 石炭火力公表発電量 | 0.175 | 0.003 |
-| 原子力公表発電量 | 0.666 | 0.661 |
-| 水力公表発電量 | 0.258 | 0.315 |
+| Demand | 0.237 | 0.120 |
+| Temperature | 0.289 | 0.308 |
+| Solar radiation | -0.068 | 0.137 |
+| Reported gas generation | 0.214 | 0.109 |
+| Reported coal generation | 0.175 | 0.003 |
+| Reported nuclear generation | 0.666 | 0.661 |
+| Reported hydro generation | 0.258 | 0.315 |
 
-原子力との高い同時相関は、対象期間の価格水準と公表対象設備の稼働が同じ時間方向に変化した影響を含みうる。季節、トレンド、需要、設備公表範囲を制御していないため、「原子力発電量が価格を上げた」という解釈はしない。全系列は[日次相関CSV](fundamentals-eda-daily-correlations-v1.csv)に掲載している。
+The high contemporaneous correlation with nuclear generation may reflect parallel changes over time in prices and the operation of plants covered by the disclosures. Without controls for season, trend, demand and plant coverage, this does not show that nuclear generation raised prices. The [daily correlation CSV](fundamentals-eda-daily-correlations-v1.csv) contains every series.
 
-## 燃料輸入単価proxy
+## Fuel import unit cost proxy
 
-燃料 $c$ と月 $m$ の輸入単価proxyを、財務省貿易統計の全国輸入額と数量から次で計算する。
+For fuel $c$ in month $m$ the proxy uses national import value and volume from Ministry of Finance Trade Statistics.
 
 ```math
 u_{c,m}
@@ -55,18 +57,18 @@ u_{c,m}
 V_{c,m},Q_{c,m}\in\mathbb R_{>0}.
 ```
 
-元表の金額 $V_{c,m}$ は千円である。石炭・LNGは円/MT、原油は円/KLとなる。この値は全国CIF輸入単価の代理変数であり、燃料スポット価格、為替調整後価格、発電所着価格、熱量換算単価、発電限界費用ではない。
+The reported value $V_{c,m}$ is in thousands of yen. Units are JPY/MT for coal and LNG and JPY/KL for crude oil. The proxy estimates national CIF import unit cost. It cannot stand in for spot fuel prices, exchange-rate-adjusted prices, delivered plant prices, prices per unit of heat or marginal generation costs.
 
-2024年4月から2026年8月までの29か月について、同月の東京日平均価格との相関は石炭0.334、原油0.806、LNG0.664だった。月次最大価格との相関はそれぞれ0.049、0.555、0.262である。標本が29か月と短く、共通トレンド・為替・季節性を除いていないため、価格予測や燃料寄与の推定には使わない。
+Across the 29 months from April 2024 through August 2026, correlations with the same month’s Tokyo daily average price were 0.334 for coal, 0.806 for crude oil and 0.664 for LNG. Correlations with the monthly maximum were 0.049, 0.555 and 0.262 respectively. The sample spans only 29 months and retains common trends, currency effects and seasonality. The analysis therefore avoids forecasting prices or estimating fuel contributions from these correlations.
 
-## 利用方法と制約
+## Uses and limitations
 
-- EDAでは同時点の関係を把握し、特徴量候補と欠測構造を決める。
-- 翌日予測では情報時点を守るため、需要・気象は2日前以降、発電実績は3日前以降のlagだけを比較した。
-- 月次燃料統計は公表遅れと改定履歴を再現できないため、現在の翌日予測特徴へ含めていない。
-- 個別設備の容量、効率、燃料契約、停止理由を推定しない。
+- Explore concurrent relationships to identify candidate features and patterns of missing data.
+- To respect the information available at forecast time, day-ahead comparisons used demand and weather lags of at least two days and generation lags of at least three days.
+- The current day-ahead forecasts exclude monthly fuel statistics because publication delays and revision histories cannot be reconstructed.
+- The study makes no estimates of individual facilities’ capacity, efficiency, fuel contracts or reasons for outages.
 
-## 再実行
+## Reproducing the results
 
 ```sh
 make acquire-fundamentals
@@ -75,6 +77,6 @@ make fundamentals-data-catalog
 make fundamentals-eda
 ```
 
-機械可読結果：[要約JSON](fundamentals-eda-v1.json)／[日次相関CSV](fundamentals-eda-daily-correlations-v1.csv)／[燃料相関CSV](fundamentals-eda-fuel-correlations-v1.csv)／[月次値CSV](fundamentals-eda-monthly-fuel-v1.csv)／[データカタログ](fundamentals-data-catalog-v1.md)
+Download the [summary JSON](fundamentals-eda-v1.json), [daily correlations CSV](fundamentals-eda-daily-correlations-v1.csv), [fuel correlations CSV](fundamentals-eda-fuel-correlations-v1.csv) and [monthly values CSV](fundamentals-eda-monthly-fuel-v1.csv). See the [data catalog](fundamentals-data-catalog-v1.en.md) for the schema.
 
-出典：日本卸電力取引所（JEPX）および電力広域的運営推進機関（OCCTO）の公表データ、気象庁ホームページ（https://www.data.jma.go.jp/risk/obsdl/）の観測データ、「貿易統計」（財務省）を加工して作成。貿易統計の取得経路：政府統計の総合窓口(e-Stat)（https://www.e-stat.go.jp/）。
+Derived from public data from the Japan Electric Power Exchange (JEPX) and the Organization for Cross-regional Coordination of Transmission Operators, Japan (OCCTO), Japan Meteorological Agency observations (https://www.data.jma.go.jp/risk/obsdl/) and Ministry of Finance Trade Statistics via the e-Stat portal (https://www.e-stat.go.jp/).

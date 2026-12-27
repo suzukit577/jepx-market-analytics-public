@@ -1,25 +1,27 @@
-# 翌日48コマ価格曲線のシナリオ比較
+# Comparing scenarios for the 48 next-day prices
 
-更新日：2026-10-13
+[日本語](../ja/results/path-risk-v1.md) · [Documentation](../README.md)
 
-> このv1は48コマを逐次stepとして扱った履歴比較であり、現行方式ではない。再生成には下記の固定revisionを使う。
+Updated 2026-10-13
 
-## 分析の読み方
+> This historical v1 comparison treated the 48 delivery intervals as sequential steps. The current method has changed. Use the pinned revision below to reproduce v1.
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 翌日48コマの価格曲線を共同生成する初期方式を比較し、累積購入損失と価格分布の評価方法を固定する。 |
-| 確認する必要があること | 日次変化ベクトルを保つ方式と、48コマを逐次生成する方式で、裾と分布校正がどう変わるか。 |
-| 見るもの | 累積損失のVaR・Expected Shortfall、点別被覆率、CRPS、Energy Score。 |
-| この結果から言えること | 履歴上は日次再標本化が逐次4方式より良かったが、状態定義がそろわないv1比較であり、現行方式の採否には使えない。 |
+| Purpose | Compare early methods for jointly generating the next day’s 48 prices and specify how to evaluate cumulative purchase losses and price distributions. |
+| Question | How do tail behavior and calibration change when a method preserves daily change vectors or generates the 48 intervals sequentially? |
+| Measures | Value at risk (VaR) and expected shortfall (ES) of cumulative losses, pointwise coverage, continuous ranked probability score (CRPS) and energy score. |
+| Scope of the conclusion | Daily resampling outperformed the 4 sequential methods in this historical comparison. The v1 methods used different state definitions, so the results cannot determine which current method to adopt. |
 
-## 目的
+## Objective
 
-翌日の48受渡コマを共同で生成し、1 MWhを各コマで購入する累積コスト損失のVaR・Expected Shortfallと、価格分布そのものの校正を比較した。これは48日先の時系列ではなく、1つの翌日を構成する30分×48コマの価格曲線である。
+The study generated prices jointly for the next day’s 48 delivery intervals. It compared VaR and ES for the cumulative increase in purchase costs and checked calibration of the price distribution itself. The benchmark assumes a purchase of 1 MWh in each 30-minute interval. All 48 prices refer to a single delivery day. A 48-day forecast horizon falls outside the scope of this comparison.
 
-比較した5方式は、過去の日次変化ベクトルをそのまま再標本化する基準、GBM、OU型平均回帰、ジャンプ拡散、2状態レジームである。パラメトリック4方式がコマを逐次生成するのに対し、日次再標本化は同じコマの前日差とコマ間依存を直接保存する。
+The 5 methods were a baseline that resamples whole historical daily change vectors, geometric Brownian motion (GBM), Ornstein–Uhlenbeck (OU) mean reversion, jump diffusion and a 2-state regime model. The 4 parametric methods generated intervals in sequence. Daily resampling directly preserves changes from the same interval on the previous day and dependence across intervals.
 
-日 $d$ の価格曲線を $\mathbf P_d\in\mathbb R_{>0}^{48}$ とし、日次再標本化の対数変化を次で定義する。
+For day $d$ let $\mathbf P_d\in\mathbb R_{>0}^{48}$ denote the price curve. Daily resampling uses the following log changes and next-day scenarios.
 
 ```math
 \mathbf r_d
@@ -32,43 +34,43 @@
 \mathbf P_D\odot\exp\!\left(\mathbf r_{b_s}\right).
 ```
 
-$b_s$ は直前365日の観測日から復元抽出する添字、 $\odot$ は要素積である。
+The index $b_s$ is drawn with replacement from observation days in the preceding 365 days. The symbol $\odot$ denotes elementwise multiplication.
 
-## 固定時点のリスク量
+## Risk at a fixed forecast origin
 
-| 方式 | 95% VaR | 95% Expected Shortfall |
+| Method | 95% VaR (million JPY) | 95% expected shortfall (million JPY) |
 | --- | ---: | ---: |
-| 日次ベクトル再標本化 | **0.284百万円** | 2.462百万円 |
-| OU型平均回帰 | 0.949百万円 | **1.368百万円** |
-| 2状態レジーム | 12.590百万円 | 20.393百万円 |
-| GBM | 13.021百万円 | 20.877百万円 |
-| ジャンプ拡散 | 16.491百万円 | 24.462百万円 |
+| Daily vector bootstrap | **0.284** | 2.462 |
+| OU mean reversion | 0.949 | **1.368** |
+| 2-state regime model | 12.590 | 20.393 |
+| GBM | 13.021 | 20.877 |
+| Jump diffusion | 16.491 | 24.462 |
 
-同じ参照購入コストに対し、方式の状態定義だけでVaRが大きく変わる。特にGBM、ジャンプ、レジームは30分変化を48回累積するため、日次損失に対して分散を積み上げる仕様差が数値へ強く表れている。
+Even with the same reference purchase cost, VaR varied substantially with the state definition. GBM, jump diffusion and the regime model accumulated 48 successive 30-minute changes. The resulting accumulation of variance was especially apparent in their daily loss estimates.
 
-![5方式の翌日価格曲線シナリオと点別分位帯](../assets/path-behavior-v1.svg)
+![Next-day price scenarios and pointwise quantile bands for 5 methods](../assets/path-behavior-v1.svg)
 
-## 368日のローリング検証
+## Rolling backtest over 368 days
 
-各評価日の直前365日で再校正し、各方式2,000曲線を生成した。
+For each evaluation day, each method was recalibrated on the preceding 365 days and generated 2,000 curves.
 
-| 方式 | 95%超過率 | 95%点別被覆率 | 平均CRPS | Energy Score | 95% Kupiec p値 |
+| Method | 95% VaR exceedance rate | 95% pointwise coverage | Mean CRPS | Energy score | Kupiec p-value at 95% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 日次ベクトル再標本化 | 2.72% | 92.12% | **2.629** | **3.708** | 0.0284 |
-| OU型平均回帰 | 0.27% | 97.28% | 3.542 | 4.166 | <0.0001 |
-| 2状態レジーム | 0.00% | 98.56% | 5.964 | 7.768 | <0.0001 |
+| Daily vector bootstrap | 2.72% | 92.12% | **2.629** | **3.708** | 0.0284 |
+| OU mean reversion | 0.27% | 97.28% | 3.542 | 4.166 | <0.0001 |
+| 2-state regime model | 0.00% | 98.56% | 5.964 | 7.768 | <0.0001 |
 | GBM | 0.00% | 98.37% | 6.397 | 8.021 | <0.0001 |
-| ジャンプ拡散 | 0.00% | 98.58% | 6.655 | 8.960 | <0.0001 |
+| Jump diffusion | 0.00% | 98.58% | 6.655 | 8.960 | <0.0001 |
 
-CRPSは各コマの周辺分布、Energy Scoreは48次元の共同分布を評価し、いずれも小さい方がよい。日次再標本化は両スコアで最小となり、損失超過率も他方式より名目5%へ近づいた。一方、95% Kupiec検定は棄却され、まだ保守的である。
+CRPS evaluates each interval’s marginal distribution. The energy score evaluates the 48-dimensional joint distribution. Lower values are better for both. The daily vector bootstrap had the lowest scores and the loss exceedance rate closest to the nominal 5%. However, the Kupiec test rejected correct coverage at 95%. The estimate remained conservative.
 
-99%水準では日次再標本化が3回超過し、Kupiec p値0.713、条件付き被覆p値0.912となった。非棄却は正しさの証明ではないが、既存4方式が95%・99%の両方で棄却されたのに対し、48コマの同時変化を経験分布から保つ意義を示す。
+At 99%, daily resampling produced 3 exceedances. The Kupiec p-value was 0.713 and the conditional coverage p-value was 0.912. Failure to reject does not prove correct calibration. The 4 other methods were rejected at both 95% and 99%, which suggests a benefit from preserving joint changes across all 48 intervals in the empirical distribution.
 
-![価格曲線シナリオのVaRと点別区間における観測率と名目率の差](../assets/path-risk-backtest-v1.svg)
+![Differences between observed and nominal rates for VaR and pointwise price intervals](../assets/path-risk-backtest-v1.svg)
 
-## スコアの定義
+## Score definitions
 
-コマ $h$ の経験分布に対するCRPSを $\mathrm{CRPS}_h$ とし、48コマ平均を報告する。共同分布は、実現曲線 $\mathbf y$ 、シナリオ $\mathbf X,\mathbf X'\in\mathbb R^{48}$ に対するEnergy Scoreで測る。
+For interval $h$ let $\mathrm{CRPS}_h$ denote CRPS for its empirical distribution. The report averages this score across the 48 intervals. For the joint distribution, the energy score compares the realized curve $\mathbf y$ with scenarios $\mathbf X,\mathbf X'\in\mathbb R^{48}$ as follows.
 
 ```math
 \mathrm{EScore}
@@ -79,25 +81,25 @@ CRPSは各コマの周辺分布、Energy Scoreは48次元の共同分布を評�
 \mathbb E\!\left[\frac{\lVert\mathbf X-\mathbf X'\rVert_2}{\sqrt{48}}\right].
 ```
 
-第2項は生成順から固定した循環対で近似し、全実行で同じ計算量と再現性を保つ。
+The calculation approximates the second term with fixed cyclic pairs in generation order. This keeps computational cost consistent across runs and makes the approximation reproducible.
 
-## 何が言えるか
+## Interpretation and limits
 
-- 日次損失の状態と同じ48次元の日次変化を使うだけで、4つの逐次過程より分布スコアが大きく改善した
-- 既存4方式の極端に広い損失分布は、市場固有のモデルリスクだけでなく状態定義の不一致を含む
-- 日次再標本化も95%校正を通っておらず、実務的な確率予測として採用できる段階ではない
-- 次の改善対象はモデル数ではなく、分散の時変性と日曲線間の時間依存を条件付けることである
+- Using 48-dimensional daily changes aligned with the daily loss definition substantially improved distribution scores over all 4 sequential processes.
+- The unusually wide loss distributions of those 4 methods reflect a mismatch in state definitions as well as market-specific model risk.
+- Daily resampling also failed the 95% calibration check. These results do not justify operational use as a calibrated probabilistic forecast.
+- The next priority is to condition on time-varying variance and temporal dependence between daily curves before expanding the set of models.
 
-## 来歴と再生成
+## Provenance and reproduction
 
-- 実行ID：`path-risk-v1-20261011T140035Z-0432565a`
-- 入力DB論理フィンガープリント：`ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
-- 設定SHA-256：`c15c8816228493c9f1dd351e9c635b816b98a885398c21b3a7e74f408292945a`
-- 固定結果：[要約JSON](path-risk-v1.json)・[固定時点CSV](path-risk-v1.csv)
+- Run ID `path-risk-v1-20261011T140035Z-0432565a`
+- Logical fingerprint of the input database `ec0cb663527f771f5450a8b58fcf7490bd83b3f5da5be529c862f23fc9c0b4d6`
+- Configuration SHA-256 `c15c8816228493c9f1dd351e9c635b816b98a885398c21b3a7e74f408292945a`
+- Archived results include the [summary JSON](path-risk-v1.json) and [fixed-origin CSV](path-risk-v1.csv).
 
 ```sh
 git worktree add ../jepx-market-analytics-path-risk-v1 192da4e
 make -C ../jepx-market-analytics-path-risk-v1 path-risk
 ```
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成
+The analysis uses processed data published by the Japan Electric Power Exchange (JEPX).

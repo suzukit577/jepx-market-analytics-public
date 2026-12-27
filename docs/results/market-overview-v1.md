@@ -1,68 +1,70 @@
-# JEPX一日前市場の概況
+# Overview of the JEPX day-ahead market
 
-実行日：2026-10-04
+[日本語](../ja/results/market-overview-v1.md) · [Documentation](../README.md)
 
-## 分析の読み方
+Run date 2026-10-04
 
-| 項目 | 定義 |
+## How to read this analysis
+
+| Item | Definition |
 | --- | --- |
-| 目的 | 後続分析が共通に参照するJEPX一日前市場の規模、価格水準、地域差を固定する。 |
-| 確認する必要があること | 価格と約定量の観測範囲、およびシステムプライスと9エリア価格の差がどの程度あるか。 |
-| 見るもの | 30分コマの価格・約定量、月次推移、エリア別の平均価格差と平均絶対価格差。 |
-| この結果から言えること | 対象期間の市場水準と地域差は記述できるが、エリア差を公式な市場分断や連系線混雑の原因とは判定できない。 |
+| Purpose | Establish the scale, price levels and regional differences in the day-ahead market for subsequent analyses. |
+| Question | What range of prices and cleared volumes is observed, and how far do prices in the nine areas depart from the system price? |
+| Measures | Half-hourly prices and cleared volumes, monthly trends, and mean signed and absolute spreads by area. |
+| Scope of the conclusion | The figures describe price levels and regional differences during the study period. They cannot establish an official market split or identify the cause of interconnector congestion. |
 
-## 分析目的
+## Objective
 
-JEPX一日前市場について、システムプライスの水準、約定量、エリア価格差を集計し、後続の市場構造分析とリスク計測で共通して参照する市場概況を固定した。
+This overview summarizes system prices, cleared volumes and area spreads in the JEPX day-ahead market for use in market structure and risk studies.
 
-## 計算条件
+## Calculation settings
 
-| 項目 | 値 |
+| Item | Value |
 | --- | --- |
-| データ提供元 | JEPX |
-| 受渡期間 | 2023-04-01〜2026-10-03 |
-| 観測数 | 61,536コマ |
-| 時間粒度 | 30分 |
-| 対象価格 | システムプライス、9エリアプライス |
-| 集計 | 全期間、月次、エリア別 |
+| Provider | JEPX |
+| Delivery period | 2023-04-01 to 2026-10-03 |
+| Observations | 61,536 slots |
+| Time resolution | 30 minutes |
+| Prices | System and nine area prices |
+| Aggregation | Full period, month and area |
 
-出典：日本卸電力取引所（JEPX）公表データを加工して作成。
+Derived from data published by the Japan Electric Power Exchange (JEPX).
 
-## 市場全体
+## Market totals
 
-| 指標 | 結果 |
+| Metric | Results |
 | --- | ---: |
-| 平均システムプライス | 12.13円/kWh |
-| 最低システムプライス | 0.01円/kWh |
-| 最高システムプライス | 52.94円/kWh |
-| 1コマ当たり平均約定量 | 16,364 MWh |
-| エリア差発生率 | 94.2% |
+| Mean system price | 12.13 JPY/kWh |
+| Minimum system price | 0.01 JPY/kWh |
+| Maximum system price | 52.94 JPY/kWh |
+| Mean cleared volume per slot | 16,364 MWh |
+| Share of slots with an area difference | 94.2% |
 
-エリア差発生率は、少なくとも1つのエリアプライスがシステムプライスと異なるコマの割合である。JEPXが公表する公式な市場分断判定を再現した指標ではないため、連系線混雑の発生率とは解釈しない。
+This share counts slots in which at least one area price differs from the system price. It does not reproduce the official JEPX market splitting decision and cannot measure the frequency of interconnector congestion.
 
-2026年10月は3日までの途中集計であり、他の月と同じ一か月分の観測を持たない。月次推移を比較する場合は、この期間差を考慮する。
+October 2026 includes only the first three days. Allow for the shorter observation period when comparing monthly results.
 
-## エリア別集計
+## Area summaries
 
-| エリア | 平均価格 | 平均価格差 | 平均絶対価格差 |
+| Area | Mean price | Mean spread | Mean absolute spread |
 | --- | ---: | ---: | ---: |
-| 北海道 | 12.25円/kWh | 0.11円/kWh | 2.28円/kWh |
-| 東北 | 12.40円/kWh | 0.27円/kWh | 1.82円/kWh |
-| 東京 | 13.89円/kWh | 1.76円/kWh | 1.91円/kWh |
-| 中部 | 12.88円/kWh | 0.75円/kWh | 1.38円/kWh |
-| 北陸 | 11.57円/kWh | -0.57円/kWh | 1.52円/kWh |
-| 関西 | 11.41円/kWh | -0.73円/kWh | 1.56円/kWh |
-| 中国 | 11.01円/kWh | -1.12円/kWh | 1.65円/kWh |
-| 四国 | 9.88円/kWh | -2.25円/kWh | 2.63円/kWh |
-| 九州 | 10.34円/kWh | -1.80円/kWh | 2.09円/kWh |
+| Hokkaido | 12.25 JPY/kWh | 0.11 JPY/kWh | 2.28 JPY/kWh |
+| Tohoku | 12.40 JPY/kWh | 0.27 JPY/kWh | 1.82 JPY/kWh |
+| Tokyo | 13.89 JPY/kWh | 1.76 JPY/kWh | 1.91 JPY/kWh |
+| Chubu | 12.88 JPY/kWh | 0.75 JPY/kWh | 1.38 JPY/kWh |
+| Hokuriku | 11.57 JPY/kWh | -0.57 JPY/kWh | 1.52 JPY/kWh |
+| Kansai | 11.41 JPY/kWh | -0.73 JPY/kWh | 1.56 JPY/kWh |
+| Chugoku | 11.01 JPY/kWh | -1.12 JPY/kWh | 1.65 JPY/kWh |
+| Shikoku | 9.88 JPY/kWh | -2.25 JPY/kWh | 2.63 JPY/kWh |
+| Kyushu | 10.34 JPY/kWh | -1.80 JPY/kWh | 2.09 JPY/kWh |
 
-価格差はエリアプライスからシステムプライスを引いて計算した。平均価格差の正負は期間全体の相対的な価格水準を示すが、個別コマの市場分断や潮流方向を示すものではない。
+The spread is the area price minus the system price. Its average sign indicates the relative price level over the period. It cannot identify market splits or flow directions in individual slots.
 
-## 公開用データ
+## Published data
 
-月次集計、エリア別集計、リスク計測値と入力ハッシュは、[ダッシュボード固定結果](dashboard-public-analysis-v2.json)へ機械可読な形で保存した。元CSV、個別コマ、DuckDBはGitへ含めていない。
+The [saved dashboard results](dashboard-public-analysis-v2.json) contain machine-readable monthly and regional aggregates, risk estimates and input hashes. Git excludes the source CSVs, individual slots from this analysis and the DuckDB database.
 
-静的ダッシュボードは次のコマンドで生成する。
+To generate the static dashboard, run the following command.
 
 ```sh
 make dashboard
