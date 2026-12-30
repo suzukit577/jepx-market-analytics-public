@@ -1,60 +1,53 @@
-# Code Review Policy
+# Code review policy
 
-## 目的
+[日本語](docs/ja/REVIEW.md) · [Working instructions](AGENTS.md)
 
-JEPX Market Analytics の独立 review で、requirement、実装、data provenance、統計・risk 計算、SQL、公開境界を照合するための基準を定める。Review 中は原則として file を変更しない。
+## Scope and inputs
 
-## Review の入力
+Review JEPX Market Analytics independently against requirements, implementation, data provenance, statistical and risk calculations, SQL and publication limits. Leave project files unchanged during review.
 
-1. Requirement と acceptance criteria。
-2. Base と head、または対象 Git diff。
-3. 関連する設計、設定、data source、結果文書。
-4. 実行済みの verification と未確認領域。
+Start with the requirements and acceptance criteria, the base and head revisions or Git diff, relevant designs, configuration, data sources and reports. Identify checks already run and what remains unverified.
 
-## Review dimensions
+## Review questions
 
-1. **Requirement correctness**：依頼された挙動と failure behavior を満たすか。
-2. **Data provenance**：provider、dataset、source URL、取得日時、version、hash、raw／derived の区別を追跡できるか。
-3. **Temporal validity**：受渡時刻、公表時刻、取得時刻、分析時刻を区別し、将来情報や訂正版を過去の予測へ混ぜていないか。
-4. **Data contract**：row grain、key、unit、timezone、欠損、重複、改訂、極端価格の扱いが明示されるか。
-5. **Statistical validity**：population、target、window、baseline、validation、uncertainty、distribution assumption が結果の主張と対応するか。
-6. **Risk and finance**：loss sign、currency、MW／MWh／kWh、VaR／Expected Shortfall、exposure、valuation date、scenario の規約が一貫するか。
-7. **SQL and warehouse**：[SQLコーディング規約](docs/reference/sql-style.md)に従い、parameter binding、row grain、join cardinality、transaction、Bronze／Silver／Gold の責務を守るか。
-8. **Implementation and types**：Pydantic contract、例外、file I/O、resource cleanup、numerical stability が正しいか。
-9. **Directory, module, and abstraction boundaries**：[実装ごとの構成レビュー](docs/design/architecture.md#reviewing-the-module-structure)と[抽象化の確認項目](docs/design/architecture.md#abstraction-checklist)に従い、変更箇所と隣接モジュールを確認する。責務、変更理由、依存方向、データ契約、テスト境界に加え、用語・数式・既定値・モデル一覧・成果物ライフサイクルについて、同じ定義を複数箇所で管理していないかを調べ、`KEEP`、`MOVE`、`MERGE`、`SPLIT`の判断が妥当か確認する。Findingは、同期して直すことになる具体的な変更と対象fileをevidenceとし、行数やcode形状の類似だけを根拠にしない。信頼境界を分けるための重複契約は、その検証責任を確認する。
-10. **Test adequacy**：expected、boundary、failure、revision、timezone、unit、SQL injection、回帰条件を検証するか。
-11. **Documentation consistency**：README、config、実行 guide、結果文書、実装が一致するか。
-12. **Scope discipline**：無関係な feature、refactor、format、data artifact を混ぜていないか。
-13. **Security and privacy**：credential、個人・勤務先情報、非公開 position、private dataset、local path を含めないか。
+1. **Requirements.** Do normal operation and failures match the request?
+2. **Provenance.** Can the reader trace the provider, dataset, source URL, retrieval time, version and hash and distinguish raw and derived data?
+3. **Time.** Do delivery, publication, retrieval and analysis times remain distinct? Do forecasts exclude future information and later revisions?
+4. **Data contracts.** Check row granularity, keys, units, time zones and handling of missing values, duplicates, revisions and extreme prices.
+5. **Statistics.** Do the population, target, window, baseline, validation, uncertainty and distributional assumptions support the claims?
+6. **Risk and finance.** Check loss signs, currency, MW, MWh, kWh, VaR, Expected Shortfall, exposure, valuation dates and scenarios.
+7. **Warehouse.** Follow the [SQL guide](docs/reference/sql-style.md). Check parameter binding, row granularity, join cardinality, transactions and Bronze, Silver and Gold responsibilities.
+8. **Implementation.** Check Pydantic contracts, exceptions, file I/O, cleanup and numerical stability.
+9. **Structure.** Follow the [module review](docs/design/architecture.md#reviewing-the-module-structure) and [abstraction checklist](docs/design/architecture.md#abstraction-checklist) for changed modules and their neighbors. Review responsibilities, reasons to change, dependency direction, data contracts, test boundaries and the choice of `KEEP`, `MOVE`, `MERGE` or `SPLIT`. For repeated terminology, formulas, defaults, model lists and artifact lifecycles, identify specific changes that would require synchronized edits and name the files. Length and resemblance alone are insufficient. Check who validates each repeated contract at a trust boundary.
+10. **Tests.** Check expected results, boundaries, failures, revisions, time zones, units, SQL injection protection and regressions.
+11. **Documentation.** Compare the README, configuration, run instructions, result reports and implementation.
+12. **Scope.** Exclude unrelated features, refactoring, formatting and data artifacts.
+13. **Privacy.** Look for credentials, personal and employer details, private positions and datasets, and local paths.
 
-## データ処理の再実行と復旧
+## Reruns and recovery
 
-[データ基盤の実践](docs/guides/data-engineering-practice.md)に沿って、入力版と論理結果、品質不合格時の旧版保護、DBと台帳の切替え途中での読取り停止、再反映後の整合を確認する。取得から構築までの検証とpublisherだけの検証を区別し、例外注入の合格を強制終了・電源断・無停止提供・クラウド運用の保証へ広げない。
+Use the [data engineering guide](docs/guides/data-engineering-practice.md) to check input versions and logical results, preservation of the previous version on quality failures, blocked reads during database and ledger changes, and consistency after republishing. Distinguish end-to-end coverage from publisher-only tests. Injected exceptions cannot establish behavior under forced termination, power loss, continuous service or cloud operation.
 
 ## Publication readiness
 
-公開、release、外部 data・model・画像・文書の追加時だけ適用する。
+Apply these checks when publishing, releasing or adding external data, models, images or documents.
 
-- Code、raw／derived data、database、model、result、notebook output、画像、文書、Agent 設定を asset ごとに inventory する。
-- Author／provider、source URL、取得日、version、取得方法、license／利用規約、attribution、再配布条件を source 自体で確認する。
-- Data を取得できること、加工結果を公開できること、raw data を再配布できることを別々に判断する。
-- README から取得 command、保存先、Git 境界、提供元が利用条件を定めるページへたどれるか確認する。
-- Current tree だけでなく Git history、tag、release、Git LFS に credential、private data、公開不可 asset がないか確認する。
-- 判定できない asset は `Blocked／unknown` とし、公開範囲へ含めない。
+- Inventory code, raw and derived data, databases, models, results, notebook output, images, documents and agent settings separately.
+- Check the original provider or author, URL, retrieval date, version, acquisition method, license or terms, attribution and redistribution conditions.
+- Evaluate access, publication of derived results and redistribution of raw inputs separately. Follow links from the README to acquisition commands, storage locations, Git exclusions and the provider's terms.
+- Check the tree, history, tags, releases and Git LFS for credentials, private data and restricted assets. Mark unresolved assets `Blocked／unknown` and exclude them from publication.
 
-## Finding format
+## Findings
 
-各 finding は ID、severity、file／line、category、problem、failure scenario、evidence、recommended direction、confidence を含める。Severity は `BLOCKER`、`MAJOR`、`MINOR` を使う。
-
-Summary には overall assessment、確認した requirement と test、未確認領域、残る不確実性を記載する。Style の好みではなく、結果、再現性、安全性、公開可否へ影響する問題を優先する。
+Report ID, severity (`BLOCKER`, `MAJOR` or `MINOR`), file and line, category, problem, failure scenario, evidence, proposed direction and confidence. Summarize the overall assessment, requirements and tests checked, unverified areas and remaining uncertainty. Prioritize results, reproducibility, safety and publication eligibility over preferences.
 
 ## Review artifact
 
-Claude Code は、finding がない場合も含め、完了した review を `.ai/reviews/current.md` へ保存する。独立性を保つため、repository、requirement、Git diff、test 結果による分析が完了するまで、既存の review artifact を読まない。
+Claude Code saves each completed review to `.ai/reviews/current.md` even when it finds no defects. Complete the independent analysis using repository evidence, requirements, the Git diff and test results before reading prior artifacts.
 
-既存の `current.md` がある場合は、内容を判断材料にせず `.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md` へ移してから新しい結果を書く。Artifact には review 日時、base／head または対象 diff、確認した requirement・文書・test、summary、finding、未確認領域、残る不確実性を記録する。各 finding には `Codex validation: UNREVIEWED` を付ける。
+Move any previous report to `.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md` without relying on its contents. Record the review time, base and head or diff, requirements, documents and tests checked, summary, findings, gaps and residual uncertainty. Mark each finding `Codex validation: UNREVIEWED`.
 
-`.ai/reviews/` は local-only の一時成果物であり、Git 管理しない。Credential、個人の絶対 path、private data、不要な code 全文を転記しない。Codex は各 finding を検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commit を artifact へ追記する。恒久的な設計判断だけを architecture、ADR、仕様、test へ反映し、レビューの原文だけに判断を残さない。
+Keep these temporary files local and untracked. Exclude credentials, personal absolute paths, private data and unnecessary source listings. Codex appends `VALID`, `PARTIALLY_VALID` or `INVALID`, evidence, response, verification and resolution commit. Record lasting decisions in architecture documents, decision records, specifications or tests.
 
 ## Verification
 
@@ -65,17 +58,14 @@ make check
 git diff --check
 ```
 
-Codex は各 finding を `VALID`、`PARTIALLY_VALID`、`INVALID` に分類し、成立する問題だけを最小変更で修正する。
+Codex classifies each finding and makes the smallest change that resolves the verified problem.
 
-## 可読性と文章の意味の確認
+## Readability and accuracy
 
-[可読性と日本語の推敲](AGENTS.md#可読性と日本語の推敲)を、既存の対象範囲と severity に従って確認する。命名・コメント・テスト名の不一致は、呼び出し経路と仕様を根拠に、誤読や変更時の失敗を説明する。未確認事項を finding へ昇格させず、整形や好みだけの提案は分ける。
+Follow [the editing guidelines](AGENTS.md#readability-and-japanese-prose) within existing scope and severity criteria. Explain how misleading names, comments or test descriptions can cause errors using the call path and specification. Separate uncertainties and style suggestions from findings.
 
-文章の修正では、主張、条件、否定、数量、確実性、許可・義務・保証と時制を原文に照合する。正確性・安全性・数値的妥当性などの既存レビューを、可読性の確認だけで代替しない。
+Compare claims, conditions, negation, quantities, certainty, permissions, obligations, guarantees and tense with the original. Keep correctness, safety and numerical checks.
 
-## 設計説明と根拠の対応
+## Evidence for design decisions
 
-[仕様の理解と階層化した説明](AGENTS.md#仕様の理解と階層化した説明)に従い、変更の要点から判断理由と根拠へたどれるか確認する。
-特に、予測時点の情報集合、受渡・公表時刻、単位、行粒度、基準モデル、評価期間と結果の限界が、対象の仕様・コード・テストと一致するかを確認する。
-計画と実装の差、根拠のない説明、未検証事項の完了扱いを区別する。
-説明は案内として使い、独立レビューでは元の根拠を照合する。文書の長さ、図や HTML の有無、人間の理解確認への未回答だけを不具合の根拠にしない。
+Follow [the explanation guidelines](AGENTS.md#explaining-decisions). Trace the summary to reasons and evidence. Check information at forecast time, delivery and publication times, units, row granularity, baselines, evaluation periods and limitations against specifications, code and tests. Identify deviations from the plan, unsupported statements and untested work marked complete. Review the evidence independently of the explanation. Document length, missing diagrams or HTML and unanswered questions about understanding alone do not establish a defect.
