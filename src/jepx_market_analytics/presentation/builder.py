@@ -19,10 +19,11 @@ from jepx_market_analytics.presentation.fundamental_value_models import (
 from jepx_market_analytics.presentation.models import DashboardResult
 
 _DATA_MARKER = "__DASHBOARD_PAYLOAD__"
-_ASSETS = ("styles.css", "finding-rules.js", "app.js", "area-comparison.js")
+_LEGACY_ASSETS = ("styles.css", "finding-rules.js", "app.js", "area-comparison.js")
 _PLOTLY_ASSET = "plotly.min.js"
 _OUTPUT_MARKER = ".jepx-market-dashboard"
-_LEGACY_OUTPUT_NAMES = {"index.html", *_ASSETS, _PLOTLY_ASSET}
+_LEGACY_OUTPUT_NAMES = {"index.html", *_LEGACY_ASSETS, _PLOTLY_ASSET}
+_ASSETS = (*_LEGACY_ASSETS, "language.js")
 
 
 def _validate_replaceable_output(output_dir: Path) -> None:

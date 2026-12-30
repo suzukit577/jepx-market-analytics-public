@@ -205,6 +205,7 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
         "index.html",
         "styles.css",
         "finding-rules.js",
+        "language.js",
         "app.js",
         "area-comparison.js",
         "plotly.min.js",
@@ -228,6 +229,12 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert html.index('src="plotly.min.js"') < html.index('src="app.js"')
     assert html.index('src="finding-rules.js"') < html.index('src="app.js"')
     assert '<html lang="en">' in html
+    assert 'id="language-switch" lang="ja"' in html
+    assert html.index('src="language.js"') < html.index('src="app.js"')
+    language = (output / "language.js").read_text(encoding="utf-8")
+    assert "日本の前日市場の電力価格とリスク" in language
+    assert "Share of exceedances in runs of two or more intervals" in html
+    assert "全超過コマのうち2コマ以上連続したものの割合" in language
     assert "Historical study of public market data" in html
     assert "PUBLIC MARKET DATA" not in html
     assert "Monthly averages of half-hour prices" in html
@@ -302,8 +309,8 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
     assert 'font-family: "Hiragino Sans"' in styles
     assert "Hiragino Kaku Gothic ProN" in app_js
     assert "Noto Sans CJK JP" in app_js
-    assert app_js.count("plotly.newPlot") == 4
-    assert area_js.count("plotly.newPlot") == 1
+    assert app_js.count("plotly.react") == 4
+    assert area_js.count("plotly.react") == 1
     assert 'type: "heatmap"' in area_js
     assert 'type: "heatmap"' in app_js
     assert "zmid: 0" in area_js

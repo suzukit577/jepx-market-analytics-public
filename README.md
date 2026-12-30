@@ -8,7 +8,7 @@ In a [368-day Tokyo comparison](docs/results/forecast-risk-v1.md), Ridge reduced
 
 ## Quick start
 
-[Open the dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) to compare the nine bidding areas, switch between 95% and 99% risk thresholds and inspect the data sources. The page uses the published results, including version 3 of the price-curve study.
+[Open the dashboard](https://suzukit577.github.io/jepx-market-analytics-public/) to compare the nine bidding areas, switch between 95% and 99% risk thresholds and inspect the data sources. Choose **日本語** in the header to switch languages without losing your area or risk threshold. The page uses the published results, including version 3 of the price-curve study.
 
 To build it locally, install Python 3.13, [uv](https://docs.astral.sh/uv/) and Make. The dashboard rule tests in `make check` also require Node.js 20 or later.
 

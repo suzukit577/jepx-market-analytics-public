@@ -16,7 +16,7 @@ Python 3.13、[uv](https://docs.astral.sh/uv/)、makeを使用します。`make 
 
 ### 同梱の分析結果を見る
 
-[分析ダッシュボードをブラウザーで開く](https://suzukit577.github.io/jepx-market-analytics-public/)。翌日価格曲線と日次VaRは[コマ間の相関を反映したv3](results/path-risk-v3.md)を表示します。
+[分析ダッシュボードをブラウザーで開く](https://suzukit577.github.io/jepx-market-analytics-public/)。画面上部の「日本語」で表示を切り替えても、選択したエリアとVaRの信頼水準は変わりません。翌日価格曲線と日次VaRは[コマ間の相関を反映したv3](results/path-risk-v3.md)を表示します。
 
 次の手順で`docs/results/`の固定結果からダッシュボードを生成し、`site/index.html`をブラウザーで開きます。市場データの取得やモデルの再学習は不要です。
 

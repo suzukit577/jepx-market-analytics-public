@@ -1,6 +1,6 @@
 "use strict";
 
-// 全国比較だけを独立させ、既存の東京詳細表示と責務を分ける
+// Compare the nine areas separately from the detailed Tokyo estimates.
 const areaComparison = data.area_comparison;
 const areaOrder = areaComparison.areas;
 const forecastOrder = [
@@ -42,7 +42,7 @@ function renderAreaOverview() {
             reference.mae_yen_per_kwh),
     );
   });
-  const labels = areaOrder.map((area) => areaNames[area]);
+  const labels = areaOrder.map((area) => t(areaNames[area]));
   const colorLimit = Math.max(
     1,
     ...improvementMatrix.flat().map((value) => Math.abs(value)),
@@ -57,7 +57,7 @@ function renderAreaOverview() {
     yaxis: plotAxis("", { autorange: "reversed", fixedrange: true, showgrid: false }),
     annotations: improvementMatrix.flatMap((row, rowIndex) =>
       row.map((value, columnIndex) => ({
-        x: forecastNames[comparisonModels[columnIndex]],
+        x: t(forecastNames[comparisonModels[columnIndex]]),
         y: labels[rowIndex],
         text: improvementLabels[rowIndex][columnIndex],
         showarrow: false,
@@ -68,12 +68,12 @@ function renderAreaOverview() {
       })),
     ),
   };
-  // 基準からの変化率を示し、価格水準が異なる地域を同じ尺度で比較する
-  plotly.newPlot(
+  // Relative changes give areas with different price levels a common scale.
+  plotly.react(
     "area-comparison-chart",
     [
       {
-        x: comparisonModels.map((model) => forecastNames[model]),
+        x: comparisonModels.map((model) => t(forecastNames[model])),
         y: labels,
         z: improvementMatrix,
         type: "heatmap",
@@ -85,9 +85,9 @@ function renderAreaOverview() {
           [0.5, "#f7f7f7"],
           [1, plotColors.divergingHigh],
         ],
-        colorbar: { title: { text: "MAE change (%)<br>+ lower / − higher" } },
+        colorbar: { title: { text: t("MAE change (%)<br>+ lower / − higher") } },
         text: improvementLabels,
-        hovertemplate: "%{y}<br>%{x}<br>MAE change %{text}<extra></extra>",
+        hovertemplate: t("%{y}<br>%{x}<br>MAE change %{text}<extra></extra>"),
       },
     ],
     layout,
@@ -103,12 +103,16 @@ function renderAreaOverview() {
   }, {});
   const winnerSummary = Object.entries(winnerCounts)
     .sort((left, right) => right[1] - left[1])
-    .map(([model, count]) => forecastNames[model] + " led in " + count + " areas")
-    .join(", ");
+    .map(([model, count]) => isJapanese()
+      ? t(forecastNames[model]) + "が" + count + "エリア"
+      : t(forecastNames[model]) + " led in " + count + (count === 1 ? " area" : " areas"))
+    .join(isJapanese() ? "、" : ", ");
 
   setText(
     "area-statement",
-    "By mean absolute error, " + winnerSummary + ". No method won nationwide. " +
+    isJapanese()
+      ? "平均絶対誤差（MAE）が最小となったエリアを手法別に数えると、" + winnerSummary + "。全国で共通して最良の手法はなかった。どの方法で価格の動きを表すとよいかは、地域によって変わる可能性がある。今回の評価期間だけでは、同じ手法が今後も優位かどうかはわからない。"
+      : "By mean absolute error, " + winnerSummary + ". No method won nationwide. " +
       "The most useful representation may vary by area, but one evaluation period cannot establish a persistent advantage.",
   );
 }
@@ -122,10 +126,14 @@ function renderAreaDetail(area) {
   const description = areaComparison.descriptions.find(
     (item) => item.area === area,
   );
-  setText("area-detail-title", areaNames[area]);
+  setText("area-detail-title", t(areaNames[area]));
   setText(
     "area-detail-note",
-    "Mean price " +
+    isJapanese()
+      ? "平均価格 " + decimal.format(description.mean_yen_per_kwh) +
+        " 円/kWh、99パーセンタイル " + decimal.format(description.q99_yen_per_kwh) +
+        " 円/kWh、48コマ前との自己相関 " + description.lag_1_day_autocorrelation.toFixed(3)
+      : "Mean price " +
       decimal.format(description.mean_yen_per_kwh) +
       " JPY/kWh, 99th percentile " +
       decimal.format(description.q99_yen_per_kwh) +
@@ -137,7 +145,7 @@ function renderAreaDetail(area) {
     .map(
       (item) =>
         "<tr><th>" +
-        forecastNames[item.model_name] +
+        t(forecastNames[item.model_name]) +
         "</th><td>" +
         decimal.format(item.mae_yen_per_kwh) +
         "</td><td>" +
@@ -162,7 +170,7 @@ function renderAreaDetail(area) {
     .map(
       (item) =>
         "<tr><th>" +
-        methodNames[item.method] +
+        t(methodNames[item.method]) +
         "</th><td>" +
         Math.round(item.confidence_level * 100) +
         "%</td><td>" +
@@ -180,7 +188,7 @@ document.getElementById("area-selector").innerHTML = areaOrder
       '<button type="button" data-area="' +
       area +
       '">' +
-      areaNames[area] +
+      t(areaNames[area]) +
       "</button>",
   )
   .join("");
@@ -190,3 +198,14 @@ document.querySelectorAll("[data-area]").forEach((button) => {
 
 renderAreaOverview();
 renderAreaDetail("tokyo");
+
+languageButton.addEventListener("click", () => {
+  const area = document.querySelector('[data-area][aria-pressed="true"]').dataset.area;
+  switchLanguage();
+  renderDashboard();
+  document.querySelectorAll("[data-area]").forEach((button) => {
+    button.textContent = t(areaNames[button.dataset.area]);
+  });
+  renderAreaOverview();
+  renderAreaDetail(area);
+});

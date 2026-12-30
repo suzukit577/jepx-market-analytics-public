@@ -1,6 +1,6 @@
 "use strict";
 
-// 結論を固定文言にせず、公開JSONの方向と検定結果から表示上の判定を導く。
+// Derive each finding from the observed direction and test results in the published JSON.
 (function exposeFindingRules(root, factory) {
   const rules = factory();
   if (typeof module === "object" && module.exports) module.exports = rules;
