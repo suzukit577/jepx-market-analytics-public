@@ -42,6 +42,7 @@ const plotLineWidths = { data: 1.1, reference: 0.8, grid: 0.45 };
 function plotLayout(height) {
   return {
     height,
+    uirevision: "dashboard",
     margin: { l: 58, r: 20, t: 12, b: 48 },
     paper_bgcolor: "#ffffff",
     plot_bgcolor: "#ffffff",
@@ -65,7 +66,7 @@ function plotAxis(title, overrides = {}) {
     zeroline: false,
     ...overrides,
   };
-  if (title) axis.title = { text: title, font: { color: plotColors.muted, size: 11 }, standoff: 8 };
+  if (title) axis.title = { text: t(title), font: { color: plotColors.muted, size: 11 }, standoff: 8 };
   return axis;
 }
 
@@ -78,7 +79,7 @@ function setText(id, value) {
   document.getElementById(id).textContent = value;
 }
 
-// 固定結果と出典表の原文を保ち、未訳の項目は原文のまま表示する
+// Keep the published source labels when no translation is available.
 const sourceLabels = new Map([
   ["JEPX・OCCTOの公表データ、気象庁ホームページ（https://www.data.jma.go.jp/risk/obsdl/）の観測データ、『貿易統計』（財務省）を加工して作成。貿易統計の取得経路：政府統計の総合窓口(e-Stat)（https://www.e-stat.go.jp/）", "Adapted from data published by JEPX and OCCTO, observations from the Japan Meteorological Agency (https://www.data.jma.go.jp/risk/obsdl/), and Trade Statistics of Japan from the Ministry of Finance, accessed through e-Stat (https://www.e-stat.go.jp/)."],
   ["市場概況と連系線比較は事後分析である。リスクバックテストは過去365日だけで推定するが、事業者固有の損益予測ではない。", "The market and interconnector analyses are retrospective. The risk backtest uses the preceding 365 days for estimation and does not forecast any specific operator’s profit or loss."],
@@ -160,7 +161,7 @@ const sourceLabels = new Map([
 ]);
 
 function sourceLabel(value) {
-  return sourceLabels.get(value) ?? value;
+  return isJapanese() ? value : sourceLabels.get(value) ?? value;
 }
 
 function renderMetadata() {
@@ -168,25 +169,31 @@ function renderMetadata() {
   setText("interconnector-period", `${data.interconnector.period.start} – ${data.interconnector.period.end}`);
   setText("providers", data.providers.join(" / "));
   setText("executed-on", data.executed_on);
-  setText("attribution", `Source: ${sourceLabel(data.attribution)}`);
+  setText("attribution", (isJapanese()
+    ? `出典　${sourceLabel(data.attribution)}`
+    : `Source: ${sourceLabel(data.attribution)}`));
   document.getElementById("limitations").innerHTML = data.limitations.map((item) => `<li>${escapeHtml(sourceLabel(item))}</li>`).join("");
 }
 
 function renderKpis() {
   const market = data.market;
   const items = [
-    ["Mean system price", decimal.format(market.mean_system_price_yen_per_kwh), "JPY/kWh"],
-    ["Peak system price", decimal.format(market.max_system_price_yen_per_kwh), "JPY/kWh"],
-    ["Mean matched volume", integer.format(market.mean_matched_mwh), "MWh / interval"],
-    ["Area price divergence", percent.format(market.any_area_basis_rate), `${integer.format(market.intervals)} intervals`],
+    [t("Mean system price"), decimal.format(market.mean_system_price_yen_per_kwh), t("JPY/kWh")],
+    [t("Peak system price"), decimal.format(market.max_system_price_yen_per_kwh), t("JPY/kWh")],
+    [t("Mean matched volume"), integer.format(market.mean_matched_mwh), t("MWh / interval")],
+    [t("Area price divergence"), percent.format(market.any_area_basis_rate), (isJapanese()
+    ? `${integer.format(market.intervals)}コマ`
+    : `${integer.format(market.intervals)} intervals`)],
   ];
   document.getElementById("market-kpis").innerHTML = items.map(([label, value, unit]) => `
     <div><dt>${label}</dt><dd><span class="summary-value">${value}</span> <small>${unit}</small></dd></div>
   `).join("");
-  setText("market-statement", `At least one area price differed from the system price in ${percent.format(market.any_area_basis_rate)} of intervals. The system price alone misses this regional variation. This measure is neither an official market-splitting rate nor an interconnector congestion rate.`);
+  setText("market-statement", (isJapanese()
+    ? `全コマの${percent.format(market.any_area_basis_rate)}で、少なくとも1エリアの価格がシステムプライスと異なった。システムプライスだけではこの地域差を捉えられない。この指標は公式の市場分断率や連系線の混雑率とは異なる。`
+    : `At least one area price differed from the system price in ${percent.format(market.any_area_basis_rate)} of intervals. The system price alone misses this regional variation. This measure is neither an official market-splitting rate nor an interconnector congestion rate.`));
 }
 
-// 固定結果だけを渡し、表示時に提供元や分析APIへ接続しない
+// Render the published data without contacting providers or analysis APIs.
 function renderMonthlyChart() {
   const points = data.market.monthly;
   const layout = {
@@ -196,13 +203,13 @@ function renderMonthlyChart() {
     xaxis: plotAxis("", { type: "date", showgrid: false, tickformat: "%Y-%m" }),
     yaxis: plotAxis("JPY/kWh"),
   };
-  plotly.newPlot("monthly-chart", [{
+  plotly.react("monthly-chart", [{
     x: points.map((point) => point.month),
     y: points.map((point) => point.mean_system_price_yen_per_kwh),
     type: "scatter",
     mode: "lines",
     line: { color: plotColors.primary, width: plotLineWidths.data },
-    hovertemplate: "%{x|%Y-%m}<br>%{y:.2f} JPY/kWh<extra></extra>",
+    hovertemplate: t("%{x|%Y-%m}<br>%{y:.2f} JPY/kWh<extra></extra>"),
   }], layout, plotConfig);
 }
 
@@ -215,34 +222,38 @@ function renderAreas() {
     xaxis: plotAxis("JPY/kWh", { rangemode: "tozero" }),
     yaxis: plotAxis("", { autorange: "reversed", showgrid: false }),
   };
-  plotly.newPlot("area-bars", [{
+  plotly.react("area-bars", [{
     x: points.map((point) => point.mean_absolute_basis_yen_per_kwh),
-    y: points.map((point) => areaNames[point.area]),
+    y: points.map((point) => t(areaNames[point.area])),
     type: "bar",
     orientation: "h",
     marker: { color: plotColors.primary },
-    hovertemplate: "%{y}<br>%{x:.2f} JPY/kWh<extra></extra>",
+    hovertemplate: t("%{y}<br>%{x:.2f} JPY/kWh<extra></extra>"),
   }], layout, plotConfig);
 }
 
 function renderInterconnector() {
   const value = data.interconnector;
-  setText("structure-statement", `Where capacity was known, prices separated more often under congestion (${percent.format(value.congested_price_separation_rate)}) than outside it (${percent.format(value.uncongested_price_separation_rate)}). These simultaneous observations cannot establish whether congestion caused the price differences.`);
-  setText("structure-note", `${integer.format(value.analysis_eligible_rows)} eligible rows, of which ${integer.format(value.congestion_classified_rows)} could be classified. We excluded ${integer.format(value.capacity_unavailable_rows)} zero-capacity rows from the congestion comparison. We also omitted boundary prices for ${integer.format(value.ambiguous_boundary_price_rows)} rows where prices differed within the group of areas on one side.`);
+  setText("structure-statement", (isJapanese()
+    ? `容量を確認できた行で比較すると、混雑時（${percent.format(value.congested_price_separation_rate)}）の方が非混雑時（${percent.format(value.uncongested_price_separation_rate)}）よりも価格が異なる割合が高かった。同時点の観測だけでは、混雑が価格差を生んだかどうかはわからない。`
+    : `Where capacity was known, prices separated more often under congestion (${percent.format(value.congested_price_separation_rate)}) than outside it (${percent.format(value.uncongested_price_separation_rate)}). These simultaneous observations cannot establish whether congestion caused the price differences.`));
+  setText("structure-note", (isJapanese()
+    ? `対象${integer.format(value.analysis_eligible_rows)}行のうち、混雑の有無を判定できたのは${integer.format(value.congestion_classified_rows)}行。容量がゼロの${integer.format(value.capacity_unavailable_rows)}行を混雑の比較から除外した。境界の片側にある複数エリアで価格が異なる${integer.format(value.ambiguous_boundary_price_rows)}行では、境界価格も使わなかった。`
+    : `${integer.format(value.analysis_eligible_rows)} eligible rows, of which ${integer.format(value.congestion_classified_rows)} could be classified. We excluded ${integer.format(value.capacity_unavailable_rows)} zero-capacity rows from the congestion comparison. We also omitted boundary prices for ${integer.format(value.ambiguous_boundary_price_rows)} rows where prices differed within the group of areas on one side.`));
   const states = [
-    ["Congested", value.congested_price_separation_rate, value.mean_abs_spread_when_congested_yen_per_kwh, value.mean_sensitivity_when_congested_yen_per_kwh],
-    ["Uncongested", value.uncongested_price_separation_rate, value.mean_abs_spread_when_uncongested_yen_per_kwh, value.mean_sensitivity_when_uncongested_yen_per_kwh],
+    [t("Congested"), value.congested_price_separation_rate, value.mean_abs_spread_when_congested_yen_per_kwh, value.mean_sensitivity_when_congested_yen_per_kwh],
+    [t("Uncongested"), value.uncongested_price_separation_rate, value.mean_abs_spread_when_uncongested_yen_per_kwh, value.mean_sensitivity_when_uncongested_yen_per_kwh],
   ];
-  document.getElementById("state-comparison").innerHTML = states.map(([label, rate, spread, sensitivity]) => `<tr><th>${label}</th><td>${percent.format(rate)}</td><td>${decimal.format(spread)} JPY/kWh</td><td>${decimal.format(sensitivity)} JPY/kWh</td></tr>`).join("");
+  document.getElementById("state-comparison").innerHTML = states.map(([label, rate, spread, sensitivity]) => `<tr><th>${label}</th><td>${percent.format(rate)}</td><td>${decimal.format(spread)} ${t("JPY/kWh")}</td><td>${decimal.format(sensitivity)} ${t("JPY/kWh")}</td></tr>`).join("");
   document.getElementById("boundary-rows").innerHTML = value.boundaries.map((point) => `
-    <tr><td>${escapeHtml(point.interconnector_code)}</td><td>${escapeHtml(sourceLabel(point.boundary_label))}</td><td>${point.boundary_kind === "fence" ? "Fence" : "Interconnector"}</td><td>${integer.format(point.analysis_eligible_rows)}</td><td>${integer.format(point.capacity_unavailable_rows)}</td><td>${percent.format(point.mean_planned_utilization)}</td><td>${percent.format(point.congestion_rate)}</td><td>${percent.format(point.price_separation_rate)}</td><td>${decimal.format(point.mean_abs_directional_spread_yen_per_kwh)}</td></tr>
+    <tr><td>${escapeHtml(point.interconnector_code)}</td><td>${escapeHtml(sourceLabel(point.boundary_label))}</td><td>${point.boundary_kind === "fence" ? t("Fence") : t("Interconnector")}</td><td>${integer.format(point.analysis_eligible_rows)}</td><td>${integer.format(point.capacity_unavailable_rows)}</td><td>${percent.format(point.mean_planned_utilization)}</td><td>${percent.format(point.congestion_rate)}</td><td>${percent.format(point.price_separation_rate)}</td><td>${decimal.format(point.mean_abs_directional_spread_yen_per_kwh)}</td></tr>
   `).join("");
 }
 
 function renderRisk(level) {
   const estimates = data.risk.estimates.filter((item) => item.confidence_level === level);
-  const labels = estimates.map((item) => methodNames[item.method]);
-  // 長い方式名を残しつつ、スマートフォンでも数値軸の幅を確保する
+  const labels = estimates.map((item) => t(methodNames[item.method]));
+  // Leave room for the numeric axis and long method names on phones.
   const labelMargin = window.matchMedia("(max-width: 620px)").matches ? 112 : 180;
   const layout = {
     ...plotLayout(330),
@@ -252,7 +263,7 @@ function renderRisk(level) {
     yaxis: plotAxis("", { autorange: "reversed", showgrid: false }),
     legend: { orientation: "h", x: 0, y: 1.12 },
   };
-  plotly.newPlot("risk-bars", [
+  plotly.react("risk-bars", [
     {
       name: "VaR",
       x: estimates.map((item) => item.var_yen),
@@ -260,25 +271,27 @@ function renderRisk(level) {
       type: "bar",
       orientation: "h",
       marker: { color: plotColors.primary },
-      hovertemplate: "%{y}<br>VaR %{x:,.0f} JPY<extra></extra>",
+      hovertemplate: t("%{y}<br>VaR %{x:,.0f} JPY<extra></extra>"),
     },
     {
-      name: "Expected Shortfall",
+      name: t("Expected Shortfall"),
       x: estimates.map((item) => item.expected_shortfall_yen),
       y: labels,
       type: "bar",
       orientation: "h",
       marker: { color: plotColors.secondary },
-      hovertemplate: "%{y}<br>Expected shortfall %{x:,.0f} JPY<extra></extra>",
+      hovertemplate: t("%{y}<br>Expected shortfall %{x:,.0f} JPY<extra></extra>"),
     },
   ], layout, plotConfig);
   const historical = estimates.find((item) => item.method === "historical");
   const gaussian = estimates.find((item) => item.method === "variance_covariance");
   const varDifference = Math.round((historical.var_yen / gaussian.var_yen - 1) * 100);
   const esDifference = Math.round((historical.expected_shortfall_yen / gaussian.expected_shortfall_yen - 1) * 100);
-  const varDirection = varDifference >= 0 ? " higher" : " lower";
-  const esDirection = esDifference >= 0 ? " higher" : " lower";
-  setText("risk-finding", `The same losses give different tail estimates under different assumptions. Relative to the variance–covariance method, the historical estimate of ${Math.round(level * 100)}% VaR was ${Math.abs(varDifference)}%${varDirection} and expected shortfall was ${Math.abs(esDifference)}%${esDirection}. Calibration needs testing on unseen periods at more than one threshold.`);
+  const varDirection = varDifference >= 0 ? t(" higher") : t(" lower");
+  const esDirection = esDifference >= 0 ? t(" higher") : t(" lower");
+  setText("risk-finding", (isJapanese()
+    ? `同じ損失でも、仮定によって分布の裾の推定値が変わる。ヒストリカル法は分散共分散法に比べ、${Math.round(level * 100)}% VaRが${Math.abs(varDifference)}%${varDirection}。期待ショートフォールは${Math.abs(esDifference)}%${esDirection}。未使用の期間で複数のしきい値を使い、推定が実態に合うかを確かめる必要がある。`
+    : `The same losses give different tail estimates under different assumptions. Relative to the variance–covariance method, the historical estimate of ${Math.round(level * 100)}% VaR was ${Math.abs(varDifference)}%${varDirection} and expected shortfall was ${Math.abs(esDifference)}%${esDirection}. Calibration needs testing on unseen periods at more than one threshold.`));
 }
 
 function formatPValue(value) {
@@ -286,32 +299,36 @@ function formatPValue(value) {
 }
 
 function renderBacktest() {
-  // 固定結果の並びに依存せず、基準から拡張方式への比較順を保つ
+  // Order the methods independently of the input rows.
   const methods = data.backtest.methods
     .filter((item) => item.confidence_level === 0.99)
     .sort((left, right) => backtestMethodOrder.indexOf(left.method) - backtestMethodOrder.indexOf(right.method));
   document.getElementById("backtest-rows").innerHTML = methods.map((item) => `
     <tr>
-      <th>${methodNames[item.method]}</th>
+      <th>${t(methodNames[item.method])}</th>
       <td>${integer.format(item.kupiec.exceedances)}</td>
       <td>${percent.format(item.kupiec.observed_rate)}</td>
       <td>${formatPValue(item.kupiec.p_value)}</td>
       <td>${percent.format(item.multi_interval_exceedance_share)}</td>
-      <td>${integer.format(item.max_exceedance_episode_length_intervals)} intervals</td>
-      <td>${integer.format(item.mean_es_residual_yen)}  JPY</td>
+      <td>${integer.format(item.max_exceedance_episode_length_intervals)} ${t("intervals")}</td>
+      <td>${integer.format(item.mean_es_residual_yen)} ${t("JPY")}</td>
     </tr>
   `).join("");
   const filtered = methods.find((item) => item.method === "ewma_filtered_historical");
   const transitions = filtered.christoffersen;
-  // 遷移確率を重複保存せず、検定に使った遷移数から表示時に導く
+  // Use the transition counts from the independence test.
   const exceedanceTransitions = transitions.exceedance_to_no_exceedance + transitions.exceedance_to_exceedance;
   const repeatRate = transitions.exceedance_to_exceedance / exceedanceTransitions;
   const finding = findingRules.classifyBacktest(data.backtest.methods, 0.99);
   const rejectionSummary = finding.allFrequencyRejected && finding.allIndependenceRejected
-    ? "Assuming independent intervals, all methods gave p-values below 5%. "
-    : "The reference p-values under the independence assumption varied by method. ";
-  const closestStatement = `${methodNames[finding.closestMethod]} came closest to the nominal 1% with an observed exceedance rate of ${percent.format(finding.closestObservedRate)}. `;
-  setText("backtest-finding", `99% VaR. ${rejectionSummary}${closestStatement}With EWMA, the interval following an exceedance also exceeded the threshold ${percent.format(repeatRate)} of the time. Each day shares one threshold across 48 intervals and exceedances cluster, so these p-values cannot settle model selection.`);
+    ? t("Assuming independent intervals, all methods gave p-values below 5%. ")
+    : t("The reference p-values under the independence assumption varied by method. ");
+  const closestStatement = (isJapanese()
+    ? `想定の1%に最も近かったのは${t(methodNames[finding.closestMethod])}で、観測超過率は${percent.format(finding.closestObservedRate)}だった。`
+    : `${t(methodNames[finding.closestMethod])} came closest to the nominal 1% with an observed exceedance rate of ${percent.format(finding.closestObservedRate)}. `);
+  setText("backtest-finding", (isJapanese()
+    ? `99% VaRの結果を見る。${rejectionSummary}${closestStatement}EWMAでは、超過の直後のコマも超過した割合は${percent.format(repeatRate)}に達した。1日48コマが同じしきい値を共有し、超過も集中するため、このp値でモデルの採否は決められない。`
+    : `99% VaR. ${rejectionSummary}${closestStatement}With EWMA, the interval following an exceedance also exceeded the threshold ${percent.format(repeatRate)} of the time. Each day shares one threshold across 48 intervals and exceedances cluster, so these p-values cannot settle model selection.`));
   const comparedMethods = new Set(["historical", "season_time_historical", "ewma_filtered_historical"]);
   const selected = data.backtest.conditions.filter((item) => comparedMethods.has(item.method) && item.confidence_level === 0.99 && (
     (item.dimension === "season" && item.group === "spring") ||
@@ -319,10 +336,10 @@ function renderBacktest() {
     item.dimension === "exposure_boundary_congestion"
   ));
   const labels = {
-    "season:spring": "Spring",
+    "season:spring": t("Spring"),
     "time_block:12-18": "12:00–18:00",
-    "exposure_boundary_congestion:congested": "Tokyo boundary, congested",
-    "exposure_boundary_congestion:uncongested": "Tokyo boundary, uncongested",
+    "exposure_boundary_congestion:congested": t("Tokyo boundary, congested"),
+    "exposure_boundary_congestion:uncongested": t("Tokyo boundary, uncongested"),
   };
   const conditionOrder = Object.keys(labels);
   selected.sort((left, right) => {
@@ -332,7 +349,7 @@ function renderBacktest() {
       || backtestMethodOrder.indexOf(left.method) - backtestMethodOrder.indexOf(right.method);
   });
   document.getElementById("backtest-condition-rows").innerHTML = selected.map((item) => {
-    const method = conditionMethodNames[item.method];
+    const method = t(conditionMethodNames[item.method]);
     return `<tr><th>${method} · ${labels[`${item.dimension}:${item.group}`]}</th><td>${integer.format(item.observations)}</td><td>${integer.format(item.exceedances)}</td><td>${percent.format(item.observed_rate)}</td></tr>`;
   }).join("");
 }
@@ -342,43 +359,47 @@ function renderFundamentals() {
   const selected = value.correlations.filter((item) => item.price_measure === "daily_mean" || item.price_measure === "monthly_mean");
   const valid = selected.filter((item) => item.status === "ok");
   const items = [
-    ["Daily observations", integer.format(value.daily_observations), " days"],
-    ["Complete fuel months", integer.format(value.complete_fuel_months), " months"],
-    ["Daily factors", integer.format(selected.filter((item) => item.frequency === "daily").length), " series"],
-    ["Monthly fuel factors", integer.format(selected.filter((item) => item.frequency === "monthly").length), " series"],
+    [t("Daily observations"), integer.format(value.daily_observations), t(" days")],
+    [t("Complete fuel months"), integer.format(value.complete_fuel_months), t(" months")],
+    [t("Daily factors"), integer.format(selected.filter((item) => item.frequency === "daily").length), t(" series")],
+    [t("Monthly fuel factors"), integer.format(selected.filter((item) => item.frequency === "monthly").length), t(" series")],
   ];
   document.getElementById("fundamentals-kpis").innerHTML = items.map(([label, number, unit]) => `
     <div><dt>${label}</dt><dd><span class="summary-value">${number}</span> <small>${unit}</small></dd></div>
   `).join("");
   document.getElementById("fundamentals-rows").innerHTML = selected.map((item) => `
-    <tr><th>${item.frequency === "daily" ? "Daily" : "Monthly"}</th><td>${item.frequency === "daily" ? "Daily mean" : "Monthly mean"}</td><td>${factorNames[item.factor]}</td><td>${integer.format(item.observation_count)}</td><td>${item.pearson_correlation === null ? "Too few observations" : decimal.format(item.pearson_correlation)}</td></tr>
+    <tr><th>${item.frequency === "daily" ? t("Daily") : t("Monthly")}</th><td>${item.frequency === "daily" ? t("Daily mean") : t("Monthly mean")}</td><td>${t(factorNames[item.factor])}</td><td>${integer.format(item.observation_count)}</td><td>${item.pearson_correlation === null ? t("Too few observations") : decimal.format(item.pearson_correlation)}</td></tr>
   `).join("");
   const strongest = valid.reduce((left, right) => Math.abs(left.pearson_correlation) >= Math.abs(right.pearson_correlation) ? left : right);
   const comparisons = data.fundamental_value.paired_feature_comparisons.filter((item) => item.candidate_deployable);
   const improved = comparisons.filter((item) => item.inference_result === "improvement_supported").length;
   const degraded = comparisons.filter((item) => item.inference_result === "degradation_supported").length;
   const inconclusive = comparisons.filter((item) => item.inference_result === "inconclusive").length;
-  setText("fundamentals-finding", `The strongest contemporaneous correlation was for ${factorNames[strongest.factor]} at ${decimal.format(strongest.pearson_correlation)}. Correlation alone establishes neither causality nor next-day predictive value. Across 18 comparisons of eligible feature sets and three models, ${integer.format(improved)} supported an improvement, ${integer.format(degraded)} supported a deterioration and ${integer.format(inconclusive)} were inconclusive. Adding all lagged observations and derived features hurt all three models. Some demand and weather inputs warrant another test using forecasts available before delivery.`);
+  setText("fundamentals-finding", (isJapanese()
+    ? `同時点で最も強い相関を示したのは${t(factorNames[strongest.factor])}で、相関係数は${decimal.format(strongest.pearson_correlation)}だった。相関だけでは因果関係や翌日の予測への有用性は判断できない。対象の特徴量と3モデルを組み合わせた18通りの比較で、改善を支持したのは${integer.format(improved)}件、悪化を支持したのは${integer.format(degraded)}件、結論が出なかったのは${integer.format(inconclusive)}件。過去の観測値と派生変数をすべて追加すると、3モデルとも悪化した。需要と気象の一部については、受渡し前に入手できる予報を使って再検証する余地がある。`
+    : `The strongest contemporaneous correlation was for ${t(factorNames[strongest.factor])} at ${decimal.format(strongest.pearson_correlation)}. Correlation alone establishes neither causality nor next-day predictive value. Across 18 comparisons of eligible feature sets and three models, ${integer.format(improved)} supported an improvement, ${integer.format(degraded)} supported a deterioration and ${integer.format(inconclusive)} were inconclusive. Adding all lagged observations and derived features hurt all three models. Some demand and weather inputs warrant another test using forecasts available before delivery.`));
 }
 
 function renderFundamentalValue() {
   const value = data.fundamental_value;
   const modelOrder = ["ridge", "lightgbm", "mlp"];
   const recipeOrder = ["weekly_proxy", "demand", "weather", "generation", "all_raw", "all_derived", "oracle_all"];
-  const recipeNames = { weekly_proxy: "Prior week proxy", demand: "Demand", weather: "Weather", generation: "Generation", all_raw: "All lagged values", all_derived: "Lagged + derived", oracle_all: "Same day (diagnostic)" };
+  const recipeNames = { weekly_proxy: t("Prior week proxy"), demand: t("Demand"), weather: t("Weather"), generation: t("Generation"), all_raw: t("All lagged values"), all_derived: t("Lagged + derived"), oracle_all: t("Same day (diagnostic)") };
   const indexed = new Map(value.paired_feature_comparisons.map((item) => [`${item.candidate_recipe}:${item.model_name}`, item]));
   const changes = recipeOrder.map((recipe) => modelOrder.map((model) => indexed.get(`${recipe}:${model}`).relative_mae_change_percent));
   const hover = recipeOrder.map((recipe) => modelOrder.map((model) => {
     const item = indexed.get(`${recipe}:${model}`);
-    const result = item.inference_result === "improvement_supported" ? "Improvement" : item.inference_result === "degradation_supported" ? "Deterioration" : "Inconclusive";
-    return `${recipeNames[recipe]} / ${forecastNames[model]}<br>MAE change  ${item.relative_mae_change_percent.toFixed(2)}%<br>MAE difference  ${item.mean_candidate_minus_reference.toFixed(3)}  JPY/kWh<br>95% interval [${item.confidence_lower.toFixed(3)}, ${item.confidence_upper.toFixed(3)}]<br>${result}`;
+    const result = item.inference_result === "improvement_supported" ? t("Improvement") : item.inference_result === "degradation_supported" ? t("Deterioration") : t("Inconclusive");
+    return (isJapanese()
+    ? `${recipeNames[recipe]} / ${t(forecastNames[model])}<br>MAE変化率 ${item.relative_mae_change_percent.toFixed(2)}%<br>MAEの差 ${item.mean_candidate_minus_reference.toFixed(3)} 円/kWh<br>95%区間 [${item.confidence_lower.toFixed(3)}, ${item.confidence_upper.toFixed(3)}]<br>${result}`
+    : `${recipeNames[recipe]} / ${t(forecastNames[model])}<br>MAE change  ${item.relative_mae_change_percent.toFixed(2)}%<br>MAE difference  ${item.mean_candidate_minus_reference.toFixed(3)}  JPY/kWh<br>95% interval [${item.confidence_lower.toFixed(3)}, ${item.confidence_upper.toFixed(3)}]<br>${result}`);
   }));
   const maximum = Math.max(...changes.flat().map((item) => Math.abs(item)));
   const layout = plotLayout(430);
   layout.margin = { l: 132, r: 44, t: 12, b: 52 };
   layout.xaxis = plotAxis("Model", { tickmode: "array", tickvals: modelOrder, ticktext: modelOrder.map((item) => forecastNames[item]) });
   layout.yaxis = plotAxis("", { autorange: "reversed", tickmode: "array", tickvals: recipeOrder, ticktext: recipeOrder.map((item) => recipeNames[item]) });
-  plotly.newPlot("fundamental-value-chart", [{
+  plotly.react("fundamental-value-chart", [{
     type: "heatmap",
     x: modelOrder,
     y: recipeOrder,
@@ -389,14 +410,14 @@ function renderFundamentalValue() {
     zmax: maximum,
     zmid: 0,
     colorscale: [[0, plotColors.divergingHigh], [0.5, "#f7f7f7"], [1, plotColors.divergingLow]],
-    colorbar: { title: { text: "MAE change (%)", side: "right" }, thickness: 12 },
+    colorbar: { title: { text: t("MAE change (%)"), side: "right" }, thickness: 12 },
   }], layout, plotConfig);
 }
 
 function forecastParts(name) {
-  if (name.endsWith("_fundamentals")) return [name.replace("_fundamentals", ""), "Lagged public data"];
-  if (name.endsWith("_ph")) return [name.replace("_ph", ""), "With PH"];
-  return [name, "Market history"];
+  if (name.endsWith("_fundamentals")) return [name.replace("_fundamentals", ""), t("Lagged public data")];
+  if (name.endsWith("_ph")) return [name.replace("_ph", ""), t("With PH")];
+  return [name, t("Market history")];
 }
 
 function renderForecast() {
@@ -404,13 +425,17 @@ function renderForecast() {
   const minimumMae = value.metrics.reduce((left, right) => left.mae_yen_per_kwh <= right.mae_yen_per_kwh ? left : right);
   const naive = value.metrics.find((item) => item.model_name === "naive_previous_day");
   const relativeDifference = 1 - minimumMae.mae_yen_per_kwh / naive.mae_yen_per_kwh;
-  setText("forecast-statement", `On this fixed split, ${forecastNames[forecastParts(minimumMae.model_name)[0]]} reduced mean absolute error (MAE) by ${percent.format(relativeDifference)} relative to the same interval on the previous day. More complex models and extra public data did not consistently improve on simpler choices. One evaluation period cannot establish a general ranking.`);
-  setText("forecast-period-note", `Single forecast origin. Training ${value.training_start}–${value.training_end}, validation ${value.validation_start}–${value.validation_end}, evaluation ${value.evaluation_start}–${value.evaluation_end}. Prices are in JPY/kWh.`);
+  setText("forecast-statement", (isJapanese()
+    ? `今回の分割では、${t(forecastNames[forecastParts(minimumMae.model_name)[0]])}の平均絶対誤差（MAE）は前日同時刻の価格を使った場合より${percent.format(relativeDifference)}小さかった。複雑なモデルや公表データを追加した方法が、一貫して単純な方法を上回ったわけではない。1回の評価期間では一般的な順位は決められない。`
+    : `On this fixed split, ${t(forecastNames[forecastParts(minimumMae.model_name)[0]])} reduced mean absolute error (MAE) by ${percent.format(relativeDifference)} relative to the same interval on the previous day. More complex models and extra public data did not consistently improve on simpler choices. One evaluation period cannot establish a general ranking.`));
+  setText("forecast-period-note", (isJapanese()
+    ? `予測の起点は1時点。学習期間は${value.training_start}～${value.training_end}、検証期間は${value.validation_start}～${value.validation_end}、評価期間は${value.evaluation_start}～${value.evaluation_end}。価格の単位は円/kWh。`
+    : `Single forecast origin. Training ${value.training_start}–${value.training_end}, validation ${value.validation_start}–${value.validation_end}, evaluation ${value.evaluation_start}–${value.evaluation_end}. Prices are in JPY/kWh.`));
   document.getElementById("forecast-rows").innerHTML = value.metrics.map((item) => {
     const [model, condition] = forecastParts(item.model_name);
     const coverage = item.central_interval_coverage === null ? "—" : percent.format(item.central_interval_coverage);
     const crossing = item.quantile_crossing_rate === null ? "—" : percent.format(item.quantile_crossing_rate);
-    return `<tr><th>${forecastNames[model]}</th><td>${condition}</td><td>${decimal.format(item.mae_yen_per_kwh)}</td><td>${decimal.format(item.rmse_yen_per_kwh)}</td><td>${decimal.format(item.spike_mae_yen_per_kwh)}</td><td>${coverage}</td><td>${crossing}</td></tr>`;
+    return `<tr><th>${t(forecastNames[model])}</th><td>${condition}</td><td>${decimal.format(item.mae_yen_per_kwh)}</td><td>${decimal.format(item.rmse_yen_per_kwh)}</td><td>${decimal.format(item.spike_mae_yen_per_kwh)}</td><td>${coverage}</td><td>${crossing}</td></tr>`;
   }).join("");
 }
 
@@ -422,17 +447,23 @@ function renderRollingForecast() {
   const finding = findingRules.classifyRollingForecast(rows, learnedComparisons);
   const bestCounts = rows
     .filter((item) => learnedModels.has(item.model_name) && item.best_origin_count > 0)
-    .map((item) => `${forecastNames[item.model_name]} (${integer.format(item.best_origin_count)})`)
+    .map((item) => `${t(forecastNames[item.model_name])} (${integer.format(item.best_origin_count)})`)
     .join(", ");
   const signalStatement = finding.allImproveBaseline
-    ? "For each of the three fitted models, the individual 95% interval for the daily MAE difference from the previous-day baseline lay below zero. "
-    : "Improvements varied across evaluation periods. ";
+    ? t("For each of the three fitted models, the individual 95% interval for the daily MAE difference from the previous-day baseline lay below zero. ")
+    : t("Improvements varied across evaluation periods. ");
   const winnerStatement = finding.uniqueBestModel === null
-    ? `Number of periods with the lowest MAE by model: ${bestCounts}. No single model won across all origins. `
-    : `${forecastNames[finding.uniqueBestModel]} had the lowest MAE at every origin. `;
-  setText("rolling-forecast-statement", `${signalStatement}${winnerStatement}Each interval compares one model with the baseline. It cannot rank the fitted models against each other. This exploratory reanalysis uses a period already examined when choosing candidates and retraining procedures.`);
+    ? (isJapanese()
+    ? `モデル別にMAEが最小になった期間の数は${bestCounts}。すべての起点で最小になったモデルはなかった。`
+    : `Number of periods with the lowest MAE by model: ${bestCounts}. No single model won across all origins. `)
+    : (isJapanese()
+    ? `すべての起点で${t(forecastNames[finding.uniqueBestModel])}のMAEが最小になった。`
+    : `${t(forecastNames[finding.uniqueBestModel])} had the lowest MAE at every origin. `);
+  setText("rolling-forecast-statement", (isJapanese()
+    ? `${signalStatement}${winnerStatement}各区間が示すのは各モデルと基準との差で、学習したモデル同士の順位は決められない。この探索的な再分析では、候補と再学習方法を選ぶ際にすでに調べた期間を使用した。`
+    : `${signalStatement}${winnerStatement}Each interval compares one model with the baseline. It cannot rank the fitted models against each other. This exploratory reanalysis uses a period already examined when choosing candidates and retraining procedures.`));
   document.getElementById("rolling-forecast-rows").innerHTML = rows.map((item) => `
-    <tr><th>${forecastNames[item.model_name]}</th><td>${decimal.format(item.mean_mae_yen_per_kwh)}</td><td>${decimal.format(item.minimum_mae_yen_per_kwh)}–${decimal.format(item.maximum_mae_yen_per_kwh)}</td><td>${decimal.format(item.mean_rank)}</td><td>${integer.format(item.best_origin_count)} / ${integer.format(item.origin_count)}</td></tr>
+    <tr><th>${t(forecastNames[item.model_name])}</th><td>${decimal.format(item.mean_mae_yen_per_kwh)}</td><td>${decimal.format(item.minimum_mae_yen_per_kwh)}–${decimal.format(item.maximum_mae_yen_per_kwh)}</td><td>${decimal.format(item.mean_rank)}</td><td>${integer.format(item.best_origin_count)} / ${integer.format(item.origin_count)}</td></tr>
   `).join("");
 }
 
@@ -441,13 +472,15 @@ function rateLabel(row) {
 }
 
 function dailyRiskCell(row) {
-  return `<td><span>${row.exceedances}/${row.observations} days</span> <span>${rateLabel(row)}</span></td>`;
+  return (isJapanese()
+    ? `<td><span>${row.exceedances}/${row.observations}日</span> <span>${rateLabel(row)}</span></td>`
+    : `<td><span>${row.exceedances}/${row.observations} days</span> <span>${rateLabel(row)}</span></td>`);
 }
 
 function renderPathRisk() {
   const value = data.path_risk;
   document.getElementById("path-risk-rows").innerHTML = value.estimates.map((item) => `
-    <tr><th>${pathNames[item.model]}</th><td>${Math.round(item.confidence_level * 100)}%</td><td>${integer.format(item.mean_loss_yen)}  JPY</td><td>${integer.format(item.var_yen)}  JPY</td><td>${integer.format(item.expected_shortfall_yen)}  JPY</td></tr>
+    <tr><th>${t(pathNames[item.model])}</th><td>${Math.round(item.confidence_level * 100)}%</td><td>${integer.format(item.mean_loss_yen)} ${t("JPY")}</td><td>${integer.format(item.var_yen)} ${t("JPY")}</td><td>${integer.format(item.expected_shortfall_yen)} ${t("JPY")}</td></tr>
   `).join("");
   const level = value.estimates.filter((item) => item.confidence_level === 0.95);
   const minimum = level.reduce((left, right) => left.var_yen <= right.var_yen ? left : right);
@@ -455,32 +488,46 @@ function renderPathRisk() {
   const rolling95 = value.rolling_backtest.filter((item) => item.confidence_level === 0.95);
   const ou95 = rolling95.find((row) => row.model === "daily_ou");
   setText("daily-risk-rate", rateLabel(ou95));
-  setText("daily-risk-period", `${value.evaluation_period.join(" – ")}, simulations per day and method: ${integer.format(value.simulations_per_origin)} simulations`);
-  setText("path-risk-calibration", `${value.calibration_start} – ${value.calibration_end}, ${integer.format(value.estimates[0].simulations)} simulations per method`);
+  setText("daily-risk-period", (isJapanese()
+    ? `${value.evaluation_period.join(" – ")}。1日当たり各手法で${integer.format(value.simulations_per_origin)}回シミュレーション`
+    : `${value.evaluation_period.join(" – ")}, simulations per day and method: ${integer.format(value.simulations_per_origin)} simulations`));
+  setText("path-risk-calibration", (isJapanese()
+    ? `${value.calibration_start}～${value.calibration_end}。各手法で${integer.format(value.estimates[0].simulations)}回シミュレーション`
+    : `${value.calibration_start} – ${value.calibration_end}, ${integer.format(value.estimates[0].simulations)} simulations per method`));
   document.getElementById("daily-risk-rows").innerHTML = rolling95.map((row) => {
     const row99 = value.rolling_backtest.find((other) => other.model === row.model && other.confidence_level === 0.99);
-    return `<tr><th scope="row">${pathNames[row.model]}</th>${dailyRiskCell(row)}${dailyRiskCell(row99)}</tr>`;
+    return `<tr><th scope="row">${t(pathNames[row.model])}</th>${dailyRiskCell(row)}${dailyRiskCell(row99)}</tr>`;
   }).join("");
   const finding = findingRules.classifyPathRisk(rolling95, 0.95);
   const bestDistribution = rolling95.reduce((left, right) => left.mean_energy_score_yen_per_kwh <= right.mean_energy_score_yen_per_kwh ? left : right);
   const testStatement = finding.allKupiecRejected
-    ? `${rolling95.length} methods rejected the nominal exceedance probability.`
-    : "Test results differed across methods.";
+    ? (isJapanese()
+    ? `${rolling95.length}手法で、超過確率が想定値に等しいという仮説を棄却した。`
+    : `${rolling95.length} methods rejected the nominal exceedance probability.`)
+    : t("Test results differed across methods.");
   const directionStatement = finding.direction === "broad"
-    ? `The highest observed exceedance rate was ${percent.format(finding.maximumRate)}, below the nominal 5%. The simulated distributions were too wide for the observed losses.`
+    ? (isJapanese()
+    ? `観測超過率は最大でも${percent.format(finding.maximumRate)}と想定の5%を下回った。観測損失に比べてシミュレーションの分布が広すぎた。`
+    : `The highest observed exceedance rate was ${percent.format(finding.maximumRate)}, below the nominal 5%. The simulated distributions were too wide for the observed losses.`)
     : finding.direction === "narrow"
-      ? `All rates exceeded the nominal 5%. The simulated distributions were too narrow for the observed losses.`
-      : "Some exceedance rates were above the nominal 5% and others below.";
-  setText("path-risk-finding", `We included cross-interval correlations in daily OU and re-evaluated the same ${ou95.observations} days as before. The best energy score for the joint distribution of the price curve came from ${pathNames[bestDistribution.model]}. Daily losses exceeded the daily OU 95% VaR on ${ou95.exceedances} days (${rateLabel(ou95)}), above the expected 5%. The model underestimated how often large losses occurred. None of the five methods should be treated as calibrated.`);
-  setText("path-estimate-finding", `At a fixed origin, the 95% VaR ranged from JPY ${integer.format(minimum.var_yen)} to JPY ${integer.format(maximum.var_yen)} across methods. ${directionStatement} ${testStatement}`);
+      ? (isJapanese()
+    ? `すべての超過率が想定の5%を上回った。観測損失に比べてシミュレーションの分布が狭すぎた。`
+    : `All rates exceeded the nominal 5%. The simulated distributions were too narrow for the observed losses.`)
+      : t("Some exceedance rates were above the nominal 5% and others below.");
+  setText("path-risk-finding", (isJapanese()
+    ? `日次OUにコマ間の相関を取り入れ、前回と同じ${ou95.observations}日間を再評価した。価格曲線の同時分布のエネルギースコアが最も良かったのは${t(pathNames[bestDistribution.model])}。日次損失が日次OUの95% VaRを超えたのは${ou95.exceedances}日（${rateLabel(ou95)}）で、想定の5%を上回った。このモデルは大きな損失の頻度を過小評価した。5手法のいずれも超過率が想定に合っているとはみなせない。`
+    : `We included cross-interval correlations in daily OU and re-evaluated the same ${ou95.observations} days as before. The best energy score for the joint distribution of the price curve came from ${t(pathNames[bestDistribution.model])}. Daily losses exceeded the daily OU 95% VaR on ${ou95.exceedances} days (${rateLabel(ou95)}), above the expected 5%. The model underestimated how often large losses occurred. None of the five methods should be treated as calibrated.`));
+  setText("path-estimate-finding", (isJapanese()
+    ? `予測の起点を固定すると、手法別の95% VaRは${integer.format(minimum.var_yen)}円から${integer.format(maximum.var_yen)}円までの幅があった。${directionStatement}${testStatement}`
+    : `At a fixed origin, the 95% VaR ranged from JPY ${integer.format(minimum.var_yen)} to JPY ${integer.format(maximum.var_yen)} across methods. ${directionStatement} ${testStatement}`));
 }
 
-// データの利用可否は、ダッシュボード生成時に読み込んだ各行の decision をそのまま使う
+// Use each eligibility decision as recorded when the dashboard was built.
 function renderEligibility() {
   const counts = data.eligibility.reduce((result, item) => ({ ...result, [item.decision]: (result[item.decision] || 0) + 1 }), {});
   document.getElementById("data-summary").innerHTML = Object.entries(counts).map(([decision, count]) => `<span>${escapeHtml(sourceLabel(decision))} <strong>${count}</strong></span>`).join("");
   document.getElementById("eligibility-rows").innerHTML = data.eligibility.map((item) => `
-    <tr><td>${escapeHtml(sourceLabel(item.dataset))}</td><td>${item.category === "market" ? "Market" : "Fundamentals"}</td><td>${escapeHtml(sourceLabel(item.automation))}</td><td>${escapeHtml(sourceLabel(item.publication))}</td><td><span class="decision decision-${decisionClasses[item.decision]}">${escapeHtml(sourceLabel(item.decision))}</span></td></tr>
+    <tr><td>${escapeHtml(sourceLabel(item.dataset))}</td><td>${item.category === "market" ? t("Market") : t("Fundamentals")}</td><td>${escapeHtml(sourceLabel(item.automation))}</td><td>${escapeHtml(sourceLabel(item.publication))}</td><td><span class="decision decision-${decisionClasses[item.decision]}">${escapeHtml(sourceLabel(item.decision))}</span></td></tr>
   `).join("");
 }
 
@@ -493,16 +540,20 @@ document.querySelectorAll("[data-level]").forEach((button) => button.addEventLis
   renderRisk(Number(button.dataset.level));
 }));
 
-renderMetadata();
-renderKpis();
-renderMonthlyChart();
-renderAreas();
-renderFundamentals();
-renderFundamentalValue();
-renderForecast();
-renderRollingForecast();
-renderInterconnector();
-renderRisk(0.99);
-renderBacktest();
-renderPathRisk();
-renderEligibility();
+function renderDashboard() {
+  renderMetadata();
+  renderKpis();
+  renderMonthlyChart();
+  renderAreas();
+  renderFundamentals();
+  renderFundamentalValue();
+  renderForecast();
+  renderRollingForecast();
+  renderInterconnector();
+  renderRisk(Number(document.querySelector('[data-level][aria-pressed="true"]').dataset.level));
+  renderBacktest();
+  renderPathRisk();
+  renderEligibility();
+}
+
+renderDashboard();

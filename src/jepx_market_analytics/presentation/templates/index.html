@@ -45,6 +45,7 @@ THE SOFTWARE.
         <a href="#data">Data sources</a>
         <a href="https://github.com/suzukit577/jepx-market-analytics-public">GitHub</a>
       </nav>
+      <button type="button" id="language-switch" lang="ja">日本語</button>
     </header>
 
     <main id="main">
@@ -246,7 +247,7 @@ THE SOFTWARE.
         </div>
         <div class="table-wrap comparison-wrap">
           <table class="comparison-table">
-            <thead><tr><th>Method</th><th>Exceedances</th><th>Observed rate</th><th>Kupiec p-value (reference)</th><th>Multi-interval episodes</th><th>Longest run</th><th>Mean ES residual</th></tr></thead>
+            <thead><tr><th>Method</th><th>Exceedances</th><th>Observed rate</th><th>Kupiec p-value (reference)</th><th>Share of exceedances in runs of two or more intervals</th><th>Longest run</th><th>Mean ES residual</th></tr></thead>
             <tbody id="backtest-rows"></tbody>
           </table>
         </div>
@@ -342,6 +343,7 @@ THE SOFTWARE.
     <script>window.__DASHBOARD_DATA__ = __DASHBOARD_PAYLOAD__;</script>
     <script src="plotly.min.js" defer></script>
     <script src="finding-rules.js" defer></script>
+    <script src="language.js" defer></script>
     <script src="app.js" defer></script>
     <script src="area-comparison.js" defer></script>
   </body>
