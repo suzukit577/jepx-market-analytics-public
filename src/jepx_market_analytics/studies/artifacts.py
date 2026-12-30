@@ -1,4 +1,4 @@
-"""9エリア比較の成果物を追跡可能な単位で保存する"""
+"""Save traceable artifacts for the nine-area comparison."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def write_area_comparison_artifact(
     risks: Sequence[AreaRiskMetric],
     started_at: datetime,
 ) -> Path:
-    """検査済みの比較結果と入力版を、1つの完了runとして保存する"""
+    """Save verified comparisons and input versions together as one completed run."""
     run = begin_artifact_run(
         config.output.run_dir,
         config.analysis_id,

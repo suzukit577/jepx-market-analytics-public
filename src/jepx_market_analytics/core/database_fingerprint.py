@@ -1,4 +1,4 @@
-"""DuckDBの論理内容から、取得時刻に依存しない入力識別子を作る"""
+"""Identify logical DuckDB inputs independently of retrieval time."""
 
 from __future__ import annotations
 
@@ -16,36 +16,36 @@ import duckdb
 
 from jepx_market_analytics.core.artifacts import sha256_file
 
-# 取得時刻は同じ公表版をいつ保存したかという運用記録であり、分析入力の値ではない
+# Retrieval time records when a release was saved and has no role in analysis.
 _VOLATILE_COLUMNS = frozenset({"downloaded_at"})
 _SYSTEM_SCHEMAS = frozenset({"information_schema", "pg_catalog"})
 _SHA256_LENGTH = 64
 
 
 class _Digest(Protocol):
-    """フィンガープリント生成で使うhashlibオブジェクトの最小契約を表す"""
+    """Specify the hashlib operations needed for fingerprinting."""
 
     def update(self, value: bytes) -> None:
-        """ハッシュへバイト列を追加する"""
+        """Add bytes to the hash."""
 
     def hexdigest(self) -> str:
-        """16進数のダイジェストを返す"""
+        """Return the hexadecimal digest."""
 
 
 def _quoted_identifier(value: str) -> str:
-    """DuckDBが返した識別子をSQLの識別子として安全に引用する"""
+    """Quote an identifier returned by DuckDB for use in SQL."""
     return '"' + value.replace('"', '""') + '"'
 
 
 def _update_length_prefixed(digest: _Digest, marker: bytes, payload: bytes) -> None:
-    """値の連結位置が曖昧にならないよう、型印とバイト長を含める"""
+    """Include a type tag and byte length to delimit adjacent values."""
     digest.update(marker)
     digest.update(struct.pack(">Q", len(payload)))
     digest.update(payload)
 
 
 def _update_value(digest: _Digest, value: object) -> None:
-    """DuckDBから得た値を型付きの決定的なバイト列へ変換する"""
+    """Encode DuckDB values as deterministic typed bytes."""
     if value is None:
         digest.update(b"N")
     elif isinstance(value, bool):
@@ -53,7 +53,8 @@ def _update_value(digest: _Digest, value: object) -> None:
     elif isinstance(value, int):
         _update_length_prefixed(digest, b"I", str(value).encode("ascii"))
     elif isinstance(value, float):
-        # IEEE 754表現を直接使い、-0.0や極小値も文字列表現に依存せず区別する
+        # Use IEEE 754 bytes to distinguish negative zero and tiny values independently of
+        # formatting.
         payload = b"nan" if math.isnan(value) else struct.pack(">d", value)
         _update_length_prefixed(digest, b"F", payload)
     elif isinstance(value, Decimal):
@@ -76,7 +77,7 @@ def _relation_columns(
     schema: str,
     relation: str,
 ) -> tuple[tuple[str, str], ...]:
-    """列順と型を取得し、取得時刻だけを論理入力から除外する"""
+    """Read column order and types, excluding only retrieval times from logical inputs."""
     query_columns = """
         SELECT column_name, data_type
         FROM information_schema.columns
@@ -97,7 +98,7 @@ def _update_relation(
     schema: str,
     relation: str,
 ) -> None:
-    """1つのbase tableを型、列順、行順まで含めてハッシュ化する"""
+    """Hash a base table including types, column order and row order."""
     columns = _relation_columns(connection, schema, relation)
     if not columns:
         raise ValueError(f"Relation {schema}.{relation} has no stable columns.")
@@ -117,7 +118,8 @@ def _update_relation(
     order_clause_sql_literal = ", ".join(
         f"{_quoted_identifier(name)} ASC NULLS FIRST" for name, _ in columns
     )
-    # schema/table/column名はinformation_schema由来で引用済みであり、値はSQLへ連結しない
+    # Quote schema, table and column names from information_schema. Never concatenate values into
+    # SQL.
     query_rows = " ".join(
         (
             "SELECT",
@@ -142,7 +144,7 @@ def _update_relation(
 
 @lru_cache(maxsize=16)
 def _database_content_fingerprint(path: str, size: int, modified_ns: int) -> str:
-    """同じプロセス内で変更のない大規模DBを再走査しない"""
+    """Avoid rescanning an unchanged large database in the same process."""
     del size, modified_ns
     digest = hashlib.sha256()
     with duckdb.connect(path, read_only=True) as connection:
@@ -169,7 +171,7 @@ def _database_content_fingerprint(path: str, size: int, modified_ns: int) -> str
 
 
 def database_content_fingerprint(path: Path) -> str:
-    """base tableの論理内容を、運用上の取得時刻を除いてSHA-256へ要約する"""
+    """Compute SHA-256 over logical base table contents excluding retrieval times."""
     resolved = path.resolve()
     catalog_path = resolved.parent / "current.json"
     if catalog_path.is_file():

@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズCSVの正規化契約を検査する"""
+"""Verify normalization of public fundamentals CSVs."""
 
 from datetime import timedelta
 
@@ -16,7 +16,7 @@ from jepx_market_analytics.data.weather import parse_weather_csv
 
 
 def _demand_csv() -> bytes:
-    """東京だけを選択した1日分のOCCTO形式CSVを作る"""
+    """Create an OCCTO CSV for one day with only Tokyo selected."""
     header = "年月日,時間帯,北海道,東北,東京,中部,北陸,関西,中国,四国,九州,沖縄,１０エリア計"
     rows = [header]
     for hour in range(24):
@@ -28,7 +28,7 @@ def _demand_csv() -> bytes:
 
 
 def test_area_demand_skips_unselected_areas_and_daily_totals() -> None:
-    """選択した東京の24時間だけを残し、日次集計を重複計上しない"""
+    """Retain 24 Tokyo hours without double-counting the daily total."""
     records = parse_area_demand_csv(_demand_csv())
     assert len(records) == 24
     assert {record.area_id for record in records} == {"tokyo"}
@@ -36,14 +36,14 @@ def test_area_demand_skips_unselected_areas_and_daily_totals() -> None:
 
 
 def test_area_demand_rejects_incomplete_day() -> None:
-    """途中で欠けた日をファンダメンタルズ特徴へ混ぜない"""
+    """Exclude incomplete days from fundamentals features."""
     payload = _demand_csv().decode("cp932").replace("2026/10/01,12:00～13:00,,,25000,,,,,,,,\n", "")
     with pytest.raises(DataError, match="complete 24-hour"):
         parse_area_demand_csv(payload.encode("cp932"))
 
 
 def test_unit_generation_preserves_blank_as_missing() -> None:
-    """ユニット停止と未公表を混同しないよう空欄を欠損で保持する"""
+    """Keep blanks missing to distinguish unpublished generation from unit shutdown."""
     columns = (
         "発電所コード",
         "エリア",
@@ -71,7 +71,7 @@ def test_unit_generation_preserves_blank_as_missing() -> None:
 
 
 def test_weather_extracts_value_columns_from_multirow_header() -> None:
-    """品質列を値と誤認せず、4つの観測だけを取り出す"""
+    """Extract only the four observations and keep quality columns separate."""
     source = """ダウンロードした時刻：2026/10/08 23:36:21
 
 ,東京,東京,東京,東京,東京,東京,東京,東京,東京,東京,東京,東京,東京,東京,東京
@@ -91,7 +91,7 @@ def test_weather_extracts_value_columns_from_multirow_header() -> None:
 
 
 def _fuel_import_csv() -> bytes:
-    """三燃料の1月値と未公表月の0を持つe-Stat形式CSVを作る"""
+    """Build an e-Stat CSV with January values for three fuels and zeros for unpublished months."""
     header = ["Exp or Imp", "Year", "Commodity", "Unit"]
     header.extend(f"Quantity-{month}" for month in MONTHS)
     header.extend(f"Value-{month}" for month in MONTHS)
@@ -105,7 +105,7 @@ def _fuel_import_csv() -> bytes:
 
 
 def test_fuel_import_converts_thousand_yen_and_skips_unpublished_months() -> None:
-    """千円表記を円へ換算し、0で埋められた未公表月を観測にしない"""
+    """Convert thousands of yen to yen and exclude placeholder zeros for unpublished months."""
     records = parse_fuel_import_csv(_fuel_import_csv())
     assert len(records) == 3
     assert {record.fuel_id for record in records} == {"coal", "crude_oil", "lng"}
@@ -124,12 +124,12 @@ def test_fuel_import_converts_thousand_yen_and_skips_unpublished_months() -> Non
     ),
 )
 def test_fuel_import_rejects_urls_outside_estat_https_origin(url: str) -> None:
-    """公式HTMLのlinkから別protocolや別originへ遷移しない"""
+    """Prevent links in official HTML from switching protocols or origins."""
     with pytest.raises(DataError, match="official HTTPS origin"):
         _validated_estat_url(url)
 
 
 def test_fuel_import_accepts_estat_https_origin() -> None:
-    """e-Stat公式origin内の取得先だけを保持する"""
+    """Keep download destinations on the official e-Stat origin."""
     url = "https://www.e-stat.go.jp/stat-search/file-download?fileKind=1"
     assert _validated_estat_url(url) == url

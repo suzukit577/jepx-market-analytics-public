@@ -1,4 +1,4 @@
-"""ソースツリー外から、インストール済みコマンドの動作を検査する"""
+"""Test installed commands from outside the source tree."""
 
 import subprocess
 import sys
@@ -8,7 +8,7 @@ import pytest
 
 
 def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    """共通のcapture条件でinstall済みCLIを実行する"""
+    """Run the installed CLI with consistent output capture."""
     return subprocess.run(
         [sys.executable, "-m", "jepx_market_analytics", *args],
         cwd=cwd,
@@ -18,16 +18,25 @@ def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
+def test_installed_cli_help_describes_each_command_in_english(tmp_path: Path) -> None:
+    result = _run(["--help"], tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "Validate pinned JEPX input settings" in " ".join(result.stdout.split())
+    assert not any(
+        "\u3040" <= char <= "\u30ff" or "\u4e00" <= char <= "\u9fff" for char in result.stdout
+    )
+
+
 def test_installed_cli_validates_jepx_source(tmp_path: Path) -> None:
-    """実データを読まず、公式データを固定する設定だけを検証できる"""
+    """Validate official data pins without reading market records."""
     config = Path(__file__).resolve().parents[2] / "configs" / "sources" / "jepx-20261003.toml"
     result = _run(["validate-jepx-source", str(config)], tmp_path)
     assert result.returncode == 0, result.stderr
-    assert "設定を確認しました: source=jepx-spot-20261003" in result.stderr
+    assert "Validated settings: source=jepx-spot-20261003" in result.stderr
 
 
 def test_installed_cli_validates_price_sensitivity(tmp_path: Path) -> None:
-    """JEPX価格感応度を固定する設定だけを外部接続なしで検証できる"""
+    """Validate JEPX price sensitivity settings offline."""
     config = (
         Path(__file__).resolve().parents[2]
         / "configs"
@@ -40,7 +49,7 @@ def test_installed_cli_validates_price_sensitivity(tmp_path: Path) -> None:
 
 
 def test_installed_cli_validates_public_archive(tmp_path: Path) -> None:
-    """全提供元の取得範囲を外部接続なしで検証できる"""
+    """Validate acquisition coverage for all providers offline."""
     config = (
         Path(__file__).resolve().parents[2]
         / "configs"
@@ -53,22 +62,22 @@ def test_installed_cli_validates_public_archive(tmp_path: Path) -> None:
 
 
 def test_installed_cli_validates_warehouse(warehouse_config_path: Path, tmp_path: Path) -> None:
-    """複数の入力を結ぶDuckDB構築設定をCLIから検証できる"""
+    """Validate multi-source DuckDB build settings through the CLI."""
     result = _run(["validate-market", str(warehouse_config_path)], tmp_path)
     assert result.returncode == 0, result.stderr
-    assert "設定を確認しました: build=warehouse-baseline-v1" in result.stderr
+    assert "Validated settings: build=warehouse-baseline-v1" in result.stderr
 
 
 def test_installed_cli_validates_risk(risk_config_path: Path, tmp_path: Path) -> None:
-    """線形エクスポージャー係数と3方式のリスク設定をCLIから検証できる"""
+    """Validate linear exposures and three risk methods through the CLI."""
     result = _run(["validate-risk", str(risk_config_path)], tmp_path)
     assert result.returncode == 0, result.stderr
-    assert "設定を確認しました: analysis=risk-baseline-v1" in result.stderr
+    assert "Validated settings: analysis=risk-baseline-v1" in result.stderr
 
 
 @pytest.mark.parametrize("args", [[], ["validate-risk"], ["train"]])
 def test_installed_cli_reports_usage_errors(args: list[str], tmp_path: Path) -> None:
-    """引数不足と未定義コマンドを、利用者向けの終了コード2で返す"""
+    """Return exit code 2 for missing arguments and unknown commands."""
     result = _run(args, tmp_path)
     assert result.returncode == 2
     assert "usage:" in result.stderr
@@ -77,14 +86,14 @@ def test_installed_cli_reports_usage_errors(args: list[str], tmp_path: Path) -> 
 def test_installed_cli_validates_risk_backtest(
     risk_backtest_config_path: Path, tmp_path: Path
 ) -> None:
-    """固定長推定窓と評価期間をCLIから検証できる"""
+    """Validate the fixed estimation window and evaluation period through the CLI."""
     result = _run(["validate-risk-backtest", str(risk_backtest_config_path)], tmp_path)
     assert result.returncode == 0, result.stderr
-    assert "設定を確認しました: analysis=risk-backtest-v1" in result.stderr
+    assert "Validated settings: analysis=risk-backtest-v1" in result.stderr
 
 
 def test_installed_cli_validates_risk_backtest_without_local_database(tmp_path: Path) -> None:
-    """CIに市場状態DuckDBがなくても公開バックテスト設定を検証できる"""
+    """Check public backtest settings in CI without a market state DuckDB."""
     root = Path(__file__).resolve().parents[2]
     config_dir = tmp_path / "configs"
     source_dir = config_dir / "sources"
@@ -104,10 +113,10 @@ def test_installed_cli_validates_risk_backtest_without_local_database(tmp_path: 
 def test_installed_cli_validates_public_market(
     public_warehouse_config_path: Path, tmp_path: Path
 ) -> None:
-    """公開データだけのウェアハウス設定をCLIから検証できる"""
+    """Check public-only warehouse settings through the CLI."""
     result = _run(["validate-public-market", str(public_warehouse_config_path)], tmp_path)
     assert result.returncode == 0, result.stderr
-    assert "設定を確認しました: build=public-market-v1" in result.stderr
+    assert "Validated settings: build=public-market-v1" in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -136,7 +145,7 @@ def test_installed_cli_validates_analysis_without_local_database(
     analysis_id: str,
     tmp_path: Path,
 ) -> None:
-    """CIにGit管理外のDuckDBがなくても、公開済み設定の形式を検証できる"""
+    """Validate published configuration formats in CI without the untracked DuckDB."""
     source = Path(__file__).resolve().parents[2] / "configs" / filename
     config = tmp_path / filename
     config.write_text(
@@ -155,7 +164,7 @@ def test_installed_cli_validates_analysis_without_local_database(
 
 
 def test_installed_cli_builds_and_reads_empty_experiment_registry(tmp_path: Path) -> None:
-    """成果物が0件でも台帳を初期化し、同じCLIから空一覧を取得できる"""
+    """Initialize an index with no artifacts and query the empty result through the same CLI."""
     artifact_root = tmp_path / "artifacts"
     artifact_root.mkdir()
     database = tmp_path / "experiment-registry.duckdb"

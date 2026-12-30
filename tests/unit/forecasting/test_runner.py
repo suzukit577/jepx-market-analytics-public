@@ -1,4 +1,4 @@
-"""予測モデル群の共通実行条件を確認する"""
+"""Check shared execution settings for forecast models."""
 
 from datetime import date
 
@@ -13,7 +13,7 @@ from jepx_market_analytics.forecasting.features import ForecastDataset
 
 
 def _forecast(name: str, evaluation: NDArray[np.float64]) -> ModelForecast:
-    """テスト対象が選んだモデル名と評価日数だけを返す"""
+    """Return only the selected model name and evaluation day count."""
     days = len(evaluation) // 48
     return ModelForecast(
         model_name=name,
@@ -27,7 +27,7 @@ def _forecast(name: str, evaluation: NDArray[np.float64]) -> ModelForecast:
 def test_market_only_comparison_uses_shared_tabular_model_set(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """市場履歴だけの条件でもRidge、LightGBM、MLPを必ず起動する"""
+    """Run Ridge, LightGBM and MLP even with market history alone."""
 
     def fake_ridge(
         name: str,

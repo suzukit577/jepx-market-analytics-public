@@ -1,4 +1,4 @@
-"""JEPX価格感応度の公開形式に合わせた合成CSVを作る"""
+"""Generate a synthetic CSV matching the public JEPX price sensitivity format."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import io
 
 
 def make_price_sensitivity_csv(annual_csv: bytes) -> bytes:
-    """市場CSVの時刻軸と価格を使い、決定論的な仮想価格を作る"""
+    """Derive deterministic hypothetical prices from market CSV timestamps and prices."""
     source = csv.reader(io.StringIO(annual_csv.decode("cp932"), newline=""), strict=True)
     next(source)
     output = io.StringIO(newline="")

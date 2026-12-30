@@ -1,4 +1,4 @@
-"""価格曲線シナリオ比較設定の厳密な検証を確認する"""
+"""Test strict validation of price scenario comparisons."""
 
 from pathlib import Path
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.risk.path_config import load_path_risk_config
 
 
 def test_repository_path_risk_config_is_valid_without_database_read() -> None:
-    """管理対象設定が5方式と妥当なシミュレーション条件を持つ"""
+    """Check that tracked settings specify five methods and valid simulation parameters."""
     config = load_path_risk_config(Path("configs/path-risk-v3.toml"), verify_database=False)
     assert set(config.methods.processes) == {
         "day_vector_bootstrap",
@@ -24,7 +24,7 @@ def test_repository_path_risk_config_is_valid_without_database_read() -> None:
 
 
 def test_path_risk_config_rejects_missing_process(tmp_path: Path) -> None:
-    """比較対象が欠けた設定を完全なモデル比較として受理しない"""
+    """Reject incomplete method sets for full model comparisons."""
     source = Path("configs/path-risk-v3.toml").read_text()
     invalid = source.replace(', "daily_ou"', "")
     path = tmp_path / "invalid.toml"

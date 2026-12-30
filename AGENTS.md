@@ -59,7 +59,7 @@ For acquisition, transformation or warehouse updates, start with the [data engin
 - Before adding a module or directory, explain why the work falls outside existing responsibilities. Review the whole package for cross-cutting changes, or the affected modules, direct dependencies and callers for local changes.
 - Use type hints, explicit configuration, logging, input validation and specific errors. Test data boundaries, unit conversions, chronology and calculations. Run Ruff, mypy, pytest and a package build after implementation. Track `uv.lock` and use locked dependencies for CI and hooks.
 - Document modules, classes and production functions. Only test functions with self-explanatory names can omit docstrings. Explain time boundaries, information availability, formulas, assumptions and decisions. Avoid line-by-line narration and stale comments.
-- The target language for docstrings and comments is English. During migration, `tests/unit/test_code_language.py` still requires Japanese text without a final Japanese full stop. Update that check with the corresponding source and tests. Keep coverage of missing docstrings and the exemptions for tool directives.
+- Write docstrings and explanatory comments in English. Keep tool directives intact. `tests/unit/test_code_language.py` checks for missing documentation, Latin letters, Japanese text and Japanese terminal periods. Review meaning and clarity separately.
 
 ## SQL
 

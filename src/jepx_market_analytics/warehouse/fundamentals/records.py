@@ -1,4 +1,4 @@
-"""ファンダメンタルズの正規化済みrecordをSilver挿入行へ変換する"""
+"""Convert normalized fundamentals records into Silver insert rows."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.data.weather import WeatherObservationHour
 def _demand_rows(
     records: Sequence[AreaDemandHour], downloaded_at: datetime, snapshot_id: str
 ) -> list[tuple[object, ...]]:
-    """需要dataclassをSilver INSERTの列順へ変換する"""
+    """Map demand records to Silver INSERT column order."""
     return [
         (
             row.delivery_start,
@@ -34,7 +34,7 @@ def _demand_rows(
 def _generation_rows(
     records: Sequence[UnitGenerationInterval], downloaded_at: datetime, snapshot_id: str
 ) -> list[tuple[object, ...]]:
-    """発電dataclassを欠損を保ったSilver INSERTの列順へ変換する"""
+    """Map generation records to Silver INSERT order preserving missing values."""
     return [
         (
             row.delivery_start,
@@ -57,7 +57,7 @@ def _generation_rows(
 def _weather_rows(
     records: Sequence[WeatherObservationHour], area_id: str, snapshot_id: str
 ) -> list[tuple[object, ...]]:
-    """気象値と品質codeを同じ観測行へ並べる"""
+    """Pair weather values and quality codes in one observation row."""
     return [
         (
             row.observed_at,
@@ -81,7 +81,7 @@ def _weather_rows(
 def _fuel_import_rows(
     records: Sequence[FuelImportMonth], downloaded_at: datetime, snapshot_id: str
 ) -> list[tuple[object, ...]]:
-    """燃料輸入値をSilver INSERTの列順へ変換する"""
+    """Map fuel imports to Silver INSERT column order."""
     return [
         (
             row.month_start,
@@ -104,7 +104,7 @@ def _insert_generation_file(
     downloaded_at: datetime,
     snapshot_id: str,
 ) -> None:
-    """wideな48コマCSVをDuckDB内でlong形式へ変換し、大量のPython行挿入を避ける"""
+    """Reshape wide 48-slot CSVs in DuckDB to avoid inserting many Python rows."""
     query = """
         INSERT INTO silver.unit_generation_interval (
             delivery_start

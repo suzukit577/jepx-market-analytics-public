@@ -1,4 +1,4 @@
-"""公開文書用の統計図で共有する表示規則を定義する"""
+"""Define shared presentation rules for published statistical figures."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any, Literal, cast
 
 import matplotlib
 
-# CLIとCIで画面serverへ依存せず、同じ描画backendを使う
+# Use the same headless plotting backend for the CLI and CI.
 matplotlib.use("Agg")
 
 from matplotlib import pyplot as plt  # noqa: E402
@@ -19,7 +19,7 @@ from matplotlib.legend import Legend  # noqa: E402
 
 from jepx_market_analytics.presentation.figure_output import save_svg as save_svg  # noqa: E402
 
-# 色だけへ依存せず、線種とmarkerを併用できるよう役割ごとに色を固定する
+# Assign colors by role so markers and line styles can supplement them.
 PRIMARY = "#1f4e79"
 SECONDARY = "#687f8f"
 ADVERSE = "#9b4a32"
@@ -29,7 +29,7 @@ MUTED = "#4f4f4f"
 GRID = "#dddddd"
 INK = "#111111"
 
-# 既存の生成器が段階的に共通規約へ移れるよう、従来名は同じ色へ対応付ける
+# Map legacy names to the same colors while generators adopt common conventions.
 ACCENT = PRIMARY
 NEGATIVE = ADVERSE
 NEUTRAL = "#a6a6a6"
@@ -45,7 +45,7 @@ DIVERGING_PALETTE = ("#b35806", "#f7f7f7", "#2166ac")
 
 @contextmanager
 def publication_style() -> Iterator[None]:
-    """固定図のフォント、配色、SVG再現性を局所的に適用する"""
+    """Apply fonts, colors and reproducible SVG settings locally."""
     style_settings: dict[str, Any] = {
         "axes.edgecolor": REFERENCE,
         "axes.grid": False,
@@ -73,7 +73,7 @@ def publication_style() -> Iterator[None]:
         "grid.linewidth": 0.45,
         "lines.linewidth": DATA_LINE_WIDTH,
         "svg.fonttype": "none",
-        # SVG内の要素IDを固定し、同じ入力から不要なGit差分が生じるのを防ぐ
+        # Stabilize SVG element IDs to prevent unrelated Git changes on identical inputs.
         "svg.hashsalt": "jepx-market-analytics",
         "text.color": INK,
         "xtick.color": MUTED,
@@ -87,13 +87,13 @@ def publication_style() -> Iterator[None]:
         "ytick.major.size": 3.0,
         "ytick.major.width": 0.6,
     }
-    # 全体設定を汚さず、別の分析図が独自のstyleを選べるようにする
+    # Scope settings locally so other figures can choose independent styles.
     with plt.rc_context(cast(Any, style_settings)):
         yield
 
 
 def set_figure_title(fig: Figure, title: str, *, subtitle: str | None = None) -> None:
-    """論文図として控えめな図題と分析条件を上部へ置く"""
+    """Place a restrained title and analysis settings above the plot."""
     title_width = max(36, round(fig.get_figwidth() * 7.0))
     fig.suptitle(
         "\n".join(wrap(title, width=title_width, break_long_words=True)),
@@ -106,7 +106,7 @@ def set_figure_title(fig: Figure, title: str, *, subtitle: str | None = None) ->
     )
     if subtitle is not None:
         subtitle_width = max(54, round(fig.get_figwidth() * 11.0))
-        # 長い分析条件は折り返し、右端の切れとパネル題への重なりを防ぐ
+        # Wrap long analysis settings to prevent clipping and overlap with panel titles.
         fig.text(
             0.06,
             0.925,
@@ -119,11 +119,11 @@ def set_figure_title(fig: Figure, title: str, *, subtitle: str | None = None) ->
 
 
 def set_panel_title(ax: Axes, label: str, title: str) -> None:
-    """複数パネルを本文から参照できるよう識別子と中立的な題を付ける"""
+    """Label panels with identifiers and neutral titles for references in the text."""
     parent_figure = ax.get_figure()
     if parent_figure is None:
         raise ValueError("Panel title requires an attached figure.")
-    # 公開図はSubFigureを使わないため、折返し幅はroot Figureの物理幅から求める
+    # Public plots use no SubFigure. Derive wrapping width from the root Figure's physical width.
     figure = cast(Figure, parent_figure)
     axis_width_inches = figure.get_figwidth() * ax.get_position().width
     title_width = max(11, round(axis_width_inches * 6.5))
@@ -147,7 +147,7 @@ def style_axes(
     grid_axis: Literal["x", "y", "both", "none"] = "x",
     hide_left_spine: bool = False,
 ) -> None:
-    """比較軸のgridとspineを、データより目立たない強さへそろえる"""
+    """Keep grids and spines less prominent than data across comparison axes."""
     ax.grid(False)
     if grid_axis != "none":
         ax.grid(axis=grid_axis, color=GRID, linewidth=0.45)
@@ -165,7 +165,7 @@ def add_reference_line(
     label: str | None = None,
     linestyle: str | tuple[int, tuple[int, ...]] = (0, (4, 3)),
 ) -> None:
-    """ゼロまたは名目水準を、全図で共通する線として示す"""
+    """Use a consistent reference line for zero or the nominal level."""
     if orientation == "vertical":
         ax.axvline(
             value,
@@ -194,7 +194,7 @@ def add_figure_note(
     y: float = 0.032,
     horizontal_alignment: Literal["left", "center", "right"] = "left",
 ) -> None:
-    """対象期間や推定条件を、図の結論と混ぜず下部へ記載する"""
+    """Place periods and estimation settings below the plot, separate from conclusions."""
     note_width = max(54, round(fig.get_figwidth() * 11.0))
     wrapped = "\n".join(wrap(text, width=note_width, break_long_words=True))
     fig.text(
@@ -218,7 +218,7 @@ def add_figure_legend(
     x: float = 0.055,
     y: float = 0.070,
 ) -> Legend:
-    """図全体で重複しない凡例を、データ領域の外へ置く"""
+    """Place a deduplicated figure legend outside the data region."""
     return fig.legend(
         handles,
         labels,

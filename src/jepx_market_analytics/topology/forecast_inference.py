@@ -1,4 +1,4 @@
-"""通常の曲線統計を基準にPH特徴の予測損失差を区間推定する"""
+"""Estimate loss difference intervals for PH relative to conventional curve statistics."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.topology.forecast_evaluation import ForecastPredictio
 
 @dataclass(frozen=True)
 class TopologyLossComparison:
-    """通常統計へPHを加えたときの日次損失差と信頼区間を表す"""
+    """Store paired daily loss differences and confidence intervals from adding PH."""
 
     task: str
     loss_name: str
@@ -35,7 +35,7 @@ def _selected_rows(
     task: str,
     feature_set: str,
 ) -> tuple[ForecastPredictionRow, ...]:
-    """タスクと特徴集合に対応する予測をfoldと日付の順に返す"""
+    """Order predictions for a task and feature set by fold and date."""
     return tuple(
         sorted(
             (row for row in predictions if row.task == task and row.feature_set == feature_set),
@@ -52,7 +52,7 @@ def compare_topology_losses(
     bootstrap_resamples: int,
     random_seed: int,
 ) -> tuple[TopologyLossComparison, ...]:
-    """通常統計あり条件を対照としてPH追加後の損失差を日次blockで評価する"""
+    """Use daily blocks to evaluate loss changes after adding PH to conventional statistics."""
     reference_name = "base_plus_curve_statistics"
     candidate_name = "base_plus_curve_statistics_and_ph"
     results: list[TopologyLossComparison] = []

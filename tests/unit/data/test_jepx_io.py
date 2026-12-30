@@ -1,4 +1,4 @@
-"""公式フォームから取得したバイト列と取得記録を保持できるか検証する"""
+"""Test preservation of official form bytes and retrieval records."""
 
 import hashlib
 import json
@@ -20,7 +20,8 @@ def test_download_official_form_and_reuse(
 ) -> None:
     config = load_jepx_source_config(jepx_source_config_path)
     raw = config.data.raw_dir / "spot_summary_2023.csv"
-    # 既存ファイルがあると通信を行わないため、テスト用ファイルを削除してフォーム送信を検査する
+    # Remove the fixture file to exercise form submission because existing files skip network
+    # access.
     raw.unlink()
     calls = []
 
@@ -51,7 +52,7 @@ def test_download_recovers_manifest_after_completed_raw_write(
     annual_csv: bytes,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Raw公開後に停止しても再取得せずmanifestを回復する"""
+    """Recover the manifest after raw publication without downloading again."""
     config = load_jepx_source_config(jepx_source_config_path)
     raw = config.data.raw_dir / "spot_summary_2023.csv"
     manifest_path = raw.with_suffix(".download.json")
@@ -75,7 +76,7 @@ def test_download_accepts_rows_appended_after_snapshot(
     annual_csv: bytes,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """後日取得した年度CSVを保存し、固定した締切までの行だけを分析へ渡す"""
+    """Keep the later fiscal-year CSV and analyze only rows through the pinned cutoff."""
     raw = partial_jepx_config.raw_dir / "spot_summary_2023.csv"
     raw.unlink()
     monkeypatch.setattr(
@@ -108,7 +109,7 @@ def test_bad_download_is_not_saved(
     monkeypatch.setattr(jepx_io, "fetch", request_csv)
     with pytest.raises(DataError, match="SHA-256"):
         download_data(config.data)
-    # HTTP成功だけで元データ領域へ保存しないよう、ファイル作成より先にハッシュを検証する
+    # Verify the hash before file creation because HTTP success alone cannot establish validity.
     assert not raw.exists()
 
 

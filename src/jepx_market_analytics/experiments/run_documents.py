@@ -1,4 +1,4 @@
-"""run内の既知の構造化成果物だけを検索用レコードへ変換する"""
+"""Convert known structured artifacts in a run to index records."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def load_search_documents(
     tuple[ParameterRecord, ...],
     tuple[MetricRecord, ...],
 ]:
-    """既知形式だけを解析し、未知形式はartifact登録に留める"""
+    """Parse known formats only and register other files as artifacts."""
     configs: list[tuple[str, Document]] = []
     summaries: list[tuple[str, Document]] = []
     environment: Document | None = None
@@ -49,7 +49,8 @@ def load_search_documents(
                 parameters.extend(parameter_records(run_id, artifact.relative_path, document))
             elif artifact.relative_path == "environment.json":
                 environment = load_json_document(path)
-                # 各ファイルのハッシュは source_digest で集約するため、検索用パラメータから除く
+                # Exclude individual file hashes from search parameters because source_digest
+                # combines them.
                 searchable_environment = {
                     key: value
                     for key, value in environment.items()
@@ -66,7 +67,7 @@ def load_search_documents(
                 metrics.extend(csv_metric_records(run_id, artifact.relative_path, path))
         except (OSError, UnicodeError, ValueError) as exc:
             defects.append(f"{artifact.relative_path} could not be parsed: {type(exc).__name__}")
-    # main configを先に置き、seedや評価期間を補助設定より優先する
+    # Read the main configuration first so its seed and evaluation dates take precedence.
     configs.sort(key=lambda item: (item[0] != "config.toml", item[0]))
     summaries.sort(key=lambda item: item[0])
     return (

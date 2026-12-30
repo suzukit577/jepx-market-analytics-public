@@ -1,4 +1,4 @@
-"""データ取得、保存、分析、公開用表示の各コマンドを1つのCLIへまとめる"""
+"""Combine data acquisition, storage, analysis and public reporting in one CLI."""
 
 from __future__ import annotations
 
@@ -31,10 +31,10 @@ type CommandHandler = Callable[[argparse.Namespace], int]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """各コマンドの処理を実行し、入力やデータのエラーでは2を返す"""
+    """Dispatch the command and return 2 for input or data errors."""
     parser = argparse.ArgumentParser(prog="jepx-market")
     commands = parser.add_subparsers(dest="command", required=True)
-    # ここでは例外と終了コードだけを統一し、引数の定義は各処理の近くに置く
+    # Centralize exceptions and exit codes here. Define arguments alongside each command.
     register_data_commands(commands)
     register_analytics_commands(commands)
     register_warehouse_commands(commands)
@@ -49,7 +49,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     handler = cast(CommandHandler, args.handler)
     try:
         return handler(args)
-    # 入力不備や検査エラーではスタックトレースを表示せず、常に同じ終了コードを使う
+    # Use a consistent exit code without a traceback for input and validation errors.
     except (ConfigError, ValueError, OSError) as exc:
         logger.error("%s", exc)
         return 2

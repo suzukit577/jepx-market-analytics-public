@@ -1,4 +1,4 @@
-"""連系線の方向選択と計画容量利用率を検証する"""
+"""Check interconnector direction selection and scheduled capacity utilization."""
 
 from pathlib import Path
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.warehouse.interconnector.gold import create_interconn
 
 
 def test_uses_planned_direction_and_available_capacity(tmp_path: Path) -> None:
-    """順逆の計画潮流を選び、符号競合を利用率から除外する"""
+    """Select forward or reverse scheduled flow and exclude sign conflicts from utilization."""
     database = tmp_path / "market.duckdb"
     query_create_schema = "CREATE SCHEMA silver;"
     query_create_gold = "CREATE SCHEMA gold;"

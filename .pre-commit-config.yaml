@@ -6,7 +6,7 @@ default_install_hook_types:
 repos:
   - repo: local
     hooks:
-      # lock済み環境を使い、localとCIで同じtool versionを実行する。
+      # Use locked tool versions both locally and in CI.
       - id: ruff-check
         name: Ruff lint
         entry: uv run --locked ruff check .

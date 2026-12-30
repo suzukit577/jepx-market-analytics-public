@@ -1,4 +1,4 @@
-"""経験分布と正規近似からVaRおよびExpected Shortfallを計算する"""
+"""Calculate VaR and expected shortfall using empirical and normal distributions."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ type TailRiskMethod = Literal[
 
 @dataclass(frozen=True)
 class TailRiskEstimate:
-    """1つの方式と信頼水準に対する損失分布の要約を表す"""
+    """Summarize the loss distribution for one method and confidence level."""
 
     method: TailRiskMethod
     confidence_level: float
@@ -34,7 +34,7 @@ class TailRiskEstimate:
 
 
 def validated_losses(losses: ArrayLike) -> FloatVector:
-    """統計量が定義できる1次元の有限損失標本へ変換する"""
+    """Create a finite one-dimensional loss sample with enough observations for estimation."""
     values = np.asarray(losses, dtype=np.float64)
     if values.ndim != 1 or values.size < 2:
         raise ValueError("Losses must be a one-dimensional sample with at least two values.")
@@ -44,7 +44,7 @@ def validated_losses(losses: ArrayLike) -> FloatVector:
 
 
 def validate_confidence_level(confidence_level: float) -> None:
-    """右裾リスクとして意味のある開区間の信頼水準を要求する"""
+    """Require a confidence level in the open interval for right-tail risk."""
     if not math.isfinite(confidence_level) or not 0.5 < confidence_level < 1.0:
         raise ValueError("confidence_level must lie strictly between 0.5 and 1.0.")
 
@@ -60,11 +60,12 @@ def empirical_tail_risk(
         "gaussian_monte_carlo",
     ] = "historical",
 ) -> TailRiskEstimate:
-    """損失標本の順位からnearest-rank法のVaRと上側の平均損失を求める"""
+    """Compute nearest-rank VaR and the mean of the upper tail by rank."""
     values = validated_losses(losses)
     validate_confidence_level(confidence_level)
     ordered = np.sort(values)
-    # VaRはnearest-rank、ESはその分位点より上の観測平均という公開定義へ固定する
+    # Use nearest-rank VaR and average sorted losses from zero-based index floor(confidence * n) for
+    # ES.
     var_index = math.ceil(confidence_level * values.size) - 1
     tail_start = math.floor(confidence_level * values.size)
     return TailRiskEstimate(
@@ -83,7 +84,7 @@ def ewma_filtered_scenarios(
     half_life_observations: float,
     initialization_observations: int,
 ) -> FloatVector:
-    """EWMA分散で標準化した経験残差を、直近の分散へ再尺度化する"""
+    """Rescale empirical residuals standardized by EWMA variance to the latest variance."""
     values = validated_losses(losses)
     if not math.isfinite(half_life_observations) or half_life_observations <= 0:
         raise ValueError("half_life_observations must be finite and positive.")
@@ -94,7 +95,7 @@ def ewma_filtered_scenarios(
     centered = values - mean
     variance = float(np.var(centered[:initialization_observations], ddof=1))
     if not math.isfinite(variance) or variance <= 0:
-        # 全標本が同じ値なら、条件付き分散も裾もゼロの退化分布として扱える
+        # A constant sample has no dispersion. Its filtered scenarios all equal the sample mean.
         if np.all(centered == 0.0):
             return np.full_like(values, mean)
         raise ValueError("EWMA initialization sample must have positive volatility.")
@@ -107,22 +108,23 @@ def ewma_filtered_scenarios(
     for index in range(initialization_observations, centered.size):
         volatility = math.sqrt(variance)
         residuals[index] = centered[index] / volatility
-        # 当該コマの損失は残差を作った後に分散へ反映し、先読みを防ぐ
+        # Update variance only after computing the slot residual to prevent look-ahead.
         variance = decay * variance + (1.0 - decay) * centered[index] ** 2
 
-    # 平均は固定長標本全体から推定し、EWMAには分散状態への追随だけを担わせる
+    # Estimate the mean over the fixed window and use EWMA only to track variance.
     return np.asarray(mean + math.sqrt(variance) * residuals, dtype=np.float64)
 
 
 def gaussian_tail_risk(losses: ArrayLike, confidence_level: float) -> TailRiskEstimate:
-    """標本平均と不偏標準偏差を使う分散共分散法のVaRとESを返す"""
+    """Return variance-covariance VaR and ES using the sample mean and sample standard deviation."""
     values = validated_losses(losses)
     validate_confidence_level(confidence_level)
     mean = float(np.mean(values))
     volatility = float(np.std(values, ddof=1))
     standard_normal = NormalDist()
     quantile = standard_normal.inv_cdf(confidence_level)
-    # 標準正規密度を使う閉形式により、乱数誤差なしで分散共分散法のESを計算する
+    # Use the standard normal density for closed-form variance-covariance ES without simulation
+    # noise.
     density = math.exp(-(quantile**2) / 2.0) / math.sqrt(2.0 * math.pi)
     return TailRiskEstimate(
         method="variance_covariance",

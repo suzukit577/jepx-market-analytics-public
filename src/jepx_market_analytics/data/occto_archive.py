@@ -1,4 +1,4 @@
-"""分析目的に必要なOCCTO需給・系統データを公式配布元から固定する"""
+"""Pin official OCCTO supply, demand and grid data for analysis."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class OcctoArchiveDataset:
-    """OCCTO一括画面の選択値と意味、1ファイルの最大日数を保持する"""
+    """Store OCCTO selection values, their meanings and maximum days per file."""
 
     dataset_id: str
     family: str
@@ -231,7 +231,7 @@ INTERCONNECTOR_DATASETS = (
 
 
 def _periods(start: date, end: date, max_days: int) -> list[tuple[date, date]]:
-    """閉区間を提供画面の件数上限に収まる固定日数へ分割する"""
+    """Split an inclusive interval into fixed day counts within the export limit."""
     periods = []
     current = start
     while current <= end:
@@ -242,7 +242,7 @@ def _periods(start: date, end: date, max_days: int) -> list[tuple[date, date]]:
 
 
 def _calendar_months(start: date, end: date) -> list[tuple[date, date]]:
-    """閉区間を暦月境界で分割する"""
+    """Split an inclusive interval at calendar month boundaries."""
     periods = []
     current = start
     while current <= end:
@@ -260,7 +260,7 @@ def _calendar_months(start: date, end: date) -> list[tuple[date, date]]:
 def _validate_occto_csv(
     payload: bytes, *, allow_continuations: bool = False
 ) -> tuple[tuple[str, ...], int, int]:
-    """OCCTO CSVの文字コードとheaderを検査し、完全幅行と継続行の数を返す"""
+    """Check OCCTO encoding and headers and count full and continuation rows."""
     if not payload or payload.lstrip().lower().startswith((b"<html", b"<!doctype")):
         raise DataError("OCCTO CSV response is empty or HTML.")
     try:
@@ -274,7 +274,7 @@ def _validate_occto_csv(
         raise DataError("OCCTO CSV response has an incomplete schema.")
     record_count = sum(len(row) == len(header) for row in rows)
     continuation_count = len(rows) - record_count
-    # 故障詳細は引用符なしの改行を含むため、短い行を破棄せずRawと監査件数へ残す
+    # Fault details contain unquoted newlines. Preserve short rows in raw data and audit counts.
     if rows and record_count == 0:
         raise DataError("OCCTO CSV response has no complete-width records.")
     if continuation_count and not allow_continuations:
@@ -283,7 +283,10 @@ def _validate_occto_csv(
 
 
 def acquire_occto_archive(config: OcctoArchiveConfig) -> int:
-    """需給事前情報と系統制約を全エリア・全対象連系線について保存する"""
+    """
+    Save advance supply and demand information and grid constraints for all target areas and
+    interconnectors.
+    """
     client = OcctoBulkClient()
     client.open()
     completed = 0
@@ -356,7 +359,7 @@ def acquire_occto_archive(config: OcctoArchiveConfig) -> int:
             )
             completed += 1
             logger.info(
-                "OCCTO CSV取得進捗: dataset=%s, completed=%d/%d, rows=%d",
+                "OCCTO CSV download: dataset=%s, completed=%d/%d, rows=%d",
                 dataset.dataset_id,
                 index,
                 len(periods),
@@ -404,7 +407,7 @@ def acquire_occto_archive(config: OcctoArchiveConfig) -> int:
             )
             completed += 1
             logger.info(
-                "OCCTO発電実績取得進捗: completed=%d/%d, rows=%d",
+                "OCCTO generation download: completed=%d/%d, rows=%d",
                 index,
                 len(months),
                 row_count,
@@ -413,7 +416,7 @@ def acquire_occto_archive(config: OcctoArchiveConfig) -> int:
 
 
 def _validate_utf8_csv(payload: bytes) -> tuple[tuple[str, ...], int]:
-    """UTF-8 CSVのheaderと一貫した行幅を検査する"""
+    """Check the UTF-8 CSV header and consistent row widths."""
     try:
         reader = csv.reader(io.StringIO(payload.decode("utf-8-sig", errors="strict")))
         header = tuple(next(reader))

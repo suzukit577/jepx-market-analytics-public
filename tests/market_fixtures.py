@@ -1,4 +1,4 @@
-"""市場DuckDBの統合テストで使う複数の入力設定を組み立てる"""
+"""Assemble input settings for market DuckDB integration tests."""
 
 import hashlib
 import json
@@ -8,7 +8,7 @@ import pytest
 
 
 def _write_area_source(config_dir: Path, payload: bytes) -> tuple[Path, str]:
-    """合成した月次ZIPを指す入力設定と、そのハッシュを返す"""
+    """Return settings for a synthetic monthly ZIP and their hash."""
     target = config_dir / "sources" / "local-area-202402.toml"
     target.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256(payload).hexdigest()
@@ -32,7 +32,7 @@ def _write_area_source(config_dir: Path, payload: bytes) -> tuple[Path, str]:
 
 
 def _write_area_raw(project: Path, payload: bytes, digest: str) -> None:
-    """元ZIPと取得時刻を別ファイルのまま、テスト用データ領域へ置く"""
+    """Store ZIP bytes and retrieval time in separate fixture files."""
     raw = project / "data" / "raw" / "local" / "area"
     raw.mkdir(parents=True)
     archive = raw / "AREA_202402.zip"
@@ -57,7 +57,7 @@ def warehouse_config_path(
     outage_csv: bytes,
     area_energy_zip: bytes,
 ) -> Path:
-    """DuckDB構築の設定を、合成入力とテスト用の出力先へ向ける"""
+    """Point DuckDB build settings to synthetic inputs and test destinations."""
     template = Path(__file__).resolve().parents[1] / "configs" / "warehouse.toml"
     text = template.read_text(encoding="utf-8")
     old_jepx_hash = next(
@@ -120,7 +120,7 @@ def warehouse_config_path(
 
 @pytest.fixture
 def risk_config_path(jepx_source_config_path: Path) -> Path:
-    """リスク計測の設定を、合成JEPX入力とテスト用の出力先へ向ける"""
+    """Point risk settings to synthetic JEPX inputs and test destinations."""
     template = Path(__file__).resolve().parents[1] / "configs" / "risk.toml"
     text = template.read_text(encoding="utf-8")
     old_hash = next(

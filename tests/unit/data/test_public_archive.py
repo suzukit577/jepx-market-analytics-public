@@ -1,4 +1,4 @@
-"""目的別公開データアーカイブの境界と保存契約を検査する"""
+"""Test public archive boundaries and storage by purpose."""
 
 import json
 import os
@@ -163,7 +163,7 @@ def test_raw_snapshot_does_not_write_when_orphan_manifest_conflicts(tmp_path: Pa
 
 
 def test_raw_snapshot_rejects_a_different_requested_scope(tmp_path: Path) -> None:
-    """同じfile名でも取得期間が変わったRaw版を再利用しない"""
+    """Reject reuse of a raw file for a different period under the same name."""
     path = tmp_path / "weather-2026.csv"
     save_raw_snapshot(
         path,
@@ -178,7 +178,7 @@ def test_raw_snapshot_rejects_a_different_requested_scope(tmp_path: Path) -> Non
 def test_exclusive_write_does_not_publish_partial_target(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """最終名の公開に失敗しても途中までのRaw fileを残さない"""
+    """Leave no partial raw file if publishing the final name fails."""
     path = tmp_path / "source.csv"
 
     def fail_link(source: str | Path, target: str | Path) -> None:

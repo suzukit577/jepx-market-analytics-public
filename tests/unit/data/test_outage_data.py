@@ -1,4 +1,4 @@
-"""HJKSの列構成、単位変換、改訂の保持を検査する"""
+"""Test HJKS columns, unit conversion and revision retention."""
 
 import pytest
 
@@ -13,7 +13,7 @@ def test_parses_all_rows_and_converts_kw(outage_csv: bytes) -> None:
     assert events[0].capacity_mw == 100.0
     assert events[-1].reduction_mw == 50.0
     assert events[-1].impact_mw == 50.0
-    # 改訂前後の両方を保持し、最新行の選択は分析処理で行う
+    # Retain both revisions and select the latest during analysis.
     assert events[0].outage_start == events[1].outage_start
 
 

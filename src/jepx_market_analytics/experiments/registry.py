@@ -1,4 +1,4 @@
-"""実験台帳の索引作成とrun間比較を公開する"""
+"""Expose experiment indexing and comparison."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def index_artifact_runs(
     *,
     verify_hashes: bool = True,
 ) -> RegistryIndexSummary:
-    """成果物rootを走査し、検索用DuckDBを冪等かつ原子的に再構築する"""
+    """Scan artifacts and rebuild the DuckDB search index atomically and idempotently."""
     indexed_runs = scan_artifact_runs(artifact_root, verify_hashes=verify_hashes)
     database.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(database)) as connection:
@@ -57,7 +57,7 @@ def compare_registered_runs(
     left_run_id: str,
     right_run_id: str,
 ) -> tuple[MetricComparison, ...]:
-    """台帳から2つのrunを読み、共通指標の差だけを返す"""
+    """Read two indexed runs and return differences for shared metrics only."""
     registered_ids = {run.run_id for run in list_registered_runs(database)}
     missing_ids = sorted({left_run_id, right_run_id} - registered_ids)
     if missing_ids:

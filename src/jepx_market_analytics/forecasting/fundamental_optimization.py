@@ -1,4 +1,4 @@
-"""Optunaを内側時系列評価だけへ閉じ込めてモデル条件を探索する"""
+"""Restrict Optuna tuning to the inner chronological evaluation."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ type CandidateEvaluator = Callable[[object], tuple[float, ...]]
 
 @dataclass(frozen=True)
 class CandidateScore:
-    """1候補の設定、実体、内側起点別MAEを保持する"""
+    """Store a candidate's parameters, instance and MAE by inner origin."""
 
     name: str
     parameters: dict[str, object]
@@ -34,7 +34,7 @@ def _lightgbm_candidate(
     trial: Trial,
     selection: FundamentalStudySelection,
 ) -> LightgbmCandidate:
-    """事前固定した探索空間からLightGBM候補を1つ生成する"""
+    """Generate one LightGBM candidate from the predefined search space."""
     if selection.optuna is None:
         raise ValueError("Optuna settings are required for LightGBM optimization.")
     space = selection.optuna.lightgbm
@@ -78,7 +78,7 @@ def _lightgbm_candidate(
 
 
 def _mlp_candidate(trial: Trial, selection: FundamentalStudySelection) -> MlpCandidate:
-    """固定した2層構造の幅、学習率、weight decayだけを探索する"""
+    """Vary only width, learning rate and weight decay in the fixed two-layer network."""
     if selection.optuna is None:
         raise ValueError("Optuna settings are required for MLP optimization.")
     space = selection.optuna.mlp
@@ -101,7 +101,7 @@ def _mlp_candidate(trial: Trial, selection: FundamentalStudySelection) -> MlpCan
 
 
 def _parameters(candidate: LightgbmCandidate | MlpCandidate) -> dict[str, object]:
-    """候補名を除き、Optunaが扱う探索変数だけを返す"""
+    """Return Optuna search variables without the candidate name."""
     return cast(dict[str, object], candidate.model_dump(exclude={"name"}))
 
 
@@ -110,7 +110,7 @@ def _enqueue_manual_candidates(
     model_name: StudyModelName,
     selection: FundamentalStudySelection,
 ) -> None:
-    """手動基準を先頭試行へ含め、探索結果を既存比較より悪くしない"""
+    """Include the manual baseline first so the search can match the existing comparison."""
     candidates: list[LightgbmCandidate | MlpCandidate]
     if model_name == "lightgbm":
         candidates = list(selection.lightgbm_candidates)
@@ -129,7 +129,7 @@ def optimize_candidates(
     selection: FundamentalStudySelection,
     evaluate: CandidateEvaluator,
 ) -> tuple[CandidateScore, ...]:
-    """TPEを直列実行し、全試行と各時系列起点の損失を返す"""
+    """Run TPE serially and return every trial with losses by chronological origin."""
     if model_name == "ridge":
         raise ValueError("Ridge uses an explicit logarithmic grid instead of Optuna.")
     if selection.optuna is None:
@@ -139,7 +139,7 @@ def optimize_candidates(
         seed=settings.sampler_seed,
         n_startup_trials=settings.startup_trials,
     )
-    # 時系列foldは同じ学習量の反復ではないため、fold途中の枝刈りは比較を歪める
+    # Time folds differ in training size. Pruning partway through can distort comparisons.
     study = optuna.create_study(
         direction="minimize",
         sampler=sampler,
@@ -149,7 +149,7 @@ def optimize_candidates(
     evaluated: dict[int, tuple[object, tuple[float, ...]]] = {}
 
     def objective(trial: Trial) -> float:
-        """外側評価を参照せず、内側複数起点の平均MAEを最小化する"""
+        """Minimize mean MAE over inner origins without consulting outer scores."""
         candidate: object
         if model_name == "lightgbm":
             candidate = _lightgbm_candidate(trial, selection)
@@ -163,7 +163,7 @@ def optimize_candidates(
         return float(np.mean(fold_scores))
 
     trial_budget = settings.lightgbm_trials if model_name == "lightgbm" else settings.mlp_trials
-    # 並列TPEは試行順と提案値を変えるため、再現性を優先して直列に固定する
+    # Run TPE serially for reproducibility because parallelism changes trial order and suggestions.
     study.optimize(objective, n_trials=trial_budget, n_jobs=1, gc_after_trial=True)
     scores: list[CandidateScore] = []
     for trial in study.trials:

@@ -1,4 +1,4 @@
-"""外側評価期間を使わず特徴レシピごとのモデル条件を選択する"""
+"""Choose model settings per recipe without using the outer evaluation period."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import RollingOriginSpl
 
 @dataclass(frozen=True)
 class InnerSplit:
-    """外側学習期間内に置く学習・検証・採点maskを保持する"""
+    """Hold training, validation and scoring masks within the outer training interval."""
 
     index: int
     training_mask: NDArray[np.bool_]
@@ -46,7 +46,7 @@ class InnerSplit:
 
 @dataclass(frozen=True)
 class PreparedInnerSplit:
-    """候補間で共有する前処理済み特徴と目的値を保持する"""
+    """Store processed features and targets shared by candidates."""
 
     inputs: PreparedTabularInputs
     training_y: NDArray[np.float64]
@@ -58,7 +58,7 @@ def build_inner_splits(
     outer_training_mask: NDArray[np.bool_],
     selection: FundamentalStudySelection,
 ) -> tuple[InnerSplit, ...]:
-    """外側学習期間の末尾へ複数の非重複な内側採点期間を置く"""
+    """Place nonoverlapping inner scoring windows at the end of the outer training period."""
     outer_indices = np.flatnonzero(outer_training_mask)
     reserved = (
         (selection.inner_origin_count - 1) * selection.inner_step_days
@@ -92,7 +92,7 @@ def _flatten(
     targets: NDArray[np.float64],
     mask: NDArray[np.bool_],
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """日次48コマ配列を表形式モデルの標本軸へ変換する"""
+    """Flatten daily arrays of 48 slots into tabular samples."""
     values = recipe.features[mask]
     return values.reshape(-1, values.shape[2]), targets[mask].reshape(-1)
 
@@ -104,7 +104,7 @@ def _prepare(
     validation_mask: NDArray[np.bool_],
     evaluation_mask: NDArray[np.bool_],
 ) -> tuple[PreparedTabularInputs, NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
-    """学習期間だけで列を選び、3期間の目的値を同じ順序で返す"""
+    """Select columns on training data alone and align targets across all three periods."""
     training_x, training_y = _flatten(recipe, targets, training_mask)
     validation_x, validation_y = _flatten(recipe, targets, validation_mask)
     evaluation_x, evaluation_y = _flatten(recipe, targets, evaluation_mask)
@@ -123,7 +123,7 @@ def _evaluate_candidate(
     splits: tuple[PreparedInnerSplit, ...],
     models: ForecastModels,
 ) -> tuple[float, ...]:
-    """同一の前処理済み時系列foldで1候補のMAEを測る"""
+    """Score one candidate by MAE on the same preprocessed time folds."""
     scores: list[float] = []
     for split in splits:
         point = candidate_point(
@@ -144,10 +144,10 @@ def _score_candidates(
     splits: tuple[PreparedInnerSplit, ...],
     models: ForecastModels,
 ) -> tuple[CandidateScore, ...]:
-    """設定に応じて明示候補またはOptuna試行を内側期間だけで採点する"""
+    """Score configured candidates or Optuna trials only on inner periods."""
 
     def evaluate(candidate: object) -> tuple[float, ...]:
-        """選択器へ対象モデルと固定済みfoldを閉じ込めて渡す"""
+        """Bind the target model and fixed folds for the selector."""
         return _evaluate_candidate(model_name, candidate, splits, models)
 
     if selection.method == "optuna" and model_name != "ridge":
@@ -166,7 +166,7 @@ def select_and_fit_model(
     selection: FundamentalStudySelection,
     models: ForecastModels,
 ) -> TunedForecast:
-    """内側複数起点で条件を選び、外側評価期間を1回だけ予測する"""
+    """Select settings across inner origins and forecast the outer period once."""
     inner_splits = build_inner_splits(origin.training_mask, selection)
     prepared_splits = tuple(
         PreparedInnerSplit(

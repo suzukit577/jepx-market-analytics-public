@@ -1,4 +1,4 @@
-"""OCCTO公開画面のフォーム状態を、外部接続なしで検査する"""
+"""Test OCCTO form state offline."""
 
 import json
 from urllib.parse import parse_qs

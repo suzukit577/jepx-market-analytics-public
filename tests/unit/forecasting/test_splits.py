@@ -1,4 +1,4 @@
-"""複数ローリング起点の時間境界と学習窓方式を検査する"""
+"""Test rolling forecast date boundaries and training windows."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from jepx_market_analytics.forecasting.splits import build_rolling_origin_splits
 
 
 def _dataset(day_count: int) -> ForecastDataset:
-    """日付境界だけを検査するための最小の日次予測データを作る"""
+    """Build minimal daily forecast data for date boundary checks."""
     dates = tuple(date(2025, 1, 1) + timedelta(days=index) for index in range(day_count))
     return ForecastDataset(
         dates=dates,
@@ -28,7 +28,7 @@ def _dataset(day_count: int) -> ForecastDataset:
 
 
 def test_expanding_rolling_origins_grow_only_the_training_past() -> None:
-    """expanding窓では先頭を固定し、各起点で学習終了日だけを進める"""
+    """Keep the first date fixed and advance the training end in expanding windows."""
     plan = RollingOriginPlan(
         initial_training_days=10,
         validation_days=3,
@@ -51,7 +51,7 @@ def test_expanding_rolling_origins_grow_only_the_training_past() -> None:
 
 
 def test_sliding_rolling_origins_keep_training_day_count_fixed() -> None:
-    """sliding窓では古い日を落とし、各起点の学習日数を一定に保つ"""
+    """Drop older days to maintain constant training length in sliding windows."""
     plan = RollingOriginPlan(
         initial_training_days=10,
         validation_days=3,
@@ -78,7 +78,7 @@ def test_sliding_rolling_origins_keep_training_day_count_fixed() -> None:
 
 
 def test_rolling_plan_rejects_implicit_evaluation_overlap() -> None:
-    """評価期間を再利用する設計は明示的に許可しない限り拒否する"""
+    """Reject reuse of evaluation periods unless explicitly enabled."""
     with pytest.raises(ValueError, match="overlap"):
         RollingOriginPlan(
             initial_training_days=10,
@@ -90,7 +90,7 @@ def test_rolling_plan_rejects_implicit_evaluation_overlap() -> None:
 
 
 def test_rolling_plan_allows_explicit_evaluation_overlap() -> None:
-    """重複利用を指定した場合はfold別評価だけに使える分割を構築する"""
+    """Build splits restricted to fold-level scoring when overlap is requested."""
     plan = RollingOriginPlan(
         initial_training_days=10,
         validation_days=3,
@@ -107,7 +107,7 @@ def test_rolling_plan_allows_explicit_evaluation_overlap() -> None:
 
 
 def test_rolling_splits_reject_insufficient_or_unordered_dates() -> None:
-    """要求日数不足と日付逆転を、モデル学習より前に原因付きで止める"""
+    """Explain insufficient or reversed dates before model fitting."""
     plan = RollingOriginPlan(10, 3, 2, 2, 3)
     with pytest.raises(ValueError, match="required=19"):
         build_rolling_origin_splits(_dataset(18), plan)

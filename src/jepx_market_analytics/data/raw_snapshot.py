@@ -1,4 +1,4 @@
-"""取得した公開データの元バイト列と来歴を変更せずに保存する"""
+"""Preserve raw public data bytes and provenance unchanged."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.data.contracts import DataError
 
 
 def snapshot_manifest_path(path: Path) -> Path:
-    """Rawファイルに対応する取得記録のパスを返す"""
+    """Return the retrieval record path for a raw file."""
     return path.with_suffix(path.suffix + ".download.json")
 
 
@@ -24,7 +24,7 @@ def raw_snapshot_exists(
     *,
     expected_metadata: Mapping[str, object] | None = None,
 ) -> bool:
-    """元バイト列と取得記録がそろい、記録したhashと一致する場合だけ取得済みとみなす"""
+    """Require both raw bytes and a retrieval record with a matching hash."""
     manifest = snapshot_manifest_path(path)
     if not path.is_file() or not manifest.is_file():
         return False
@@ -40,7 +40,7 @@ def raw_snapshot_exists(
 
 
 def _load_manifest(path: Path) -> dict[str, object]:
-    """取得記録をobjectとして読み、壊れたJSONや非objectを拒否する"""
+    """Read a retrieval record as a JSON object and reject malformed or non-object data."""
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -51,14 +51,16 @@ def _load_manifest(path: Path) -> dict[str, object]:
 
 
 def _verify_manifest(path: Path, digest: str, byte_count: int) -> None:
-    """取得記録のhashとbyte数が保存対象に一致することを確認する"""
+    """Match the recorded hash and byte count to the data being saved."""
     metadata = _load_manifest(path)
     if metadata.get("sha256") != digest or metadata.get("byte_count") != byte_count:
         raise DataError(f"Raw snapshot manifest conflicts with bytes: {path.name}.")
 
 
 def write_exclusive_bytes(path: Path, payload: bytes) -> None:
-    """同じdirectoryの完了済み一時fileをhard linkし、既存fileを上書きせず公開する"""
+    """
+    Hard-link the completed temporary file in the same directory without overwriting existing files.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path: Path | None = None
     try:
@@ -72,7 +74,8 @@ def write_exclusive_bytes(path: Path, payload: bytes) -> None:
             output.write(payload)
             output.flush()
             os.fsync(output.fileno())
-        # hard linkは既存targetを置換せず、完了したinodeだけを最終名へ公開する
+        # Hard links expose only a completed inode at the final path and never replace an existing
+        # target.
         os.link(temporary_path, path)
     finally:
         if temporary_path is not None:
@@ -80,10 +83,10 @@ def write_exclusive_bytes(path: Path, payload: bytes) -> None:
 
 
 def write_exclusive_json(path: Path, value: object) -> None:
-    """非有限数を拒否したJSONを原子的かつ排他的に保存する"""
+    """Reject nonfinite numbers and create JSON files atomically and exclusively."""
 
     def json_default(item: object) -> str:
-        """取得記録の日付と時刻だけをISO文字列へ変換する"""
+        """Convert only retrieval record dates and times to ISO strings."""
         if isinstance(item, date):
             return item.isoformat()
         raise TypeError(f"Unsupported JSON value: {type(item).__name__}")
@@ -108,7 +111,7 @@ def save_raw_snapshot(
     metadata: Mapping[str, object],
     downloaded_at: datetime | None = None,
 ) -> None:
-    """検査済みの元バイト列を排他的に作成し、SHA-256付き取得記録を保存する"""
+    """Create verified raw files exclusively and save retrieval records with SHA-256 digests."""
     if not payload:
         raise DataError("Raw snapshot payload must not be empty.")
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,6 @@
-"""公開市場データだけで9エリアの分布、予測、VaR検証を比較する"""
+"""
+Compare distributions, forecasts and VaR tests across nine areas using public market data alone.
+"""
 
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 
 def _describe_area(area: str, market: DailyMarketData) -> AreaDescription:
-    """日次48コマを平坦化し、9エリアで比較可能な統計量を返す"""
+    """Flatten 48 daily slots to calculate comparable statistics across nine areas."""
     values = market.target_price.reshape(-1)
     return AreaDescription(
         area=area,
@@ -61,14 +63,14 @@ def _forecast_area(
     area: str,
     base: ForecastConfig,
 ) -> tuple[AreaDescription, list[AreaForecastMetric]]:
-    """1エリアについて市場EDAと、固定した時間順予測比較を実行する"""
+    """Run market EDA and the fixed chronological forecast comparison for one area."""
     market = load_daily_market_data(
         base.database,
         area,
         base.window.delivery_start,
         base.window.evaluation_end,
     )
-    # エリア以外の条件を固定し、地域差とモデル設定差を混ぜない
+    # Vary only the area to isolate regional differences from model settings.
     features = base.features.model_copy(update={"target_area": area, "include_fundamentals": False})
     dataset = build_forecast_dataset(market, features, include_topology=False)
     training, validation, evaluation = split_forecast_dataset(
@@ -130,7 +132,7 @@ def _risk_area(
     changes: FactorChanges,
     base: RiskBacktestConfig,
 ) -> list[AreaRiskMetric]:
-    """1エリア1 MWh購入について既存5方式のローリング検証を集計する"""
+    """Summarize five rolling evaluations of a 1 MWh purchase in one area."""
     exposure = area_purchase_exposure(area)
     backtest = build_rolling_backtest(
         changes=changes,
@@ -164,7 +166,10 @@ def _risk_area(
 
 
 def run_area_comparison(config_path: Path) -> Path:
-    """9エリアの記述統計、翌日予測、ローリングVaRを同じ条件で実行する"""
+    """
+    Compare descriptive statistics, day-ahead forecasts and rolling VaR under the same conditions
+    across nine areas.
+    """
     started_at = datetime.now(UTC)
     config = load_area_comparison_config(config_path)
     forecast_config, risk_config = load_area_comparison_inputs(config, verify_database=True)
@@ -180,7 +185,7 @@ def run_area_comparison(config_path: Path) -> Path:
     forecasts: list[AreaForecastMetric] = []
     risks: list[AreaRiskMetric] = []
     for area in config.areas:
-        logger.info("エリア横断比較を実行します: area=%s", area)
+        logger.info("Running area comparison: area=%s", area)
         description, area_forecasts = _forecast_area(
             area,
             forecast_config,
@@ -200,5 +205,5 @@ def run_area_comparison(config_path: Path) -> Path:
         risks,
         started_at,
     )
-    logger.info("9エリア比較結果を保存しました: path=%s", output)
+    logger.info("Saved nine-area comparison: path=%s", output)
     return output

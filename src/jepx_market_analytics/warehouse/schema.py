@@ -1,4 +1,4 @@
-"""Bronze、Silver、Reference、Goldのschemaと市場の基本tableを作る"""
+"""Create Bronze, Silver, Reference and Gold schemas and core market tables."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import duckdb
 
 
 def create_market_schema(connection: duckdb.DuckDBPyConnection) -> None:
-    """1回の構築に必要な空スキーマ、入力台帳、30分値テーブルを作る"""
+    """Create empty schemas, the input register and half-hour tables for one build."""
     query_create_bronze = "CREATE SCHEMA bronze;"
     query_create_silver = "CREATE SCHEMA silver;"
     query_create_reference = "CREATE SCHEMA reference;"
@@ -58,7 +58,7 @@ def create_market_schema(connection: duckdb.DuckDBPyConnection) -> None:
         ;
     """
 
-    # SQLを一文ずつ実行し、複数文を一度に扱えない接続方法でも利用できるようにする
+    # Run one SQL statement at a time for connections that disallow batches.
     connection.execute(query_create_bronze)
     connection.execute(query_create_silver)
     connection.execute(query_create_reference)

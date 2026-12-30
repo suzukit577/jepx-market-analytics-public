@@ -1,4 +1,4 @@
-"""現在のPython環境からCLIを起動する入口を提供する"""
+"""Launch the CLI from the current Python environment."""
 
 from jepx_market_analytics.cli import main
 

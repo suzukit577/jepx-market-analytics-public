@@ -1,4 +1,4 @@
-"""市場因子と線形エクスポージャー係数の単位・列対応を検証する"""
+"""Verify units and column alignment for factors and linear exposures."""
 
 from datetime import datetime, timedelta
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.risk.exposure import (
 
 
 def _changes() -> FactorChanges:
-    """systemと東京basisの二観測を持つ最小因子表を作る"""
+    """Build a minimal table with two observations of system price and Tokyo basis."""
     start = datetime(2024, 1, 1, tzinfo=JST)
     return FactorChanges(
         observed_at=(start, start + timedelta(minutes=30)),

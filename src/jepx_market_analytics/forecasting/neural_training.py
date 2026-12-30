@@ -1,4 +1,4 @@
-"""分位点ニューラルモデルで共有する標準化と学習手順を実装する"""
+"""Share standardization and training routines across neural quantile models."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 @dataclass(frozen=True)
 class NeuralSettings:
-    """MLPの学習と再現性の条件を保持する"""
+    """Store MLP training and reproducibility settings."""
 
     epochs: int
     patience: int
@@ -26,7 +26,10 @@ class NeuralSettings:
 
 
 def _pinball_loss(prediction: Tensor, target: Tensor, quantiles: Tensor) -> Tensor:
-    """各分位点の過大・過小予測を非対称に罰するpinball lossを返す"""
+    """
+    Return pinball loss with asymmetric penalties for overprediction and underprediction at each
+    quantile.
+    """
     error = target.unsqueeze(-1) - prediction
     return torch.maximum(quantiles * error, (quantiles - 1.0) * error).mean()
 
@@ -36,7 +39,7 @@ def standardize_features(
     validation: NDArray[np.float64],
     evaluation: NDArray[np.float64],
 ) -> tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.float32]]:
-    """学習期間だけの平均と標準偏差を3期間へ適用する"""
+    """Apply training means and standard deviations to all three periods."""
     axes = tuple(range(training.ndim - 1))
     mean = np.mean(training, axis=axes, keepdims=True)
     scale = np.std(training, axis=axes, keepdims=True)
@@ -52,7 +55,9 @@ def standardize_targets(
     training: NDArray[np.float64],
     validation: NDArray[np.float64],
 ) -> tuple[NDArray[np.float32], NDArray[np.float32], float, float]:
-    """学習期間の価格水準で目的変数を標準化し、逆変換の係数も返す"""
+    """
+    Standardize target prices on the training period and return inverse transform coefficients.
+    """
     mean = float(np.mean(training))
     scale = float(np.std(training))
     stable_scale = scale if scale > 1e-8 else 1.0
@@ -73,10 +78,10 @@ def train_quantile_network(
     quantile_levels: tuple[float, ...],
     settings: NeuralSettings,
 ) -> tuple[nn.Module, int]:
-    """検証損失が改善した重みだけを残し、評価期間を選択に使わず学習する"""
+    """Retain weights that improve validation loss without selecting on evaluation data."""
     torch.manual_seed(settings.random_seed)
-    # LightGBM実行後にOpenMPのスレッドプールを共有するとmacOSで待機する場合がある
-    # CPUを1スレッドに固定し、同じseedと標本順から再現可能な学習結果を得る
+    # Sharing an OpenMP thread pool after LightGBM can stall execution on macOS.
+    # Use one CPU thread for reproducible training with a fixed seed and sample order.
     torch.set_num_threads(1)
     quantiles = torch.tensor(quantile_levels, dtype=torch.float32)
     dataset = TensorDataset(
@@ -135,7 +140,7 @@ def train_quantile_network_for_epochs(
     settings: NeuralSettings,
     epochs: int,
 ) -> nn.Module:
-    """検証期間で選んだ回数だけ、全開発期間を使って最終モデルを学習する"""
+    """Fit the final model on all development data for the validation-selected iteration count."""
     if epochs <= 0:
         raise ValueError("Neural refit epochs must be positive.")
     torch.manual_seed(settings.random_seed)

@@ -1,4 +1,4 @@
-"""TDA特徴量を加えた予測結果を公開文書用の固定図へ変換する"""
+"""Plot forecasts with additional TDA features for publication."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def _draw_loss_difference(
     x_label: str,
     decimals: int,
 ) -> None:
-    """通常統計を基準としたPH追加後の損失差と区間を描く"""
+    """Show loss differences and intervals for adding PH to conventional statistics."""
     value = comparison.mean_candidate_minus_reference
     lower = value - comparison.confidence_lower
     upper = comparison.confidence_upper - value
@@ -76,7 +76,7 @@ def _draw_loss_difference(
 
 
 def build_topology_ablation_figure(result_path: Path, output_path: Path) -> Path:
-    """日次曲線PH特徴追加後の主要損失差をSVGにする"""
+    """Plot primary loss differences from daily curve PH features in SVG."""
     result = TopologyFigureResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     inference = {row.task: row for row in result.forecast_incremental_ph_test}
     regression = inference["daily_max_regression"]

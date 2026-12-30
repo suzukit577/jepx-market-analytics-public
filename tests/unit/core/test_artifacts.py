@@ -1,4 +1,4 @@
-"""成果物runの開始、完了、ハッシュ契約を確認する"""
+"""Check run creation, completion and artifact hashes."""
 
 import json
 import subprocess
@@ -42,7 +42,7 @@ def test_artifact_run_rejects_reserved_metadata(tmp_path: Path) -> None:
 def test_code_reference_records_clean_commit(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """固定したGit照会の成功時だけcommitとclean状態を返す"""
+    """Return commit and clean status only on successful fixed Git queries."""
     calls: list[tuple[str, ...]] = []
 
     def fake_run(
@@ -69,7 +69,7 @@ def test_code_reference_records_clean_commit(
 def test_code_reference_records_dirty_and_missing_git(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """作業ツリーの変更とGitを利用できない環境を区別する"""
+    """Distinguish a modified working tree from unavailable Git."""
     responses = iter(
         (
             subprocess.CompletedProcess((), 0, "b" * 40 + "\n", ""),
@@ -87,7 +87,7 @@ def test_code_reference_records_dirty_and_missing_git(
 
 
 def test_capture_provenance_copies_configs_lock_and_environment(tmp_path: Path) -> None:
-    """全run共通の設定と依存lockを保存し、manifest用hashを返す"""
+    """Store shared settings and dependency lock and return manifest hashes."""
     config = tmp_path / "analysis.toml"
     extra = tmp_path / "source.toml"
     config.write_text('analysis_id = "test"\n', encoding="utf-8")

@@ -1,4 +1,4 @@
-"""固定公開DuckDBから複数起点の翌日価格予測比較を実行する"""
+"""Compare multi-origin day-ahead forecasts using the pinned public DuckDB."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_rolling_forecast_comparison(config_path: Path) -> Path:
-    """主要モデルを複数の非重複評価期間で反復学習し日次損失差を保存する"""
+    """Refit key models across disjoint evaluation periods and save daily loss differences."""
     started_at = datetime.now(UTC)
     config = load_rolling_forecast_config(config_path)
     market = load_daily_market_data(
@@ -132,5 +132,5 @@ def run_rolling_forecast_comparison(config_path: Path) -> Path:
         },
     )
     run.complete({"analysis_id": config.analysis_id, **calendar_provenance(), **provenance})
-    logger.info("複数起点の予測比較を保存しました: run_id=%s", run.run_id)
+    logger.info("Saved multi-origin comparison: run_id=%s", run.run_id)
     return output

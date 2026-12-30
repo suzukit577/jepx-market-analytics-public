@@ -1,4 +1,4 @@
-"""成果物走査の完全性、後方互換性、ローカル情報の除外を確認する"""
+"""Test artifact integrity, backward compatibility and exclusion of local details."""
 
 import hashlib
 import json
@@ -118,7 +118,9 @@ def test_scanner_does_not_claim_hash_verification_when_disabled(tmp_path: Path) 
 
 
 def test_scanner_uses_only_valid_sha256_metadata(tmp_path: Path) -> None:
-    """run.json の不正なハッシュを除き、他の記録や計算結果から SHA-256 を取得する"""
+    """
+    Ignore malformed run.json hashes and recover SHA-256 from other records or computed values.
+    """
     artifact_root = tmp_path / "artifacts"
     run_directory = create_complete_run(
         artifact_root,
@@ -187,7 +189,7 @@ def test_scanner_marks_invalid_known_summary_as_corrupt(tmp_path: Path) -> None:
 
 
 def test_scanner_marks_malformed_metrics_csv_as_corrupt(tmp_path: Path) -> None:
-    """列不足を未処理例外にせず、修復対象のrunとして索引できるようにする"""
+    """Index incomplete columns for repair without an unhandled exception."""
     artifact_root = tmp_path / "artifacts"
     run_directory = create_complete_run(
         artifact_root,

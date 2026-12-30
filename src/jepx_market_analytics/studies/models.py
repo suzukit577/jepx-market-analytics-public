@@ -1,4 +1,4 @@
-"""エリア横断比較が保存する集計行を定義する"""
+"""Define aggregate records for cross-area comparisons."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class AreaDescription:
-    """1エリアの価格分布と時系列依存を同じ期間で要約する"""
+    """Summarize one area's price distribution and serial dependence over one period."""
 
     area: str
     observations: int
@@ -21,7 +21,7 @@ class AreaDescription:
 
 @dataclass(frozen=True)
 class AreaForecastMetric:
-    """1エリア・1モデルの最終評価指標を保持する"""
+    """Store final metrics for one area and model."""
 
     area: str
     model_name: str
@@ -35,7 +35,7 @@ class AreaForecastMetric:
 
 @dataclass(frozen=True)
 class AreaRiskMetric:
-    """1エリア・1方式・1信頼水準のローリングVaR検証結果を保持する"""
+    """Store rolling VaR results for one area, method and confidence level."""
 
     area: str
     method: str

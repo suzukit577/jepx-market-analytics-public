@@ -1,4 +1,4 @@
-"""MLPの入出力shapeと複数seed集約を検査する"""
+"""Check MLP input and output shapes and aggregation across seeds."""
 
 import numpy as np
 import pytest
@@ -11,7 +11,7 @@ from jepx_market_analytics.forecasting.neural_training import NeuralSettings
 
 
 def test_mlp_returns_three_quantiles_per_interval() -> None:
-    """表形式の各標本に3つの分位点を返す"""
+    """Return three quantiles per tabular sample."""
     model = QuantileMlp(input_size=12, hidden_size=16, output_size=3)
     assert model(torch.zeros((5, 12))).shape == (5, 3)
 
@@ -19,7 +19,7 @@ def test_mlp_returns_three_quantiles_per_interval() -> None:
 def test_mlp_ensemble_averages_seed_predictions_deterministically(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """固定seed集合の平均とコマ別標準偏差を同じ順序で返す"""
+    """Return fixed-seed means and slot standard deviations in matching order."""
 
     def fake_fit(*args: object, settings: NeuralSettings, **kwargs: object) -> ModelForecast:
         point = np.full((1, 48), float(settings.random_seed))

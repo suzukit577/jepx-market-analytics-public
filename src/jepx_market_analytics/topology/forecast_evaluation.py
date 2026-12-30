@@ -1,4 +1,4 @@
-"""日次曲線PHと通常統計量の予測寄与を同じ時間順foldで評価する"""
+"""Score daily PH and conventional statistics on the same chronological folds."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from jepx_market_analytics.topology.forecast import DailyForecastDataset
 
 @dataclass(frozen=True)
 class ForecastCvRow:
-    """1つの時間順fold、タスク、特徴集合に対する評価指標を表す"""
+    """Represent metrics for one chronological fold, task and feature set."""
 
     fold: int
     task: str
@@ -46,7 +46,7 @@ class ForecastCvRow:
 
 @dataclass(frozen=True)
 class ForecastPredictionRow:
-    """対標本比較に使う1つの予測日、タスク、特徴集合の予測を表す"""
+    """Store a forecast date, task and feature set prediction for paired comparison."""
 
     fold: int
     delivery_date: date
@@ -59,14 +59,14 @@ class ForecastPredictionRow:
 
 @dataclass(frozen=True)
 class TopologyForecastEvaluation:
-    """fold別指標と日別予測を同じ評価から得た結果として保持する"""
+    """Pair fold scores and daily forecasts from a single evaluation."""
 
     metrics: tuple[ForecastCvRow, ...]
     predictions: tuple[ForecastPredictionRow, ...]
 
 
 def _feature_sets(dataset: DailyForecastDataset) -> tuple[tuple[str, NDArray[np.float64]], ...]:
-    """基本、通常統計、PH、および両者を加えた4条件を同じ標本で返す"""
+    """Return baseline, conventional, PH and combined features for the same samples."""
     base_with_statistics = np.column_stack(
         (dataset.base_features, dataset.curve_statistic_features)
     )
@@ -88,7 +88,7 @@ def _classification_metrics(
     labels: NDArray[np.bool_],
     probability: NDArray[np.float64],
 ) -> tuple[float | None, float | None, float]:
-    """片方のclassしかないfoldを明示しつつ確率分類の指標を返す"""
+    """Report probabilistic classification metrics and flag single-class folds."""
     roc_auc = float(roc_auc_score(labels, probability)) if len(np.unique(labels)) == 2 else None
     average_precision = (
         float(average_precision_score(labels, probability)) if np.any(labels) else None
@@ -104,7 +104,7 @@ def _prediction_rows(
     actual: NDArray[np.float64] | NDArray[np.bool_],
     prediction: NDArray[np.float64],
 ) -> list[ForecastPredictionRow]:
-    """同じ日付の実績と予測を対標本のlong形式へ変換する"""
+    """Reshape same-day observations and predictions into paired long format."""
     return [
         ForecastPredictionRow(
             fold=fold,
@@ -129,7 +129,10 @@ def evaluate_topology_ablation(
     split_count: int,
     spike_quantile: float,
 ) -> TopologyForecastEvaluation:
-    """expanding-window CVで通常統計に対するPHの増分価値まで比較する"""
+    """
+    Compare the incremental value of PH over conventional statistics with expanding-window
+    validation.
+    """
     if split_count < 2 or split_count >= len(dataset.dates):
         raise ValueError("Time-series split count is outside the available observations.")
     if not 0.5 < spike_quantile < 1.0:
@@ -143,7 +146,7 @@ def evaluate_topology_ablation(
         training_target = dataset.target_daily_max[training]
         evaluation_target = dataset.target_daily_max[evaluation]
         evaluation_dates = tuple(dataset.dates[int(index)] for index in evaluation)
-        # 閾値もfold内の学習期間だけで推定し、評価期間の価格分布を参照しない
+        # Estimate the threshold within each training fold without using evaluation prices.
         threshold = float(np.quantile(training_target, spike_quantile))
         training_labels = training_target >= threshold
         evaluation_labels = evaluation_target >= threshold

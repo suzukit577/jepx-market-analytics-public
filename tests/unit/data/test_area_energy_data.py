@@ -1,4 +1,4 @@
-"""東京エリア需給ZIPの完全性、単位、情報時刻を検証する"""
+"""Check Tokyo supply and demand ZIP integrity, units and information times."""
 
 import hashlib
 import json
@@ -18,7 +18,7 @@ from tests.area_energy_helpers import make_area_energy_zip
 
 
 def _config(path: Path, payload: bytes) -> AreaEnergySourceConfig:
-    """1つの合成ZIPを固定し、厳密に検査する設定を作る"""
+    """Pin one synthetic ZIP for strict validation."""
     return AreaEnergySourceConfig(
         source_id="local-area-202402",
         provider="Authorized Local Fixture",
@@ -78,7 +78,7 @@ def test_snapshot_requires_matching_acquisition_record(
     )
     snapshot = load_area_energy_snapshot(config)
     summary = summarize_area_energy(snapshot)
-    # 公表履歴のないZIPは、提供元の更新時刻だけを根拠に予測時点で利用可能とはみなさない
+    # Without ZIP publication history, update time alone cannot establish forecast availability.
     assert summary.verified_available_intervals == 0
     assert summary.dayahead_origin_eligible_intervals == 0
     assert summary.actual_intervals == 29 * 48

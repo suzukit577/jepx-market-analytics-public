@@ -1,4 +1,4 @@
-"""DuckDB実験台帳の原子的な置換、検索、比較を確認する"""
+"""Check atomic DuckDB index replacement, search and comparison."""
 
 from pathlib import Path
 
@@ -81,7 +81,7 @@ def test_registry_compares_matching_metrics_between_runs(tmp_path: Path) -> None
 
 
 def test_registry_rejects_unknown_run_ids_before_comparison(tmp_path: Path) -> None:
-    """未登録IDと共通指標0件を同じ空比較として扱わない"""
+    """Distinguish unknown IDs from runs with no shared metrics."""
     artifact_root = tmp_path / "artifacts"
     database = tmp_path / "registry.duckdb"
     run_id = "forecast-v1-20261009T000000Z-11111111"

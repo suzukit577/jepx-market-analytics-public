@@ -1,4 +1,4 @@
-"""検査済みのJEPX市場30分値から、持ち運べるDuckDBを構築する"""
+"""Build a portable DuckDB from verified half-hour JEPX records."""
 
 from __future__ import annotations
 
@@ -13,17 +13,17 @@ from jepx_market_analytics.warehouse.schema import create_market_schema
 
 
 def _snapshot_id(record: SourceRecord) -> str:
-    """端末固有のパスを含めず、入力版を識別するキーを作る"""
+    """Identify the input version independently of machine paths."""
     return f"jepx:spot_summary:fy{record.fiscal_year}:{record.sha256[:16]}"
 
 
 def _fiscal_year(delivery: datetime) -> int:
-    """受渡時刻を、4月から翌3月までのJEPX年度へ対応付ける"""
+    """Map delivery time to the April to March JEPX fiscal year."""
     return delivery.year if delivery.month >= 4 else delivery.year - 1
 
 
 def _interval_values(row: MarketInterval, snapshot_id: str) -> tuple[object, ...]:
-    """市場データの1行を、固定したテーブルの列順へ変換する"""
+    """Map a market record to the fixed table column order."""
     slot = row.delivery_start.hour * 2 + row.delivery_start.minute // 30 + 1
     return (
         row.delivery_start,
@@ -54,7 +54,7 @@ def _interval_values(row: MarketInterval, snapshot_id: str) -> tuple[object, ...
 
 
 def build_market_database(path: Path, table: MarketTable, records: list[SourceRecord]) -> None:
-    """新しいDuckDBへBronzeの入力台帳とSilverの市場30分値を作る"""
+    """Create a Bronze input register and Silver half-hour prices in a new DuckDB."""
     if path.exists():
         raise ValueError(f"Refusing to replace existing database {path.name}.")
     snapshot_ids = {record.fiscal_year: _snapshot_id(record) for record in records}
@@ -115,7 +115,7 @@ def build_market_database(path: Path, table: MarketTable, records: list[SourceRe
     """
     connection = duckdb.connect(str(path))
     try:
-        # テーブル作成と2つの挿入を1つのトランザクションにまとめ、入力版が混在した状態を残さない
+        # Create tables and perform both inserts in one transaction to prevent mixed versions.
         connection.execute(query_begin)
         create_market_schema(connection)
         connection.executemany(
@@ -138,8 +138,8 @@ def build_market_database(path: Path, table: MarketTable, records: list[SourceRe
                 for record in records
             ],
         )
-        # DuckDBはスキーマ間の外部キーに対応しないため、入力IDは同じトランザクションで
-        # 検査済みの取得記録から生成し、結合できることを統合テストでも確認する
+        # DuckDB lacks cross-schema foreign keys. Derive input IDs in the same transaction
+        # from verified retrieval records and test the joins in integration tests.
         connection.executemany(
             query_insert_intervals,
             [

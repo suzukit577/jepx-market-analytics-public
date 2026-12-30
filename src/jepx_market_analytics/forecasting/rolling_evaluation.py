@@ -1,4 +1,4 @@
-"""複数起点にわたる予測モデルの日次損失を対標本で比較する"""
+"""Compare paired daily forecast losses across origins."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _forecast_by_name(
     origin: RollingOriginEvaluation,
     model_name: str,
 ) -> ModelForecast:
-    """1つの起点から一意なモデル名に対応する予測を取り出す"""
+    """Look up one uniquely named forecast at an origin."""
     matches = tuple(forecast for forecast in origin.forecasts if forecast.model_name == model_name)
     if len(matches) != 1:
         raise ValueError(f"Model {model_name!r} is missing or duplicated in an origin.")
@@ -31,7 +31,7 @@ def _daily_loss(
     actual: NDArray[np.float64],
     loss_name: DailyLoss,
 ) -> NDArray[np.float64]:
-    """48コマの誤差を日単位へ集約し、日付を再標本化の単位に保つ"""
+    """Aggregate 48 slot errors by day to preserve the date as the resampling unit."""
     if forecast.point.shape != actual.shape or actual.ndim != 2 or actual.shape[1] != 48:
         raise ValueError("Daily loss requires matching day-by-48 forecast and actual arrays.")
     error = forecast.point - actual
@@ -57,7 +57,7 @@ def compare_rolling_forecast_losses(
     bootstrap_resamples: int = 2_000,
     random_seed: int = 42,
 ) -> tuple[PairedLossComparison, ...]:
-    """全起点を通じたモデル間の日次損失差を対標本bootstrapで評価する"""
+    """Bootstrap paired daily loss differences between models across all origins."""
     if reference_model not in comparison.model_names:
         raise ValueError(f"Unknown rolling-origin reference model: {reference_model!r}.")
     candidates = (

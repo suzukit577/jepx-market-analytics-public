@@ -1,4 +1,4 @@
-"""複数起点の予測誤差と前日同コマ基準との差を固定図へ変換する"""
+"""Plot multi-origin forecast errors and differences from the prior-day same-slot baseline."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ _LEARNED_MODELS = {"ridge", "lightgbm", "mlp"}
 
 
 def _draw_mae(ax: Axes, result: RollingForecastFigureResult) -> None:
-    """モデル別の平均MAEと起点間の最小・最大を点と区間で描く"""
+    """Show mean MAE by model with the range across origins."""
     summaries = {row.model_name: row for row in result.model_stability}
     rows = [summaries[name] for name in _MODEL_ORDER]
     means = np.asarray([row.mean_mae_yen_per_kwh for row in rows])
@@ -85,7 +85,7 @@ def _draw_mae(ax: Axes, result: RollingForecastFigureResult) -> None:
 
 
 def _draw_loss_difference(ax: Axes, result: RollingForecastFigureResult) -> None:
-    """前日同コマからの日次MAE差と95%信頼区間を描く"""
+    """Plot daily MAE differences from the prior-day slot with 95% confidence intervals."""
     comparisons = {row.candidate_model: row for row in result.paired_loss_comparisons}
     order: tuple[RollingModelName, ...] = (
         "ridge",
@@ -122,12 +122,13 @@ def _draw_loss_difference(ax: Axes, result: RollingForecastFigureResult) -> None
 
 
 def build_rolling_forecast_figure(result_path: Path, output_path: Path) -> Path:
-    """複数起点のモデル順位と対標本損失差をSVGへ描く"""
+    """Plot multi-origin model ranks and paired loss differences in SVG."""
     result = RollingForecastFigureResult.model_validate_json(
         result_path.read_text(encoding="utf-8")
     )
     with publication_style():
-        # 右パネルは日本語の軸題と5系列を持つため、論文図の2段幅を確保して端切れを防ぐ
+        # Use a two-column figure width to accommodate the right panel's Japanese axis labels and
+        # five series.
         fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.8))
         _draw_mae(axes[0], result)
         _draw_loss_difference(axes[1], result)

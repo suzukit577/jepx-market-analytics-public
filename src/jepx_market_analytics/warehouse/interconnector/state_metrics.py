@@ -1,4 +1,4 @@
-"""連系線市場状態ビューを全期間と境界別に要約する"""
+"""Summarize interconnector market states overall and by boundary."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import duckdb
 
 @dataclass(frozen=True)
 class InterconnectorMarketStateSummary:
-    """方向・価格を確認できる30分状態の全期間集計を表す"""
+    """Aggregate half-hour states with known directions and prices across the full period."""
 
     delivery_start_date: date
     delivery_end_date: date
@@ -35,7 +35,7 @@ class InterconnectorMarketStateSummary:
 
 @dataclass(frozen=True)
 class InterconnectorBoundarySummary:
-    """1つの境界について混雑・価格差・感応度を要約する"""
+    """Summarize congestion, spreads and sensitivity for one boundary."""
 
     interconnector_code: str
     boundary_label: str
@@ -56,14 +56,14 @@ class InterconnectorBoundarySummary:
 
 
 def _optional_float(value: SupportsFloat | None) -> float | None:
-    """該当コマがない条件付き平均を欠損のまま返す"""
+    """Return missing values for conditional means with no matching slots."""
     return None if value is None else float(value)
 
 
 def summarize_interconnector_market_state(
     path: Path,
 ) -> tuple[InterconnectorMarketStateSummary, tuple[InterconnectorBoundarySummary, ...]]:
-    """分析可能行だけを母集団として全体・境界別の指標を計算する"""
+    """Compute overall and per-boundary metrics using eligible rows only."""
     query_summary = """
         SELECT
             min(delivery_date) FILTER (WHERE is_analysis_eligible)

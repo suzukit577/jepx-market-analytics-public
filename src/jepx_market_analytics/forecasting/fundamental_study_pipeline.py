@@ -1,4 +1,4 @@
-"""固定DuckDBからファンダメンタルズ増分価値の分析成果物を生成する"""
+"""Generate incremental value artifacts from the pinned DuckDB."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 def _write_prediction_arrays(output: Path, result: FundamentalStudyResult) -> None:
-    """再集計に必要な外側実績と全モデルの点予測を圧縮配列で保存する"""
+    """Save outer observations and all point forecasts as compressed arrays for reaggregation."""
     arrays: dict[str, np.ndarray] = {}
     for origin in result.origins:
         prefix = f"origin_{origin.split.origin_index}"
@@ -51,14 +51,15 @@ def _write_prediction_arrays(output: Path, result: FundamentalStudyResult) -> No
                 arrays[f"{prefix}__{forecast.model_name}__seed_std"] = (
                     forecast.seed_standard_deviation
                 )
-    # 公開表は集計値に限定し、詳細な30分予測はGit管理外runで再診断できるよう残す
+    # Publish aggregate tables only. Keep detailed half-hourly forecasts in untracked runs for
+    # diagnosis.
     cast(Any, np.savez_compressed)(output / "prediction_arrays.npz", **arrays)
 
 
 def _aggregate_metrics(
     origin_metrics: tuple[FundamentalOriginMetric, ...],
 ) -> list[dict[str, object]]:
-    """同じ日数の外側起点をモデル・特徴条件ごとに平均する"""
+    """Average equal-length outer windows by model and feature set."""
     grouped: dict[tuple[str, str], list[FundamentalOriginMetric]] = {}
     for metric in origin_metrics:
         model_name = metric.model_name
@@ -85,7 +86,7 @@ def _aggregate_metrics(
 
 
 def run_fundamental_predictive_value_study(config_path: Path) -> Path:
-    """特徴群、表現、モデル条件、期間を分けた外生情報の比較を保存する"""
+    """Save exogenous comparisons by feature group, representation, model settings and period."""
     started_at = datetime.now(UTC)
     config = load_fundamental_study_config(config_path)
     market = load_daily_market_data(
@@ -186,5 +187,5 @@ def run_fundamental_predictive_value_study(config_path: Path) -> Path:
         },
     )
     run.complete({"analysis_id": config.analysis_id, **calendar_provenance(), **provenance})
-    logger.info("ファンダメンタルズ増分価値分析を保存しました: run_id=%s", run.run_id)
+    logger.info("Saved incremental value analysis: run_id=%s", run.run_id)
     return output

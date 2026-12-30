@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオ比較とローリング検証図の固定結果契約を定義する"""
+"""Define snapshots for scenario comparisons and rolling evaluations of day-ahead price curves."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.presentation.models import (
 
 
 class PathRiskReference(StrictModel):
-    """価格曲線シナリオの共通購入条件と直前日参照コストを表す"""
+    """Specify common purchase terms and the previous day's reference cost."""
 
     description: str
     mwh_per_interval: float = Field(gt=0)
@@ -25,7 +25,7 @@ class PathRiskReference(StrictModel):
 
 
 class DailyStateParameterization(StrictModel):
-    """48次元の日次変化モデルで共有する尺度と次元の設定を表す"""
+    """Store shared scale and dimension settings for 48-dimensional daily changes."""
 
     change_scale: Literal["additive_yen_per_kwh"]
     ewma_half_life_days: float = Field(gt=0)
@@ -34,14 +34,14 @@ class DailyStateParameterization(StrictModel):
 
 
 class PathCalibration(StrictModel):
-    """1つの価格過程について全期間から得た校正値を保持する"""
+    """Store full-period calibration for one price process."""
 
     model: PathRiskModel
     parameters: dict[str, object]
 
 
 class PathBehaviorPoint(StrictModel):
-    """1つの価格過程とコマに対応する点別分位点と境界到達率を表す"""
+    """Represent pointwise quantiles and boundary hit rates for one process and slot."""
 
     model: PathRiskModel
     slot: int = Field(ge=1, le=48)
@@ -55,7 +55,9 @@ class PathBehaviorPoint(StrictModel):
 
     @model_validator(mode="after")
     def validate_quantile_order(self) -> Self:
-        """描画前に点別分位点の単調性と境界率の排他性を確認する"""
+        """
+        Check ordered pointwise quantiles and mutually exclusive boundary rates before plotting.
+        """
         quantiles = (
             self.q05_yen_per_kwh,
             self.q25_yen_per_kwh,
@@ -71,7 +73,7 @@ class PathBehaviorPoint(StrictModel):
 
 
 class PathSampleSelection(StrictModel):
-    """例示経路を価格値から独立に選ぶ固定規則と生成順序を表す"""
+    """Specify a fixed value-independent selection rule and path generation order."""
 
     method: Literal["equally_spaced_indices"]
     sample_count: Literal[500]
@@ -79,7 +81,7 @@ class PathSampleSelection(StrictModel):
 
 
 class PathBehaviorSamplePath(StrictModel):
-    """1つの価格過程から固定抽出した48コマの例示経路を表す"""
+    """Store one fixed sample path of 48 slots for a price process."""
 
     model: PathRiskModel
     path_index: int = Field(ge=0)
@@ -87,7 +89,7 @@ class PathBehaviorSamplePath(StrictModel):
 
     @model_validator(mode="after")
     def validate_prices(self) -> Self:
-        """48コマの価格が有限かつ正であることを描画前に確認する"""
+        """Require finite positive prices in all 48 slots before plotting."""
         if len(self.prices_yen_per_kwh) != 48 or any(
             not math.isfinite(value) or value <= 0.0 for value in self.prices_yen_per_kwh
         ):
@@ -96,7 +98,7 @@ class PathBehaviorSamplePath(StrictModel):
 
 
 class PathBehavior(StrictModel):
-    """5つの価格曲線生成法の翌日48コマ分位帯と固定抽出経路を保持する"""
+    """Collect next-day bands and sampled paths for 48 slots across five curve generators."""
 
     conditioning_date: date
     delivery_date: date
@@ -112,7 +114,7 @@ class PathBehavior(StrictModel):
 
     @model_validator(mode="after")
     def validate_complete_behavior(self) -> Self:
-        """同じ条件で5方式48コマを比較できる完全な入力だけを受理する"""
+        """Require complete comparable inputs for five methods and 48 slots."""
         models = {
             "day_vector_bootstrap",
             "day_vector_bootstrap_additive",
@@ -144,7 +146,8 @@ class PathBehavior(StrictModel):
             for row in self.rows
         ):
             raise ValueError("Path-behavior quantiles must lie inside configured bounds.")
-        # 表示層でも固定式を再検査し、加工済みJSONだけで恣意的な経路選択を拒否する
+        # Recheck the fixed selection formula at display time to prevent arbitrary paths in
+        # processed JSON.
         expected_indices = tuple(
             position * (self.simulations - 1) // (self.sample_selection.sample_count - 1)
             for position in range(self.sample_selection.sample_count)
@@ -170,7 +173,7 @@ class PathBehavior(StrictModel):
 
 
 class RollingPathSummary(StrictModel):
-    """1つの過程と信頼水準に対するローリング検証結果を表す"""
+    """Store rolling results for one process and confidence level."""
 
     model: PathRiskModel
     confidence_level: float = Field(gt=0.5, lt=1)
@@ -188,7 +191,7 @@ class RollingPathSummary(StrictModel):
 
 
 class RollingPathBacktest(StrictModel):
-    """翌日価格曲線シナリオ5方式に共通する校正窓と検証結果を保持する"""
+    """Collect the common calibration window and rolling results for five scenario methods."""
 
     calibration_window_days: int = Field(gt=0)
     evaluation_period: tuple[date, date]
@@ -198,7 +201,7 @@ class RollingPathBacktest(StrictModel):
 
 
 class PathRiskFigureResult(StrictModel):
-    """価格曲線シナリオの固定比較とローリング検証を公開図の入力として検査する"""
+    """Validate fixed and rolling scenario comparisons for publication figures."""
 
     analysis_id: Literal["path-risk-v2"]
     database_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -212,7 +215,7 @@ class PathRiskFigureResult(StrictModel):
 
     @model_validator(mode="after")
     def validate_complete_comparison(self) -> Self:
-        """5方式と2水準が固定比較とローリング検証の双方にそろうことを保証する"""
+        """Require five methods at two levels in both fixed and rolling comparisons."""
         required = {
             (model, level)
             for model in (

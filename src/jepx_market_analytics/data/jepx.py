@@ -1,4 +1,4 @@
-"""固定したJEPX入力を取得し、再生成可能な正規化CSVを書き出す"""
+"""Fetch pinned JEPX inputs and write reproducible normalized CSVs."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _download_manifest(
     downloaded_at: str | None,
     recovered_at: str | None,
 ) -> dict[str, object]:
-    """JEPX年度CSVの取得条件と検査済みbyte列の記録を組み立てる"""
+    """Assemble fiscal-year CSV retrieval details and a record of verified bytes."""
     end = config.source_end if record.fiscal_year == config.fiscal_years[-1] else None
     return {
         **asdict(record),
@@ -65,9 +65,9 @@ def _download_manifest(
 
 
 def fetch_spot_csv(filename: str) -> FetchResponse:
-    """公式の年度ダウンロードフォームから市場CSVを取得する"""
+    """Fetch a market CSV from the official fiscal-year form."""
     form = {"dir": "spot_summary", "file": filename}
-    # Refererがないと空の本文がHTTP 200で返ることがあるため、公式画面と同じ値を付ける
+    # Match the official Referer because omitting it can yield an empty HTTP 200 response.
     request = Request(
         DOWNLOAD_URL,
         data=urlencode(form).encode("ascii"),
@@ -82,7 +82,7 @@ def fetch_spot_csv(filename: str) -> FetchResponse:
 
 
 def download_data(config: JepxDataConfig) -> list[SourceRecord]:
-    """既存ファイルを上書きせず、未取得の年度CSVだけを公式フォームから取得する"""
+    """Download only missing fiscal-year CSVs from the official form and preserve existing files."""
     config.raw_dir.mkdir(parents=True, exist_ok=True)
     for year in config.fiscal_years:
         filename = config.file_template.format(fiscal_year=year)
@@ -95,7 +95,8 @@ def download_data(config: JepxDataConfig) -> list[SourceRecord]:
             end = config.source_end if year == config.fiscal_years[-1] else None
             table = parse_annual_csv(snapshot, year, config.encoding, end)
             record = SourceRecord(year, filename, digest, len(snapshot), len(table.days) * 48)
-            # raw公開後に停止しても、次回実行で検査済みbyte列からmanifestだけを回復する
+            # After an interruption following raw publication, rebuild only the manifest from
+            # verified bytes.
             if not manifest_path.exists():
                 recovered_at = datetime.now(JST).isoformat()
                 write_exclusive_json(
@@ -114,7 +115,7 @@ def download_data(config: JepxDataConfig) -> list[SourceRecord]:
         response = fetch_spot_csv(filename)
         payload = response.payload
         response_headers = response.headers
-        # HTTPが成功しても空ファイルの可能性があるため、保存前に内容とハッシュを検査する
+        # Check contents and hash before saving because successful responses can be empty.
         snapshot, digest = verify_jepx_payload(payload, config, year, filename)
         end = config.source_end if year == config.fiscal_years[-1] else None
         table = parse_annual_csv(snapshot, year, config.encoding, end)
@@ -134,7 +135,7 @@ def download_data(config: JepxDataConfig) -> list[SourceRecord]:
 
 
 def write_normalized(table: PriceTable, path: Path) -> None:
-    """実測・仮定の利用可能時刻を別列にしたUTF-8行を書き出す"""
+    """Write UTF-8 rows with measured and assumed availability times in separate columns."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output)

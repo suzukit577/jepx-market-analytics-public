@@ -1,4 +1,4 @@
-"""翌日予測の学習・検証・評価期間を時間順に分割する"""
+"""Split day-ahead training, validation and evaluation periods chronologically."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import (
 
 
 def _date_mask(dates: tuple[date, ...], start: date, end: date) -> NDArray[np.bool_]:
-    """両端を含む時間順の期間だけを選ぶ真偽配列を返す"""
+    """Return a boolean mask for an ordered interval including both endpoints."""
     return np.asarray([start <= current <= end for current in dates], dtype=np.bool_)
 
 
@@ -27,7 +27,7 @@ def split_forecast_dataset(
     *,
     training_start: date | None = None,
 ) -> tuple[NDArray[np.bool_], NDArray[np.bool_], NDArray[np.bool_]]:
-    """学習、検証、最終評価を重複しない日付区間へ分ける"""
+    """Assign training, validation and final evaluation to disjoint date ranges."""
     first_training_date = dataset.dates[0] if training_start is None else training_start
     training = _date_mask(dataset.dates, first_training_date, training_end)
     validation = _date_mask(
@@ -52,12 +52,12 @@ def split_forecast_dataset(
 
 
 def selected_dates(dates: tuple[date, ...], mask: NDArray[np.bool_]) -> tuple[date, ...]:
-    """真偽配列に対応する日付を元の時間順のまま返す"""
+    """Return dates selected by a boolean mask in their original order."""
     return tuple(current for current, selected in zip(dates, mask, strict=True) if selected)
 
 
 def _validate_dataset_dates(dates: tuple[date, ...]) -> None:
-    """日付の重複や逆転で時間順検証の意味が変わることを防ぐ"""
+    """Prevent duplicate or reversed dates from invalidating chronological checks."""
     if not dates:
         raise ValueError("Rolling-origin evaluation requires at least one forecast date.")
     if any(left >= right for left, right in zip(dates, dates[1:], strict=False)):
@@ -68,10 +68,11 @@ def build_rolling_origin_splits(
     dataset: ForecastDataset,
     plan: RollingOriginPlan,
 ) -> tuple[RollingOriginSplit, ...]:
-    """有効な予測日を単位として複数の時間順分割を構築する
+    """Build chronological splits over eligible forecast dates.
 
-    expandingでは先頭日を固定して学習標本を増やし、slidingでは学習日数を固定して
-    開始日を進める。検証期間は各評価期間の直前に置き、評価実績を学習へ混ぜない
+    Expanding windows fix the first date and add training samples. Sliding windows advance
+    the start at fixed length. Validation immediately precedes evaluation, keeping outcomes
+    out of training.
     """
     dates = dataset.dates
     _validate_dataset_dates(dates)
@@ -106,7 +107,7 @@ def build_rolling_origin_splits(
             raise AssertionError("Rolling-origin evaluation periods overlap unexpectedly.")
         prior_evaluation_dates.update(evaluation_dates)
 
-        # 単一起点と同じ分割関数を通し、期間境界の不変条件を2経路で実装しない
+        # Reuse the single-origin split function to enforce period boundaries in one place.
         training_mask, validation_mask, evaluation_mask = split_forecast_dataset(
             dataset,
             dates[training_stop - 1],

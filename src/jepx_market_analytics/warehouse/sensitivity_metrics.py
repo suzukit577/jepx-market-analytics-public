@@ -1,4 +1,4 @@
-"""市場実績とJEPX価格感応度の整合性および応答形状を集計する"""
+"""Summarize consistency and response shapes for JEPX prices and sensitivities."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from jepx_market_analytics.data.price_sensitivity import PriceSensitivityTable
 
 @dataclass(frozen=True)
 class PriceSensitivitySummary:
-    """価格感応度と現在の市場CSVを比較した全期間の品質・応答指標を表す"""
+    """Store full-period quality and response metrics against the current market CSV."""
 
     intervals: int
     system_price_difference_intervals: int
@@ -33,7 +33,7 @@ def summarize_price_sensitivity(
     sensitivity: PriceSensitivityTable,
     tolerance: float,
 ) -> PriceSensitivitySummary:
-    """同じ受渡コマを照合し、差を補正せずに集計する"""
+    """Compare identical delivery slots and summarize differences without adjusting them."""
     market_times = tuple(row.delivery_start for row in market.intervals)
     sensitivity_times = tuple(row.delivery_start for row in sensitivity.intervals)
     if market_times != sensitivity_times:
@@ -71,7 +71,8 @@ def summarize_price_sensitivity(
             for row in sensitivity.intervals
         ],
     )
-    # 公表値だけでは原因を特定できないため、単調でない行も補正せず件数を示す
+    # Count nonmonotone rows without adjusting them because published values alone cannot establish
+    # a cause.
     non_monotonic_sell = sum(
         not (
             row.system_price_yen_per_kwh

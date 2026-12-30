@@ -1,4 +1,4 @@
-"""naive、線形、勾配ブースティングによる翌日価格予測を実装する"""
+"""Implement naive, linear and gradient boosting forecasts for day-ahead prices."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.forecasting.contracts import ModelForecast
 
 
 def _reshape_daily(values: NDArray[np.float64], day_count: int) -> NDArray[np.float64]:
-    """表形式モデルの1列予測を日付×48コマへ戻す"""
+    """Reshape a single prediction column into days of 48 slots."""
     return np.asarray(values, dtype=np.float64).reshape(day_count, 48)
 
 
@@ -28,7 +28,7 @@ def build_naive_forecasts(
     training_dates: tuple[date, ...],
     training_targets: NDArray[np.float64],
 ) -> tuple[ModelForecast, ...]:
-    """前日、前週、曜日別中央値という解釈可能な比較基準を作る"""
+    """Build prior-day, prior-week and weekday median baselines."""
     index_by_name = {name: index for index, name in enumerate(feature_names)}
     previous_day = evaluation_features[:, :, index_by_name["target_price_lag_1d"]]
     previous_week = evaluation_features[:, :, index_by_name["target_price_lag_7d"]]
@@ -44,7 +44,7 @@ def build_naive_forecasts(
         )
         if not len(candidates):
             raise ValueError("Seasonal naive forecast has no matching training weekday.")
-        # 評価期間の実績を混ぜず、学習期間内の同曜日だけで外れ値に頑健な中央値を固定する
+        # Estimate a robust weekday median using matching training weekdays only.
         seasonal[day_index] = np.median(candidates, axis=0)
 
     return (
@@ -69,7 +69,7 @@ def fit_ridge(
     dropped_constant_feature_names: tuple[str, ...] = (),
     out_of_training_range_feature_names: tuple[str, ...] = (),
 ) -> ModelForecast:
-    """標準化したRidge回帰を、選択後の全開発期間で学習する"""
+    """Fit standardized Ridge regression on all development data after selection."""
     started = perf_counter()
     if refit_on_validation:
         training_features = np.concatenate((training_features, validation_features), axis=0)
@@ -108,9 +108,10 @@ def fit_lightgbm(
     dropped_constant_feature_names: tuple[str, ...] = (),
     out_of_training_range_feature_names: tuple[str, ...] = (),
 ) -> ModelForecast:
-    """同じ特徴量で条件付き分位点を学習し、中央値を点予測として返す"""
+    """Fit conditional quantiles on shared features and return the median as the point forecast."""
     started = perf_counter()
-    # NumPy 2系とLightGBMの境界では連続float32へ固定し、値分布によるnative側の不安定化を避ける
+    # Use contiguous float32 at the NumPy 2 and LightGBM boundary to avoid data-dependent native
+    # instability.
     training_matrix = np.ascontiguousarray(training_features, dtype=np.float32)
     training_target = np.ascontiguousarray(training_targets, dtype=np.float32)
     validation_matrix = np.ascontiguousarray(validation_features, dtype=np.float32)
@@ -131,7 +132,10 @@ def fit_lightgbm(
     }
 
     def fit_one(objective: str, *, alpha: float | None = None) -> LGBMRegressor:
-        """検証期間で反復数を選び、必要なら全開発期間へ同じ回数で再学習する"""
+        """
+        Select iterations on validation data and optionally refit all development data for that
+        count.
+        """
         options = dict(common)
         if alpha is not None:
             options["alpha"] = alpha

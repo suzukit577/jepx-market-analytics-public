@@ -1,4 +1,4 @@
-"""9エリア比較の固定結果をダッシュボード向けに検証する"""
+"""Validate pinned results for the nine-area dashboard."""
 
 from __future__ import annotations
 
@@ -62,13 +62,13 @@ _RISK_METHODS = {
 
 
 class StrictAreaModel(BaseModel):
-    """定義外の結果項目を公開画面へ混入させない"""
+    """Exclude undeclared fields from public results."""
 
     model_config = ConfigDict(extra="forbid")
 
 
 class ForecastWindow(StrictAreaModel):
-    """価格予測の学習・検証・評価境界を表す"""
+    """Define price forecast training, validation and evaluation boundaries."""
 
     delivery_start: date
     training_end: date
@@ -77,7 +77,7 @@ class ForecastWindow(StrictAreaModel):
 
 
 class RiskWindow(StrictAreaModel):
-    """ローリングVaRの入力・評価期間を表す"""
+    """Define input and evaluation periods for rolling VaR."""
 
     delivery_start: date
     delivery_end: date
@@ -88,7 +88,7 @@ class RiskWindow(StrictAreaModel):
 
 
 class AreaDescription(StrictAreaModel):
-    """1エリアの価格分布と自己相関を表す"""
+    """Represent price distribution and autocorrelation for one area."""
 
     area: AreaId
     observations: int = Field(gt=0)
@@ -101,7 +101,7 @@ class AreaDescription(StrictAreaModel):
 
 
 class AreaForecastMetric(StrictAreaModel):
-    """1エリア・1モデルの最終評価指標を表す"""
+    """Store final scores for one area and model."""
 
     area: AreaId
     model_name: AreaModel
@@ -114,7 +114,7 @@ class AreaForecastMetric(StrictAreaModel):
 
 
 class AreaRiskMetric(StrictAreaModel):
-    """1エリア・1方式・1水準のローリングVaR検証指標を表す"""
+    """Store rolling VaR scores for one area, method and level."""
 
     area: AreaId
     method: RiskMethod
@@ -129,7 +129,7 @@ class AreaRiskMetric(StrictAreaModel):
 
 
 class SourceSnapshot(StrictAreaModel):
-    """比較に使ったJEPX年度CSVの版を識別する"""
+    """Identify the fiscal-year JEPX CSV version used for comparison."""
 
     fiscal_year: int
     filename: str
@@ -139,7 +139,7 @@ class SourceSnapshot(StrictAreaModel):
 
 
 class AreaComparisonProvenance(StrictAreaModel):
-    """比較結果を入力DB・設定・年度CSVへ対応付ける"""
+    """Link comparison results to their database, settings and fiscal-year CSVs."""
 
     database_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
     config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -149,7 +149,7 @@ class AreaComparisonProvenance(StrictAreaModel):
 
 
 class AreaComparisonResult(StrictAreaModel):
-    """全国9エリアの分布、予測、リスク検証をまとめた固定結果を表す"""
+    """Combine distributions, forecasts and risk validation for the nine areas."""
 
     schema_version: Literal[2]
     analysis_id: Literal["area-comparison-v1"]
@@ -164,8 +164,8 @@ class AreaComparisonResult(StrictAreaModel):
 
     @model_validator(mode="after")
     def validate_coverage(self) -> Self:
-        """9エリアとモデル・リスク方式の必須組合せが揃うことを確認する"""
-        # 表と図の並びを固定し、実行ごとの集合順序に表示を依存させない
+        """Require all nine areas and every required model and risk method combination."""
+        # Fix table and chart ordering independently of set iteration.
         if self.areas != _AREA_ORDER:
             raise ValueError("Area comparison must preserve the canonical nine-area order.")
         if {row.area for row in self.descriptions} != set(self.areas):
@@ -178,7 +178,7 @@ class AreaComparisonResult(StrictAreaModel):
             raise ValueError("Area forecast metrics must be unique.")
         for area in self.areas:
             names = {model for current_area, model in forecast_keys if current_area == area}
-            # 地域差だけを比較できるよう、全エリアで候補集合を変えない
+            # Keep candidates identical across areas to isolate regional differences.
             if names != _FORECAST_MODELS:
                 raise ValueError(f"Forecast model coverage is incomplete for {area}.")
 
@@ -189,7 +189,7 @@ class AreaComparisonResult(StrictAreaModel):
             for method in _RISK_METHODS
             for level in (0.95, 0.99)
         }
-        # 欠けた方式や重複行があれば、方式間の横比較そのものが成立しない
+        # Missing methods or duplicate rows invalidate comparisons.
         if risk_keys != required_risk or len(risk_keys) != len(self.risk_metrics):
             raise ValueError("Area risk metrics must cover five methods at two levels.")
         return self

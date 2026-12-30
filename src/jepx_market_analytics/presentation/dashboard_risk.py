@@ -1,4 +1,4 @@
-"""既存の市場集計と、コマ間の依存を修正した翌日価格曲線の固定結果を結合する"""
+"""Combine market aggregates with pinned day-ahead curves corrected for dependence between slots."""
 
 import hashlib
 import json
@@ -6,12 +6,12 @@ from pathlib import Path
 
 from jepx_market_analytics.presentation.models import DashboardResult
 
-# 図の再生成に使う旧版と、配信する版の混在を防ぐため、公開済みの固定結果を指定する
+# Select published snapshots to avoid mixing old figure inputs with served results.
 _PATH_RISK_V3_SHA256 = "aa21f4a9a1b425ce0a55ecab430a5d6c2a16dd98c61bf1d196dc3cc250906c64"
 
 
 def apply_path_risk_v3(base: DashboardResult, path: Path) -> DashboardResult:
-    """入力を検査してから、固定時点とローリング検証の両方をv3にそろえる"""
+    """Validate inputs before aligning fixed and rolling evaluations to v3."""
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != _PATH_RISK_V3_SHA256:
@@ -60,7 +60,7 @@ def apply_path_risk_v3(base: DashboardResult, path: Path) -> DashboardResult:
             for row in backtest["summaries"]
         ],
     }
-    # コマ別のリスクと市場構造の注意書きは元の集計に従う
+    # Keep slot risk and market structure notes consistent with the original aggregates.
     other_notes = [
         note
         for note in base.limitations

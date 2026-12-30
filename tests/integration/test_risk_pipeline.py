@@ -1,4 +1,4 @@
-"""固定した合成JEPX入力から3方式のリスク計測結果を検査する"""
+"""Verify three risk estimates on pinned synthetic JEPX data."""
 
 import json
 from pathlib import Path

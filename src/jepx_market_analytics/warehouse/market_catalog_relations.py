@@ -1,4 +1,4 @@
-"""中核市場カタログへ掲載するrelationと1行の粒度を宣言する"""
+"""Declare core market catalog relations and their row granularity."""
 
 from jepx_market_analytics.warehouse.catalog_contracts import RelationSpec
 

@@ -1,4 +1,4 @@
-"""市場価格の分布、季節性、時系列依存、エリア相関を記述する"""
+"""Describe price distributions, seasonality, serial dependence and regional correlations."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class DistributionRow:
-    """対象系列について水準、散らばり、裾を共通の分位点で表す"""
+    """Summarize location, dispersion and tails with common quantiles."""
 
     series: str
     observation_count: int
@@ -43,7 +43,7 @@ class DistributionRow:
 
 @dataclass(frozen=True)
 class SeasonalRow:
-    """月、曜日、時間帯の1つの区分について価格分布を表す"""
+    """Describe prices for one month, weekday or time band."""
 
     dimension: str
     bucket: str
@@ -56,7 +56,7 @@ class SeasonalRow:
 
 @dataclass(frozen=True)
 class AreaCorrelationRow:
-    """2つのエリア価格について同時刻のPearson相関を表す"""
+    """Represent the contemporaneous Pearson correlation between two area prices."""
 
     area_left: str
     area_right: str
@@ -65,7 +65,7 @@ class AreaCorrelationRow:
 
 @dataclass(frozen=True)
 class ObservedDayPriceRow:
-    """集約前の1日48コマについて対象エリア価格とシステム価格を表す"""
+    """Pair area and system prices across the 48 slots of a day before aggregation."""
 
     delivery_date: date
     slot: int
@@ -74,10 +74,10 @@ class ObservedDayPriceRow:
 
 
 def _distribution(name: str, values: NDArray[np.float64]) -> DistributionRow:
-    """有限な1変量系列の分布要約を計算する"""
+    """Summarize the distribution of a finite univariate series."""
     centered = values - np.mean(values)
     scale = float(np.std(values))
-    # 定数系列では歪度が未定義になるため、公開JSONでNaNを出さず0として明示する
+    # Report undefined skewness for a constant series as zero to keep NaN out of public JSON.
     skewness = float(np.mean(np.power(centered / scale, 3))) if scale > 0.0 else 0.0
     quantiles = np.quantile(values, (0.01, 0.05, 0.5, 0.95, 0.99))
     return DistributionRow(
@@ -102,7 +102,7 @@ def _seasonal_row(
     values: NDArray[np.float64],
     spike_threshold: float,
 ) -> SeasonalRow:
-    """同一区分の観測値から中心、上側裾、スパイク率を計算する"""
+    """Compute central tendency, the upper tail and the spike rate within a group."""
     flattened = values.reshape(-1)
     return SeasonalRow(
         dimension=dimension,
@@ -120,7 +120,7 @@ def _seasonal_rows(
     prices: NDArray[np.float64],
     spike_threshold: float,
 ) -> list[SeasonalRow]:
-    """月、ISO曜日、6時間帯ごとに同じ指標を並べる"""
+    """Compare the same metrics by month, ISO weekday and six-hour band."""
     rows: list[SeasonalRow] = []
     months = np.asarray([current.month for current in dates])
     weekdays = np.asarray([current.isoweekday() for current in dates])
@@ -152,12 +152,12 @@ def _seasonal_rows(
 
 
 def _seasonal_residual(prices: NDArray[np.float64]) -> NDArray[np.float64]:
-    """同一コマの全期間平均を除き、単純な季節調整後系列を作る"""
+    """Subtract each slot's full-period mean for a simple seasonal adjustment."""
     return (prices - np.mean(prices, axis=0, keepdims=True)).reshape(-1)
 
 
 def _episode_lengths(mask: NDArray[np.bool_]) -> list[int]:
-    """連続する真値を1つの価格スパイク区間として長さを返す"""
+    """Return the length of each contiguous run of true spike indicators."""
     lengths: list[int] = []
     current = 0
     for selected in mask:
@@ -172,7 +172,7 @@ def _episode_lengths(mask: NDArray[np.bool_]) -> list[int]:
 
 
 def _area_correlations(area_prices: dict[str, NDArray[np.float64]]) -> list[AreaCorrelationRow]:
-    """9エリアの上三角相関を重複なく返す"""
+    """Return the upper triangle of the nine-area correlation matrix without duplicates."""
     rows: list[AreaCorrelationRow] = []
     for left_index, left in enumerate(AREA_IDS):
         for right in AREA_IDS[left_index + 1 :]:
@@ -195,7 +195,7 @@ def _observed_day_rows(
     target_prices: NDArray[np.float64],
     system_prices: NDArray[np.float64],
 ) -> list[ObservedDayPriceRow]:
-    """同じ受渡日の2系列を、欠落のない48コマの表示契約へ変換する"""
+    """Format both series for the same delivery day with all 48 slots present."""
     if target_prices.shape != (48,) or system_prices.shape != (48,):
         raise ValueError("Observed-day prices must contain exactly 48 intervals.")
     if not np.isfinite(target_prices).all() or not np.isfinite(system_prices).all():
@@ -212,7 +212,9 @@ def _observed_day_rows(
 
 
 def run_market_eda(config_path: Path) -> Path:
-    """固定した公開DuckDBから分布・季節性・依存を同一runへ保存する"""
+    """
+    Save distribution, seasonality and dependence results from the pinned public DuckDB in one run.
+    """
     started_at = datetime.now(UTC)
     config = load_market_eda_config(config_path)
     markets = {
@@ -230,7 +232,8 @@ def run_market_eda(config_path: Path) -> Path:
     flat_system = target.system_price.reshape(-1)
     flat_basis = target.area_basis.reshape(-1)
     flat_volume = target.matched_mwh.reshape(-1)
-    # 固定金額ではなく対象期間内の上位1%を記述し、価格制度変更による尺度差を避ける
+    # Use the top 1% over the period so changes in pricing rules do not distort a fixed monetary
+    # threshold.
     spike_threshold = float(np.quantile(flat_prices, 0.99))
     spike_lengths = _episode_lengths(flat_prices >= spike_threshold)
     residual = _seasonal_residual(prices)
@@ -245,14 +248,14 @@ def run_market_eda(config_path: Path) -> Path:
     correlation_rows = _area_correlations(
         {area: market.target_price for area, market in markets.items()}
     )
-    # 分析締切日の実観測を固定し、月次集約の背後にある30分粒度を図で確認できるようにする
+    # Show actual half-hour observations on the cutoff date alongside monthly aggregates.
     observed_day_rows = _observed_day_rows(
         target.dates[-1],
         target.target_price[-1],
         target.system_price[-1],
     )
 
-    # 全計算が終わってからrunを開始し、入力不備だけで未完了runを増やさない
+    # Start the run after computation so invalid inputs leave no incomplete runs.
     run = begin_artifact_run(
         config.output.run_dir,
         config.analysis_id,
@@ -294,5 +297,5 @@ def run_market_eda(config_path: Path) -> Path:
         },
     )
     run.complete({"analysis_id": config.analysis_id, **provenance})
-    logger.info("市場EDA結果を保存しました: run_id=%s", run_id)
+    logger.info("Saved market EDA results: run_id=%s", run_id)
     return output

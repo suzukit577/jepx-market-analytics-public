@@ -1,4 +1,4 @@
-"""前向き予測評価の凍結、期間境界、1回限りの採点契約を検査する"""
+"""Verify prospective locks, date boundaries and single-use scoring."""
 
 import json
 from datetime import UTC, date, datetime, timedelta
@@ -18,7 +18,7 @@ FORWARD_CONFIG = ROOT / "configs" / "forward" / "forecast-2026q4.toml"
 
 
 def _market(dates: tuple[date, ...]) -> DailyMarketData:
-    """指定日付と有限な48コマを持つ合成市場履歴を返す"""
+    """Generate synthetic dates with 48 finite prices each."""
     shape = (len(dates), 48)
     return DailyMarketData(
         dates=dates,
@@ -29,7 +29,7 @@ def _market(dates: tuple[date, ...]) -> DailyMarketData:
 
 
 def _dataset(dates: tuple[date, ...]) -> ForecastDataset:
-    """期間検査だけに必要な最小の予測datasetを返す"""
+    """Build a minimal forecast dataset for period checks."""
     return ForecastDataset(
         dates=dates,
         base_features=np.ones((len(dates), 48, 1)),
@@ -45,7 +45,7 @@ def _dataset(dates: tuple[date, ...]) -> ForecastDataset:
 def test_freeze_records_inputs_only_before_first_bid_deadline(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """締切直前の条件を保存し、締切以降の条件は保存と読込みの両方で拒否する"""
+    """Save settings immediately before the deadline and reject writes and reads at or after it."""
     config = load_forecast_config(FORWARD_CONFIG, verify_database=False)
     training_dates = tuple(
         config.window.delivery_start + timedelta(days=offset)
@@ -73,7 +73,7 @@ def test_freeze_records_inputs_only_before_first_bid_deadline(
     assert len(lock.holiday_snapshot_sha256) == 64
     assert len(lock.jepx_calendar_snapshot_sha256) == 64
     assert forward._load_lock(lock_path) == lock
-    # 初回受渡日の前日10時（日本時間）はUTCの1時にあたる
+    # The 10 a.m. JST deadline before first delivery corresponds to 01:00 UTC.
     for hour in (1, 2):
         late_path = tmp_path / f"late-{hour}.json"
         with pytest.raises(ValueError, match="bid deadline"):
@@ -109,7 +109,7 @@ def test_scoring_requires_the_whole_frozen_evaluation_period(
     planned_end: date,
     message: str | None,
 ) -> None:
-    """90日以上を確保し、事前に決めた最初と最後の受渡日を両方含める"""
+    """Require at least 90 days including both preregistered endpoints."""
     config = load_forecast_config(FORWARD_CONFIG, verify_database=False)
     training_dates = tuple(
         config.window.delivery_start + timedelta(days=offset)
@@ -158,7 +158,7 @@ def test_scoring_requires_the_whole_frozen_evaluation_period(
 
 
 def test_scoring_rejects_a_lock_already_present_in_completed_run(tmp_path: Path) -> None:
-    """同じlock hashを持つ完了runを2回目の採点に使わない"""
+    """Reject rescoring a completed run with the same lock hash."""
     run = tmp_path / "price-forecast-forward-v1-20270102T000000Z-12345678"
     run.mkdir()
     (run / "run.json").write_text(
@@ -172,7 +172,7 @@ def test_scoring_rejects_a_lock_already_present_in_completed_run(tmp_path: Path)
 
 @pytest.mark.parametrize("content", [b"{", b"[]", b"\xff"])
 def test_unreadable_run_blocks_repeat_scoring_check(tmp_path: Path, content: bytes) -> None:
-    """過去の採点の有無を判定できない場合は再実行を止める"""
+    """Stop when previous scoring status cannot be determined."""
     run = tmp_path / "previous"
     run.mkdir()
     (run / "run.json").write_bytes(content)
@@ -183,7 +183,7 @@ def test_unreadable_run_blocks_repeat_scoring_check(tmp_path: Path, content: byt
 def test_forward_summary_uses_scoring_database(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """評価期間を追加したDBの指紋を要約と完了記録で一致させる"""
+    """Match the extended database fingerprint in both summary and completion record."""
     from jepx_market_analytics.forecasting import pipeline
 
     config = load_forecast_config(FORWARD_CONFIG, verify_database=False)

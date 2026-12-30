@@ -1,4 +1,4 @@
-"""市場因子の価格変化を線形ポジションの損失へ換算する"""
+"""Convert market factor price changes to losses on a linear position."""
 
 from __future__ import annotations
 
@@ -15,14 +15,14 @@ FloatVector = NDArray[np.float64]
 
 @dataclass(frozen=True)
 class LinearExposure:
-    """市場因子の価格変化へ割り当てるMWh単位の数量を表す"""
+    """Assign quantities in MWh to market factor price changes."""
 
     name: str
     factor_ids: tuple[str, ...]
     weights_mwh: tuple[float, ...]
 
     def __post_init__(self) -> None:
-        """曖昧な空ポジションと、計算不能なエクスポージャー係数を拒否する"""
+        """Reject empty positions and unusable exposure coefficients."""
         if not self.name.strip() or not self.factor_ids:
             raise ValueError("Exposure name and factor_ids must not be empty.")
         if len(self.factor_ids) != len(self.weights_mwh):
@@ -36,7 +36,7 @@ class LinearExposure:
 
 
 def area_purchase_exposure(area: str, quantity_mwh: float = 1.0) -> LinearExposure:
-    """エリア価格上昇を損失とする比較用の単位購入ポジションを作る"""
+    """Construct a unit purchase position where rising area prices produce losses."""
     if not math.isfinite(quantity_mwh) or quantity_mwh <= 0.0:
         raise ValueError("quantity_mwh must be finite and positive.")
     return LinearExposure(
@@ -47,7 +47,7 @@ def area_purchase_exposure(area: str, quantity_mwh: float = 1.0) -> LinearExposu
 
 
 def factor_weights(changes: FactorChanges, exposure: LinearExposure) -> FloatVector:
-    """分析行列の列順へ数量係数を合わせ、存在しない因子を拒否する"""
+    """Align volume coefficients with matrix columns and reject absent factors."""
     index = {factor_id: position for position, factor_id in enumerate(changes.factor_ids)}
     unknown = set(exposure.factor_ids) - set(index)
     if unknown:
@@ -59,19 +59,19 @@ def factor_weights(changes: FactorChanges, exposure: LinearExposure) -> FloatVec
 
 
 def linear_losses(changes: FactorChanges, exposure: LinearExposure) -> FloatVector:
-    """円/kWhの因子変化とMWh数量から円建て損失変化を計算する"""
-    # 1 MWh = 1,000 kWhなので、単位変換を評価式に閉じ込めて二重換算を防ぐ
+    """Compute loss changes in yen from factor changes in yen/kWh and volumes in MWh."""
+    # Convert 1 MWh to 1,000 kWh in the valuation formula only to avoid double conversion.
     return changes.values_yen_per_kwh @ factor_weights(changes, exposure) * 1_000.0
 
 
 def cumulative_purchase_cost_yen(price_path: ArrayLike, mwh_per_interval: float) -> float:
-    """48コマの価格経路と一様な購入量から翌日の累積購入コストを求める"""
+    """Calculate next-day cumulative purchase cost from 48 prices and a uniform volume."""
     prices = np.asarray(price_path, dtype=np.float64)
     if prices.shape != (48,) or not np.isfinite(prices).all():
         raise ValueError("Price path must contain 48 finite intervals.")
     if not math.isfinite(mwh_per_interval) or mwh_per_interval <= 0.0:
         raise ValueError("mwh_per_interval must be finite and positive.")
-    # 購入量を全コマで固定し、過程間の差が価格分布だけに由来するようにする
+    # Fix purchase quantity across all slots to isolate differences in price distributions.
     return float(np.sum(prices) * mwh_per_interval * 1_000.0)
 
 
@@ -80,11 +80,11 @@ def cumulative_purchase_losses_yen(
     reference_price_path: ArrayLike,
     mwh_per_interval: float,
 ) -> FloatVector:
-    """複数の48コマ価格経路を直前日基準の累積購入コスト損失へ換算する"""
+    """Convert 48-slot paths to cumulative purchase losses relative to the previous day."""
     paths = np.asarray(price_paths, dtype=np.float64)
     if paths.ndim != 2 or paths.shape[1] != 48 or not np.isfinite(paths).all():
         raise ValueError("Price paths must be a finite matrix with 48 intervals per path.")
     reference_cost = cumulative_purchase_cost_yen(reference_price_path, mwh_per_interval)
-    # 基準コストとシナリオコストで同じ数量・単位換算を使い、符号規約を固定する
+    # Apply the same quantities, units and sign convention to reference and scenario costs.
     simulated_costs = np.sum(paths, axis=1) * mwh_per_interval * 1_000.0
     return np.asarray(simulated_costs - reference_cost, dtype=np.float64)

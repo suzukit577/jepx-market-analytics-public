@@ -1,1 +1,1 @@
-"""市場集計、DuckDB、SQL規約を確認する単体テスト"""
+"""Test market aggregation, DuckDB and SQL conventions."""

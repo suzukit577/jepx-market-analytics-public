@@ -1,4 +1,4 @@
-"""公式祝休日とJEPX公表カレンダーを統合したマスタを検査する"""
+"""Test the combined holiday and JEPX calendar."""
 
 from datetime import date
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.core.calendar import (
 
 
 def test_public_holiday_matches_jepx_forward_daytime_exclusion() -> None:
-    """JEPX公表カレンダーの祝日区分を先渡昼間型の受渡可否へ反映する"""
+    """Apply JEPX holiday categories to daytime forward delivery eligibility."""
     calendar = market_calendar_day(date(2026, 10, 12))
 
     assert calendar.holiday_name == "スポーツの日"
@@ -26,7 +26,7 @@ def test_public_holiday_matches_jepx_forward_daytime_exclusion() -> None:
 
 
 def test_weekend_and_holiday_are_independent_calendar_dimensions() -> None:
-    """通常の土曜と平日の振替休日を同じ理由の休日として扱わない"""
+    """Distinguish ordinary Saturdays from weekday substitute holidays."""
     saturday = market_calendar_day(date(2026, 10, 10))
     substitute = market_calendar_day(date(2026, 5, 6))
 
@@ -38,7 +38,7 @@ def test_weekend_and_holiday_are_independent_calendar_dimensions() -> None:
 
 
 def test_jepx_other_exclusion_is_not_inferred_from_public_holidays() -> None:
-    """JEPX固有のその他除外日を内閣府祝日とは別の区分で保持する"""
+    """Keep JEPX-specific exclusions separate from Cabinet Office holidays."""
     excluded = market_calendar_day(date(2026, 5, 1))
     ordinary = market_calendar_day(date(2026, 5, 7))
 
@@ -50,7 +50,7 @@ def test_jepx_other_exclusion_is_not_inferred_from_public_holidays() -> None:
 
 
 def test_calendar_features_have_one_canonical_order() -> None:
-    """予測実装間で共有する列名と祝休日フラグの順序を固定する"""
+    """Fix the order of column names and holiday flags across forecast implementations."""
     values = calendar_feature_values(date(2026, 10, 12))
 
     assert len(values) == len(CALENDAR_FEATURE_NAMES)
@@ -63,7 +63,7 @@ def test_calendar_features_have_one_canonical_order() -> None:
 
 
 def test_market_calendar_returns_every_calendar_day() -> None:
-    """祝休日を飛ばさず、公式市場区分を持つ連続したマスタ行を返す"""
+    """Return consecutive calendar rows with official market categories including holidays."""
     rows = market_calendar(date(2026, 5, 1), date(2026, 5, 7))
 
     assert [row.calendar_date for row in rows] == [
@@ -87,7 +87,7 @@ def test_market_calendar_returns_every_calendar_day() -> None:
 
 
 def test_jepx_calendar_preserves_every_published_other_exclusion() -> None:
-    """年度公開スケジュールの「その他」を祝日から推測せず固定する"""
+    """Pin other exclusions from the fiscal-year schedule without inferring them from holidays."""
     rows = market_calendar(date(2023, 1, 1), date(2027, 12, 31))
     observed = {
         row.calendar_date for row in rows if row.jepx_forward_daytime_exclusion_type == "other"
@@ -119,7 +119,7 @@ def test_jepx_calendar_preserves_every_published_other_exclusion() -> None:
 
 
 def test_jepx_calendar_covers_weekends_and_weekday_holidays() -> None:
-    """公式区分の週末と平日祝日が全対象日で欠けないことを検査する"""
+    """Require official weekend and weekday holiday classifications across the full period."""
     rows = market_calendar(date(2023, 1, 1), date(2027, 12, 31))
 
     for row in rows:
@@ -130,7 +130,7 @@ def test_jepx_calendar_covers_weekends_and_weekday_holidays() -> None:
 
 
 def test_calendar_provenance_identifies_both_fixed_snapshots() -> None:
-    """分析成果物が暦版、祝休日、JEPXカレンダーsnapshotを明示できる"""
+    """Record calendar version, holidays and JEPX snapshots in analysis outputs."""
     provenance = calendar_provenance()
 
     assert provenance["market_calendar_version"] == "2026-10-12.1"
@@ -139,6 +139,6 @@ def test_calendar_provenance_identifies_both_fixed_snapshots() -> None:
 
 
 def test_calendar_rejects_dates_outside_fixed_official_snapshot() -> None:
-    """未公表年の祝日を規則から推測せず、snapshot更新を要求する"""
+    """Require a snapshot update for unpublished years without inferring holidays."""
     with pytest.raises(ValueError, match="outside the fixed official holiday snapshot"):
         market_calendar_day(date(2028, 1, 1))

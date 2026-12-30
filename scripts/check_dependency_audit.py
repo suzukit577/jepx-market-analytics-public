@@ -1,4 +1,7 @@
-"""pip-audit の終了コードと検出結果を照合し、期限内の未修正の指摘だけを警告にする"""
+"""
+Match pip-audit findings to its exit code and warn only for unpatched findings within the approved
+period.
+"""
 
 import json
 import sys
@@ -14,7 +17,10 @@ TEMPORARY_WARNINGS = {
 
 
 def check_audit(report: dict[str, Any], status: int, today: date) -> bool:
-    """監査漏れや終了コードの不一致があれば、警告対象だけを検出した場合でも失敗とする"""
+    """
+    Fail on incomplete coverage or an inconsistent exit code even if all findings qualify for
+    warnings.
+    """
     dependencies = report["dependencies"]
     if not isinstance(dependencies, list) or not dependencies:
         raise ValueError("No dependencies in pip-audit report")

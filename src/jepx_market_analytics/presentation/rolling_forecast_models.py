@@ -1,4 +1,4 @@
-"""複数起点の予測比較図が受け入れる固定結果の契約を定義する"""
+"""Define the multi-origin forecast comparison figure inputs."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ type LearnedRollingModelName = Literal["ridge", "lightgbm", "mlp"]
 
 
 class RollingPlan(StrictModel):
-    """複数起点で共有する日数と学習窓方式を表す"""
+    """Specify shared window lengths and training window type."""
 
     initial_training_days: int = Field(gt=0)
     validation_days: int = Field(gt=0)
@@ -33,7 +33,7 @@ class RollingPlan(StrictModel):
 
 
 class RollingFeatureDiagnostics(StrictModel):
-    """学習期間だけで確定したモデル入力列と除外理由を検査する"""
+    """Check input columns and exclusion reasons determined on training data alone."""
 
     model_name: LearnedRollingModelName
     input_feature_names: tuple[str, ...] = Field(min_length=1)
@@ -43,7 +43,7 @@ class RollingFeatureDiagnostics(StrictModel):
 
     @model_validator(mode="after")
     def validate_feature_groups(self) -> Self:
-        """採用列と除外列が重複した不完全な診断を表示へ渡さない"""
+        """Reject diagnostics with overlapping retained and excluded columns before display."""
         selected = set(self.input_feature_names)
         dropped_nonfinite = set(self.dropped_nonfinite_feature_names)
         dropped_constant = set(self.dropped_constant_feature_names)
@@ -57,7 +57,7 @@ class RollingFeatureDiagnostics(StrictModel):
 
 
 class RollingOrigin(StrictModel):
-    """1つの評価起点に対応する学習、検証、評価期間を表す"""
+    """Define training, validation and evaluation periods at one origin."""
 
     origin_index: int = Field(ge=0)
     training_period: tuple[date, date]
@@ -68,7 +68,7 @@ class RollingOrigin(StrictModel):
 
 
 class RollingModelSummary(StrictModel):
-    """モデルの起点別MAEと順位の安定性を表す"""
+    """Represent a model's MAE and rank stability across origins."""
 
     model_name: RollingModelName
     origin_count: int = Field(gt=0)
@@ -83,7 +83,9 @@ class RollingModelSummary(StrictModel):
 
 
 class RollingLossComparison(StrictModel):
-    """前日同コマ基準に対する日次損失差の信頼区間を表す"""
+    """
+    Store a confidence interval for daily loss differences from the prior-day same-slot baseline.
+    """
 
     reference_model: Literal["naive_previous_day"]
     candidate_model: RollingModelName
@@ -101,7 +103,7 @@ class RollingLossComparison(StrictModel):
 
 
 class RollingForecastFigureResult(StrictModel):
-    """複数起点の予測結果を公開文書用図の入力として検査する"""
+    """Validate multi-origin forecast results for documentation figures."""
 
     analysis_id: Literal["price-forecast-rolling-v1"]
     database_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -114,7 +116,7 @@ class RollingForecastFigureResult(StrictModel):
 
     @model_validator(mode="after")
     def validate_complete_comparison(self) -> Self:
-        """6モデル、全起点、基準を除く5比較がそろうことを保証する"""
+        """Require six models, all origins and five nonbaseline comparisons."""
         expected = set(self.model_names)
         if len(expected) != 6 or {row.model_name for row in self.model_stability} != expected:
             raise ValueError("Rolling forecast must contain six unique models.")

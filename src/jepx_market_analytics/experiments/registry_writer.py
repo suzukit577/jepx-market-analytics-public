@@ -1,4 +1,4 @@
-"""走査済みrunをDuckDBの列順へ変換し、1つのtransactionで全置換する"""
+"""Map scanned runs to DuckDB column order and replace all rows in a single transaction."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from jepx_market_analytics.experiments.contracts import IndexedRun
 
 
 def _run_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ...]]:
-    """run契約をexperiment_runの列順へ変換する"""
+    """Map a run to experiment_run column order."""
     return [
         (
             item.run.run_id,
@@ -36,7 +36,7 @@ def _run_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ...]]:
 
 
 def _artifact_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ...]]:
-    """成果物契約をexperiment_artifactの列順へ変換する"""
+    """Map an artifact to experiment_artifact column order."""
     return [
         (
             artifact.run_id,
@@ -53,7 +53,7 @@ def _artifact_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ...
 
 
 def _parameter_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ...]]:
-    """パラメーター契約をexperiment_parameterの列順へ変換する"""
+    """Map a parameter to experiment_parameter column order."""
     return [
         (
             parameter.run_id,
@@ -70,7 +70,7 @@ def _parameter_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ..
 
 
 def _metric_rows(indexed_runs: Sequence[IndexedRun]) -> list[tuple[object, ...]]:
-    """指標契約をexperiment_metricの列順へ変換する"""
+    """Map a metric to experiment_metric column order."""
     return [
         (
             metric.run_id,
@@ -89,7 +89,7 @@ def replace_registry(
     connection: duckdb.DuckDBPyConnection,
     indexed_runs: Sequence[IndexedRun],
 ) -> None:
-    """全テーブルを原子的に置換し、失敗時は直前の台帳を残す"""
+    """Replace all tables atomically and preserve the previous index on failure."""
     query_begin = "BEGIN;"
     query_delete_metrics = "DELETE FROM experiment_metric;"
     query_delete_parameters = "DELETE FROM experiment_parameter;"

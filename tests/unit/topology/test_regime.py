@@ -1,4 +1,4 @@
-"""遅延埋め込み点群とRips H1の合成信号上の挙動を検査する"""
+"""Test delay embeddings and Rips H1 on synthetic signals."""
 
 from datetime import date, timedelta
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.topology.regime import (
 
 
 def test_periodic_signal_has_more_persistent_loop_than_noise() -> None:
-    """周期信号の主要な1次穴が、同じ長さの乱数系列より長く残る"""
+    """Expect the main loop of a periodic signal to outlast loops in equally long noise."""
     time = np.arange(14 * 48, dtype=np.float64)
     periodic = np.sin(2.0 * np.pi * time / 48.0)
     noise = np.random.default_rng(577).normal(size=len(time))
@@ -25,7 +25,7 @@ def test_periodic_signal_has_more_persistent_loop_than_noise() -> None:
 
 
 def test_delay_embedding_uses_only_past_coordinates() -> None:
-    """各点が現在値と指定lagの過去値だけを含むことを確かめる"""
+    """Check that each point contains only current and specified lagged values."""
     series = np.arange(10, dtype=np.float64)
 
     cloud = delay_embedding(series, dimension=3, delay=2, stride=2)
@@ -34,7 +34,7 @@ def test_delay_embedding_uses_only_past_coordinates() -> None:
 
 
 def test_regime_windows_do_not_cross_missing_dates() -> None:
-    """欠損日の前後を連続系列として結ばず、連続した履歴窓だけを返す"""
+    """Return only contiguous windows without bridging missing days."""
     all_dates = tuple(date(2026, 1, 1) + timedelta(days=index) for index in range(8))
     dates = all_dates[:3] + all_dates[4:]
     prices = np.tile(np.arange(48, dtype=np.float64), (len(dates), 1))

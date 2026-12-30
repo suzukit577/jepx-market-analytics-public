@@ -1,4 +1,4 @@
-"""予測特徴量の形、時間境界、Persistent Homologyを検査する"""
+"""Test feature shapes, time boundaries and persistent homology."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from jepx_market_analytics.forecasting.topology import summarize_persistence
 
 
 def _market(day_count: int, *, final_shift: float = 0.0) -> DailyMarketData:
-    """日次trendと日内cycleを持つ決定論的な合成市場を作る"""
+    """Create a deterministic market with daily trends and intraday cycles."""
     dates = tuple(date(2024, 1, 1) + timedelta(days=index) for index in range(day_count))
     day = np.arange(day_count, dtype=np.float64)[:, np.newaxis]
     slot = np.arange(48, dtype=np.float64)[np.newaxis, :]
@@ -28,7 +28,7 @@ def _market(day_count: int, *, final_shift: float = 0.0) -> DailyMarketData:
 
 
 def _settings() -> ForecastFeatures:
-    """前日・前週と短いローリング窓を含むテスト設定を返す"""
+    """Configure prior-day and prior-week lags and short rolling windows."""
     return ForecastFeatures(
         target_area="tokyo",
         lag_days=[1, 7],
@@ -38,7 +38,7 @@ def _settings() -> ForecastFeatures:
 
 
 def test_features_exclude_current_day_observations() -> None:
-    """予測対象日の価格を変えても、その日の入力特徴は変わらない"""
+    """Changing target-day prices must leave that day's inputs unchanged."""
     baseline = build_forecast_dataset(_market(25), _settings())
     shifted = build_forecast_dataset(_market(25, final_shift=1000.0), _settings())
     np.testing.assert_allclose(baseline.base_features[-1], shifted.base_features[-1])
@@ -47,7 +47,7 @@ def test_features_exclude_current_day_observations() -> None:
 
 
 def test_dataset_keeps_one_daily_sequence_of_48_intervals() -> None:
-    """全予測モデルが同じ日付・48コマを共有する"""
+    """Align dates and all 48 slots across forecasting models."""
     dataset = build_forecast_dataset(_market(25), _settings())
     assert dataset.base_features.shape[:2] == (13, 48)
     assert dataset.targets.shape == (13, 48)
@@ -67,7 +67,10 @@ def test_dataset_keeps_one_daily_sequence_of_48_intervals() -> None:
 
 
 def test_area_study_can_skip_unused_topology_computation() -> None:
-    """全国比較で使わない位相特徴をゼロ列として明示し、基本特徴を維持する"""
+    """
+    Represent unused topology in national comparisons with zero columns while retaining baseline
+    features.
+    """
     dataset = build_forecast_dataset(_market(25), _settings(), include_topology=False)
 
     assert dataset.topology_features.shape == (13, 0)
@@ -76,7 +79,7 @@ def test_area_study_can_skip_unused_topology_computation() -> None:
 
 
 def test_circle_has_longer_one_dimensional_persistence_than_line() -> None:
-    """閉路を持つ点群のH1最大寿命が直線点群より大きくなる"""
+    """Expect a loop to have a longer maximum H1 lifetime than a line."""
     angle = np.linspace(0.0, 2.0 * np.pi, 20, endpoint=False)
     circle = np.column_stack((np.cos(angle), np.sin(angle)))
     line = np.column_stack((np.linspace(-1.0, 1.0, 20), np.zeros(20)))
@@ -86,7 +89,7 @@ def test_circle_has_longer_one_dimensional_persistence_than_line() -> None:
 
 
 def test_fundamentals_use_only_configured_historical_lags() -> None:
-    """予測対象日と直前日の実績を変えても安全なlag特徴は変わらない"""
+    """Keep eligible lags invariant to changes on the forecast day and preceding day."""
     from jepx_market_analytics.forecasting.fundamentals import DailyFundamentalsData
 
     market = _market(40)
@@ -114,7 +117,7 @@ def test_fundamentals_use_only_configured_historical_lags() -> None:
 
 
 def test_fundamental_selection_uses_training_period_only() -> None:
-    """学習中に定数だった列を、評価期間で変動してもモデル入力へ採用しない"""
+    """Exclude training constants even if they vary during evaluation."""
     values = np.ones((4, 48, 2), dtype=np.float64)
     values[:2, :, 0] = np.arange(96, dtype=np.float64).reshape(2, 48)
     values[2:, :, 1] = 100.0
@@ -141,7 +144,7 @@ def test_fundamental_selection_uses_training_period_only() -> None:
 
 
 def test_future_fundamental_missing_day_is_removed_from_every_model() -> None:
-    """学習時に採用した外生列の将来欠測日を比較標本全体から除外する"""
+    """Drop future dates with missing selected exogenous inputs from all comparison samples."""
     values = np.arange(4 * 48, dtype=np.float64).reshape(4, 48, 1)
     values[-1, 0, 0] = np.nan
     dataset = ForecastDataset(

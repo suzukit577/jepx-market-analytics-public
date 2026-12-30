@@ -1,4 +1,4 @@
-"""年度内の30分刻みと、取得した元データを変更しないことを検証する"""
+"""Verify fiscal-year half-hour spacing and preservation of original downloads."""
 
 import csv
 import io
@@ -62,7 +62,7 @@ def test_fiscal_grid_and_separate_availability(annual_csv: bytes, tmp_path: Path
 )
 def test_bad_csv_fails_without_repair(annual_csv: bytes, mutation: str) -> None:
     rows = list(csv.reader(io.StringIO(annual_csv.decode("cp932"))))
-    # 並べ替えや補完は提供形式の変化を隠すため、欠陥を修復せず取り込みを停止する
+    # Stop ingestion on defects because sorting or filling gaps could conceal format changes.
     if mutation == "header":
         rows[0][5] = "price"
     elif mutation == "missing":
@@ -102,7 +102,7 @@ def test_invalid_encoding_and_empty_response_fail() -> None:
 
 
 def test_extreme_prices_are_retained(annual_csv: bytes) -> None:
-    # 有限の極端値はモデリング上の証拠なので、構造検証で除外しない
+    # Preserve finite extremes as modeling evidence during structural checks.
     payload = annual_csv.replace(b",9.50,", b",1000000.00,", 1)
     table = parse_annual_csv(payload, 2023)
     assert table.days[date(2023, 4, 1)][0].price_yen_per_kwh == 1000000.0
@@ -119,7 +119,7 @@ def test_hash_mismatch_fails_and_leaves_raw_untouched(jepx_source_config_path: P
 
 
 def test_partial_year_ignores_later_appends(partial_jepx_config: JepxDataConfig) -> None:
-    """締切後に追記された年度CSVから、固定した初日の入力を再現する"""
+    """Recover pinned first-day inputs after later appends to the fiscal-year CSV."""
     prices, price_records = load_prices(partial_jepx_config)
     market, market_records = load_market_data(partial_jepx_config)
     assert tuple(prices.days) == (date(2023, 4, 1),)
@@ -131,7 +131,7 @@ def test_partial_year_ignores_later_appends(partial_jepx_config: JepxDataConfig)
 def test_partial_year_rejects_revision_before_cutoff(
     partial_jepx_config: JepxDataConfig,
 ) -> None:
-    """締切以前の値が変わった場合は、追記として受け入れず停止する"""
+    """Reject edits to previously pinned rows when checking later appends."""
     raw = partial_jepx_config.raw_dir / "spot_summary_2023.csv"
     revised = raw.read_bytes().replace(b",9.50,", b",9.51,", 1)
     raw.write_bytes(revised)

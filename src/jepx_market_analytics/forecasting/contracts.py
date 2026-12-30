@@ -1,4 +1,4 @@
-"""予測モデル間で共有する入出力契約を定義する"""
+"""Define shared forecast model inputs and outputs."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 
 @dataclass(frozen=True)
 class ModelForecast:
-    """1つのモデルが出した点予測、分位点予測、学習時間を保持する"""
+    """Store point and quantile forecasts and training time for one model."""
 
     model_name: str
     point: NDArray[np.float64]

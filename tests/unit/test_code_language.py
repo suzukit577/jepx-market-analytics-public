@@ -1,4 +1,4 @@
-"""Pythonのdocstringと通常コメントを日本語で書く規則を検査する"""
+"""Check English Python docstrings and explanatory comments."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import io
 import re
 import tokenize
 from collections.abc import Iterator
+from itertools import pairwise
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,25 +21,37 @@ DIRECTIVE_PATTERN = re.compile(
 
 
 def _python_files() -> Iterator[Path]:
-    """公開対象の本体、テスト、保守用スクリプトを順に返す"""
+    """Yield published source, tests and maintenance scripts in order."""
     for directory in SOURCE_ROOTS:
         yield from sorted(directory.rglob("*.py"))
 
 
 def _definitions(tree: ast.AST) -> Iterator[ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef]:
-    """docstringを持ち得る関数とクラスを構文木から返す"""
+    """Find functions and classes eligible for docstrings in the syntax tree."""
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             yield node
 
 
 def _requires_definition_docstring(path: Path) -> bool:
-    """本体と保守用スクリプトだけを、全定義docstringの必須対象にする"""
+    """Require every definition to carry a docstring only in source and maintenance scripts."""
     return any(path.is_relative_to(root) for root in REQUIRED_DEFINITION_DOCSTRING_ROOTS)
 
 
+def _has_english_text(text: str) -> bool:
+    """Require Latin letters and reject Japanese text in developer explanations."""
+    return re.search(r"[A-Za-z]", text) is not None and not JAPANESE_PATTERN.search(text)
+
+
+def test_language_check_distinguishes_english_text_from_japanese_and_empty_notes() -> None:
+    for text in ("Verify hourly demand.", "# Use JST.", "Report ΔMAE in ¥/kWh."):
+        assert _has_english_text(text)
+    for text in ("", "123", "# 需要を確認する", "Use 前日 for comparison."):
+        assert not _has_english_text(text)
+
+
 def test_tool_directives_are_excluded() -> None:
-    """Pythonのツールが解釈するコメント構文を言語検査から除外する"""
+    """Exclude Python tool directives from language checks."""
     directives = (
         "#!/usr/bin/env python",
         "# -*- coding: utf-8 -*-",
@@ -50,30 +63,49 @@ def test_tool_directives_are_excluded() -> None:
     assert all(DIRECTIVE_PATTERN.match(comment) for comment in directives)
 
 
-def test_docstrings_are_written_in_japanese() -> None:
-    """モジュールと本体の定義を日本語で説明する"""
+def test_docstrings_follow_english_conventions() -> None:
+    """Check module and source definition documentation for English text."""
     issues: list[str] = []
     for path in _python_files():
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         module_docstring = ast.get_docstring(tree, clean=False)
         if path.name != "__init__.py" and module_docstring is None:
             issues.append(f"{path.relative_to(ROOT)}: module docstring is missing")
-        elif module_docstring and not JAPANESE_PATTERN.search(module_docstring):
-            issues.append(f"{path.relative_to(ROOT)}: module docstring is not Japanese")
+        elif module_docstring is not None and not _has_english_text(module_docstring):
+            issues.append(f"{path.relative_to(ROOT)}: module docstring needs English text")
 
         for node in _definitions(tree):
             docstring = ast.get_docstring(node, clean=False)
             if docstring is None and _requires_definition_docstring(path):
                 location = f"{path.relative_to(ROOT)}:{node.lineno}"
                 issues.append(f"{location}: {node.name} has no docstring")
-            elif docstring and not JAPANESE_PATTERN.search(docstring):
+            elif docstring is not None and not _has_english_text(docstring):
                 location = f"{path.relative_to(ROOT)}:{node.lineno}"
-                issues.append(f"{location}: {node.name} is not Japanese")
+                issues.append(f"{location}: {node.name} needs English text")
     assert not issues, "Invalid docstrings:\n" + "\n".join(issues)
 
 
-def test_inline_comments_are_written_in_japanese() -> None:
-    """ツール向けの指示を除き、通常コメントを日本語で記述する"""
+def test_attribute_docstrings_follow_english_conventions() -> None:
+    """Check documentation strings after assignments, which ast.get_docstring omits."""
+    issues: list[str] = []
+    for path in _python_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for owner in (tree, *_definitions(tree)):
+            for assignment, note in pairwise(owner.body):
+                if not isinstance(assignment, (ast.Assign, ast.AnnAssign)):
+                    continue
+                if not isinstance(note, ast.Expr) or not isinstance(note.value, ast.Constant):
+                    continue
+                text = note.value.value
+                if isinstance(text, str) and (
+                    not _has_english_text(text) or text.rstrip().endswith("。")
+                ):
+                    issues.append(f"{path.relative_to(ROOT)}:{note.lineno}")
+    assert not issues, "Invalid attribute documentation:\n" + "\n".join(issues)
+
+
+def test_comments_follow_english_conventions() -> None:
+    """Check explanatory comments for English text while exempting tool directives."""
     issues: list[str] = []
     for path in _python_files():
         text = path.read_text(encoding="utf-8")
@@ -81,14 +113,14 @@ def test_inline_comments_are_written_in_japanese() -> None:
         for token in tokens:
             if token.type != tokenize.COMMENT or DIRECTIVE_PATTERN.match(token.string):
                 continue
-            # ツール向けの指示以外は、短いコメントでも日本語で判断理由を残す
-            if not JAPANESE_PATTERN.search(token.string):
+            # Check brief explanations too while preserving tool directives.
+            if not _has_english_text(token.string):
                 issues.append(f"{path.relative_to(ROOT)}:{token.start[0]}: {token.string}")
-    assert not issues, "Non-Japanese comments:\n" + "\n".join(issues)
+    assert not issues, "Comments needing English text:\n" + "\n".join(issues)
 
 
-def test_japanese_documentation_omits_terminal_periods() -> None:
-    """日本語docstringと通常コメントの末尾に句点を置かない"""
+def test_documentation_omits_terminal_japanese_periods() -> None:
+    """Check that docstrings and ordinary comments omit Japanese terminal periods."""
     issues: list[str] = []
     for path in _python_files():
         text = path.read_text(encoding="utf-8")

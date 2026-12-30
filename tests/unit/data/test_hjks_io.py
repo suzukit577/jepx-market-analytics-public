@@ -1,4 +1,4 @@
-"""HJKS公開フォームからの取得と、取得版を固定する記録を検証する"""
+"""Test HJKS form retrieval and the record identifying the downloaded version."""
 
 import hashlib
 import io
@@ -16,7 +16,7 @@ from jepx_market_analytics.data.hjks import download_outage_snapshot
 
 
 class DownloadResponse(io.BytesIO):
-    """取得記録へ保存するヘッダーを持つ最小限のurllib応答を表す"""
+    """Represent a minimal urllib response with recorded headers."""
 
     def __init__(self, payload: bytes, content_type: str) -> None:
         super().__init__(payload)
@@ -25,14 +25,14 @@ class DownloadResponse(io.BytesIO):
 
 
 class FormOpener:
-    """両requestを保持し、form pageとCSVを順に返す"""
+    """Record both requests and return the form then the CSV."""
 
     def __init__(self, csv_payload: bytes) -> None:
         self.csv_payload = csv_payload
         self.requests: list[Request] = []
 
     def open(self, request: Request, timeout: int) -> DownloadResponse:
-        """HJKSが公開するsession紐付き2-request通信を表現する"""
+        """Simulate the two HJKS requests sharing a session."""
         self.requests.append(request)
         assert timeout == 30
         if len(self.requests) == 1:
@@ -76,5 +76,5 @@ def test_rejects_non_csv_response_without_saving(
     with pytest.raises(DataError, match="HJKS CSV"):
         download_outage_snapshot(tmp_path, downloaded_at=datetime(2026, 10, 3, tzinfo=UTC))
 
-    # Bronze層には、確認済みの列構成を満たす提供元のバイト列だけを保存する
+    # Store only provider bytes matching verified columns in Bronze.
     assert list(tmp_path.iterdir()) == []

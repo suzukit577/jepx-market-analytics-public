@@ -1,4 +1,4 @@
-"""ファンダメンタルズ特徴を複数起点と内側選択で比較する"""
+"""Compare fundamentals features across multiple origins with inner selection."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class FundamentalStudyResult:
-    """分析に使った特徴レシピと全外側起点の予測を保持する"""
+    """Store feature recipes and forecasts for every outer origin."""
 
     recipes: tuple[FundamentalFeatureRecipe, ...]
     origins: tuple[FundamentalOriginEvaluation, ...]
@@ -34,7 +34,7 @@ def fit_fundamental_study(
     recipes: tuple[FundamentalFeatureRecipe, ...],
     config: FundamentalStudyConfig,
 ) -> FundamentalStudyResult:
-    """外側評価を保護し、特徴条件とモデル条件を内側起点だけで選ぶ"""
+    """Select features and model settings only on inner origins to protect outer evaluation."""
     plan = RollingOriginPlan(
         initial_training_days=config.window.initial_training_days,
         validation_days=config.window.validation_days,
@@ -52,7 +52,7 @@ def fit_fundamental_study(
                 if model_name == "mlp" and recipe.name not in config.study.mlp_recipes:
                     continue
                 logger.info(
-                    "ファンダメンタルズ分析を学習します: origin=%s, recipe=%s, model=%s",
+                    "Training on fundamentals: origin=%s, recipe=%s, model=%s",
                     split.origin_index,
                     recipe.name,
                     model_name,

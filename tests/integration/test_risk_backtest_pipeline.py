@@ -1,4 +1,4 @@
-"""合成JEPX入力から時間順バックテスト成果物を検査する"""
+"""Verify chronological backtest artifacts from synthetic JEPX inputs."""
 
 import json
 from pathlib import Path
@@ -9,7 +9,7 @@ from jepx_market_analytics.risk.backtest_pipeline import run_risk_backtest
 def test_risk_backtest_pipeline_writes_forecasts_and_diagnostics(
     risk_backtest_config_path: Path,
 ) -> None:
-    """1日分の5方式・2水準を同じ48コマへ対応付ける"""
+    """Align five methods and two levels to the same 48 slots for one day."""
     output = run_risk_backtest(risk_backtest_config_path)
     summary = json.loads((output / "risk_backtest_summary.json").read_text(encoding="utf-8"))
     assert summary["analysis_id"] == "risk-backtest-v1"

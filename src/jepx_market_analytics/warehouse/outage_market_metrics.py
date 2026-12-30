@@ -1,4 +1,4 @@
-"""停止開始の有無でJEPX日次結果を比較する"""
+"""Compare daily JEPX outcomes on days with and without outage starts."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ EVENT_LABELS = {
 
 @dataclass(frozen=True)
 class OutageStartDayComparison:
-    """1つの停止開始種別の有無で分けた日次市場平均を表す"""
+    """Represent daily market averages by presence of an outage start type."""
 
     event_type: str
     days_with_event_starts: int
@@ -37,7 +37,7 @@ class OutageStartDayComparison:
 
 
 def _daily_market(table: MarketTable) -> dict[date, tuple[float, float]]:
-    """等重みのコマを日次価格・分離平均へ集計する"""
+    """Average prices and separation over equally weighted daily slots."""
     groups: dict[date, list[MarketInterval]] = defaultdict(list)
     for row in table.intervals:
         groups[row.delivery_start.date()].append(row)
@@ -57,7 +57,7 @@ def _daily_market(table: MarketTable) -> dict[date, tuple[float, float]]:
 def compare_outage_start_days(
     table: MarketTable, snapshot: OutageSnapshot
 ) -> tuple[OutageStartDayComparison, ...]:
-    """因果関係とは解釈せず、停止開始の有無で市場結果を比較する"""
+    """Compare outcomes by outage starts without inferring causation."""
     daily = _daily_market(table)
     latest = latest_outages(snapshot.events)
     results = []
@@ -74,7 +74,7 @@ def compare_outage_start_days(
         without_price = float(np.mean([daily[day][0] for day in without_days]))
         with_basis = float(np.mean([daily[day][1] for day in with_days]))
         without_basis = float(np.mean([daily[day][1] for day in without_days]))
-        # 各日を等しく重み付けし、停止件数の多い月だけが価格比較を左右しないようにする
+        # Weight days equally to limit the influence of months with many outages.
         results.append(
             OutageStartDayComparison(
                 label,

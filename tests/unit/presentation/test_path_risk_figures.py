@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオ比較図に固有の表示契約を検査する"""
+"""Check figure conventions specific to day-ahead price curve scenarios."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ DASHBOARD = ROOT / "docs" / "results" / "dashboard-public-analysis-v2.json"
 
 
 def _path_result_with_behavior(tmp_path: Path) -> Path:
-    """固定結果を変更検査用の一時ファイルへ複写する"""
+    """Copy pinned results to a temporary file for mutation tests."""
     payload = json.loads(PATH_RISK.read_text(encoding="utf-8"))
     result_path = tmp_path / "path-risk-with-behavior.json"
     result_path.write_text(json.dumps(payload), encoding="utf-8")
@@ -31,7 +31,7 @@ def _path_result_with_behavior(tmp_path: Path) -> Path:
 
 
 def test_path_behavior_figure_has_common_scale_and_pointwise_band_note(tmp_path: Path) -> None:
-    """5方式の分位帯が共通の対数軸と非同時区間の注記を持つ"""
+    """Require a shared log scale and a pointwise coverage note for all five methods."""
     output_path = tmp_path / "path-behavior.svg"
 
     build_path_behavior_figure(_path_result_with_behavior(tmp_path), output_path)
@@ -64,7 +64,7 @@ def test_path_behavior_figure_has_common_scale_and_pointwise_band_note(tmp_path:
 
 
 def test_path_behavior_contract_rejects_non_fixed_sample_indices(tmp_path: Path) -> None:
-    """価格値を見た後に差し替え得る経路番号を表示入力として受理しない"""
+    """Reject sample indices that could have been selected after inspecting prices."""
     result_path = _path_result_with_behavior(tmp_path)
     payload = json.loads(result_path.read_text(encoding="utf-8"))
     payload["path_behavior"]["sample_selection"]["path_indices"][1] += 1
@@ -74,7 +74,7 @@ def test_path_behavior_contract_rejects_non_fixed_sample_indices(tmp_path: Path)
 
 
 def test_path_risk_figure_uses_common_axis_dumbbells(tmp_path: Path) -> None:
-    """VaRとExpected Shortfallが共通金額軸の端点として描かれる"""
+    """Plot VaR and expected shortfall as endpoints on the same monetary axis."""
     output_path = tmp_path / "path-risk.svg"
 
     build_path_risk_figure(DASHBOARD, output_path)
@@ -89,7 +89,7 @@ def test_path_risk_figure_uses_common_axis_dumbbells(tmp_path: Path) -> None:
 
 
 def test_path_backtest_figure_centers_observed_minus_nominal_rate(tmp_path: Path) -> None:
-    """超過率と被覆率の双方を名目率との差としてゼロ中心に描く"""
+    """Center deviations from nominal exceedance and coverage rates on zero."""
     output_path = tmp_path / "path-backtest.svg"
 
     build_path_risk_backtest_figure(_path_result_with_behavior(tmp_path), output_path)

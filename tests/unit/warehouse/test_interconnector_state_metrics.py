@@ -1,4 +1,4 @@
-"""連系線の混雑状態別集計で母集団が欠落しないことを検査する"""
+"""Check that congestion group summaries preserve the eligible population."""
 
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from jepx_market_analytics.warehouse.interconnector.state_metrics import (
 
 
 def test_capacity_unavailable_rows_are_reported_separately(tmp_path: Path) -> None:
-    """容量0を混雑・非混雑の双方から黙って落とさず、明示状態として数える"""
+    """Count zero capacity as a distinct state so congestion summaries retain those observations."""
     database = tmp_path / "market.duckdb"
     query = """
         CREATE SCHEMA gold;

@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオのVaRとExpected Shortfallを固定図へ変換する"""
+"""Plot VaR and expected shortfall for day-ahead price curve scenarios."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def _draw_level(
     confidence_level: float,
     panel_label: str,
 ) -> None:
-    """1つの信頼水準についてVaRからExpected Shortfallまでの差を描く"""
+    """Draw the gap from VaR to expected shortfall at one confidence level."""
     rows = {
         row.model: row
         for row in result.path_risk.estimates
@@ -60,7 +60,7 @@ def _draw_level(
     )
     show_legend = panel_label == "a"
 
-    # 2指標の差そのものを読めるよう、棒の面積ではなく同じ尺度上の端点で示す
+    # Use endpoints on a common scale to show the gap between the two metrics.
     ax.hlines(positions, var, expected_shortfall, color=LIGHT_REFERENCE, linewidth=2.4, zorder=1)
     ax.scatter(
         var,
@@ -112,7 +112,7 @@ def _draw_level(
 
 
 def build_path_risk_figure(result_path: Path, output_path: Path) -> Path:
-    """5つの価格曲線生成法によるVaRとExpected ShortfallをSVGへ描く"""
+    """Plot VaR and expected shortfall for five price curve generators in SVG."""
     result = DashboardResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     maximum = max(row.expected_shortfall_yen for row in result.path_risk.estimates) / 1_000_000
     simulations = result.path_risk.estimates[0].simulations

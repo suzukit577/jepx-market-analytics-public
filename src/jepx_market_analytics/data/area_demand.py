@@ -1,4 +1,4 @@
-"""OCCTOエリア需要CSVを時刻付きの時間値へ正規化する"""
+"""Normalize OCCTO demand CSVs into timestamped hourly values."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ _TIME_RANGE = re.compile(r"^(\d{1,2}):00[^0-9]+(\d{1,2}):00$")
 
 @dataclass(frozen=True)
 class AreaDemandHour:
-    """1つのエリアと1時間に対応する総需要電力量を表す"""
+    """Represent total energy demand for one area and hour."""
 
     delivery_start: datetime
     delivery_end: datetime
@@ -38,7 +38,7 @@ class AreaDemandHour:
 
 
 def _hour_range(day: str, value: str, line: int) -> tuple[datetime, datetime]:
-    """提供元の日付と時間帯を、日末をまたげるJST閉開区間へ変換する"""
+    """Convert the source date and time band to a half-open JST interval that can cross midnight."""
     try:
         delivery_date = datetime.strptime(day, "%Y/%m/%d").date()
     except ValueError as exc:
@@ -54,7 +54,7 @@ def _hour_range(day: str, value: str, line: int) -> tuple[datetime, datetime]:
 
 
 def parse_area_demand_csv(payload: bytes) -> tuple[AreaDemandHour, ...]:
-    """CP932の公式CSVを検査し、11系列の時間需要へ展開する"""
+    """Validate the official CP932 CSV and extract 11 hourly demand series."""
     try:
         reader = csv.DictReader(io.StringIO(payload.decode("cp932", errors="strict")))
         if reader.fieldnames is None:
@@ -71,12 +71,12 @@ def parse_area_demand_csv(payload: bytes) -> tuple[AreaDemandHour, ...]:
                 key.strip().replace("10エリア計", "１０エリア計"): value
                 for key, value in raw.items()
             }
-            # 日次集計行は時間値とは単位が異なるため、別系列として混ぜずに除く
+            # Exclude daily totals because their units differ from hourly values.
             if row["時間帯"] in {"日電力量(MWh)", "日最大電力(MW)"}:
                 continue
             start, end = _hour_range(row["年月日"], row["時間帯"], line)
             for source_name, area_id in AREA_COLUMNS.items():
-                # 画面で未選択のエリアは空欄で返るため、欠測値ではなく非対象として除く
+                # Blank fields for unselected areas are outside the sample. Ignore them.
                 if not row[source_name].strip():
                     continue
                 try:

@@ -1,4 +1,4 @@
-"""一時的な警告の対象と失効条件を検証する"""
+"""Test which findings qualify for temporary warnings and when those warnings expire."""
 
 import unittest
 from contextlib import redirect_stdout
@@ -25,10 +25,10 @@ EDITABLE = {
 
 
 class DependencyAuditTest(unittest.TestCase):
-    """実際の監査と同じ形式の入力で終了判定とログを確認する"""
+    """Check exit decisions and logs with inputs in the actual audit format."""
 
     def test_warning_expires_after_january_31(self) -> None:
-        """期限当日は警告を出し、翌日は同じ指摘で失敗する"""
+        """Warn on the expiry date and fail on the same finding the next day."""
         report = {"dependencies": [EDITABLE, PILLOW, LIGHTGBM]}
         with redirect_stdout(StringIO()) as log:
             self.assertTrue(check_audit(report, 1, LAST_DAY))
@@ -37,7 +37,7 @@ class DependencyAuditTest(unittest.TestCase):
             self.assertFalse(check_audit(report, 1, date(2027, 2, 1)))
 
     def test_fix_or_other_finding_blocks_the_audit(self) -> None:
-        """修正版の検出、別のパッケージやバージョン、別の指摘で失敗する"""
+        """Fail for a known fix, another package or version, or a different finding."""
         for package in (PILLOW, LIGHTGBM):
             finding = package["vulns"][0]
             for change in (
@@ -51,7 +51,7 @@ class DependencyAuditTest(unittest.TestCase):
                     self.assertFalse(check_audit(report, 1, LAST_DAY))
 
     def test_incomplete_audit_and_inconsistent_exit_status_fail(self) -> None:
-        """結果が空の場合や監査漏れ、終了コードの不一致を拒否する"""
+        """Reject empty results, incomplete audits and inconsistent exit codes."""
         clean = {**PILLOW, "vulns": []}
         self.assertTrue(check_audit({"dependencies": [clean]}, 0, LAST_DAY))
         for dependencies, status in (

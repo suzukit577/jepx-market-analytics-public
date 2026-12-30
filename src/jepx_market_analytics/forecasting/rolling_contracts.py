@@ -1,4 +1,4 @@
-"""複数ローリング起点の分割、評価、損失比較に共通する型付き契約を定義する"""
+"""Define shared types for rolling splits, evaluation and loss comparisons."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ DailyLoss = Literal["absolute_error", "squared_error"]
 
 @dataclass(frozen=True)
 class RollingOriginPlan:
-    """複数起点で共有する日数、学習窓方式、評価期間の重複方針を定義する"""
+    """Specify common durations, window type and evaluation overlap policy."""
 
     initial_training_days: int
     validation_days: int
@@ -28,7 +28,7 @@ class RollingOriginPlan:
     allow_overlapping_evaluation: bool = False
 
     def __post_init__(self) -> None:
-        """曖昧な窓指定を実行前に拒否し、各日数の意味を固定する"""
+        """Reject ambiguous window specifications before execution and define each day count."""
         sizes = (
             self.initial_training_days,
             self.validation_days,
@@ -49,7 +49,7 @@ class RollingOriginPlan:
 
 @dataclass(frozen=True)
 class RollingOriginSplit:
-    """1つの起点に属する学習・検証・評価maskと日付境界を保持する"""
+    """Store one origin's training, validation and evaluation masks and boundaries."""
 
     origin_index: int
     training_window: TrainingWindowMode
@@ -66,7 +66,7 @@ class RollingOriginSplit:
 
 @dataclass(frozen=True)
 class RollingOriginMetrics:
-    """起点番号と時間境界に対応する1モデルの評価指標を保持する"""
+    """Store model metrics by origin number and time boundaries."""
 
     origin_index: int
     training_start: date
@@ -89,7 +89,7 @@ class RollingOriginMetrics:
 
 @dataclass(frozen=True)
 class RollingOriginEvaluation:
-    """1つの起点で得た評価実績、全モデル予測、モデル別指標を保持する"""
+    """Store observations, forecasts and per-model scores for one origin."""
 
     split: RollingOriginSplit
     evaluation_dates: tuple[date, ...]
@@ -101,7 +101,7 @@ class RollingOriginEvaluation:
 
 @dataclass(frozen=True)
 class RollingForecastComparison:
-    """同じ分割計画とモデル集合による全起点の予測評価を保持する"""
+    """Collect evaluations from all origins sharing a split plan and model set."""
 
     plan: RollingOriginPlan
     model_names: tuple[str, ...]
@@ -110,7 +110,7 @@ class RollingForecastComparison:
 
 @dataclass(frozen=True)
 class PairedLossComparison:
-    """候補モデルと基準モデルの日次損失差および信頼区間を保持する"""
+    """Store daily loss differences and confidence intervals for candidate and baseline models."""
 
     reference_model: str
     candidate_model: str

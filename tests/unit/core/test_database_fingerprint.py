@@ -1,4 +1,4 @@
-"""DuckDBの論理フィンガープリントを検証する"""
+"""Test logical DuckDB fingerprints."""
 
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from jepx_market_analytics.core.database_fingerprint import database_content_fin
 
 
 def _write_database(path: Path, *, downloaded_at: str, value: float) -> None:
-    """取得時刻と分析値を分けて扱う最小のDuckDBを作る"""
+    """Build a minimal DuckDB with separate retrieval times and analytical values."""
     query_schema = "CREATE SCHEMA silver;"
     query_table = """
         CREATE TABLE silver.example (
@@ -32,7 +32,7 @@ def _write_database(path: Path, *, downloaded_at: str, value: float) -> None:
 
 
 def test_fingerprint_ignores_acquisition_time(tmp_path: Path) -> None:
-    """同じ公表値なら、取得時刻の違いだけで分析入力の版を変えない"""
+    """Keep the same input version when only retrieval time changes."""
     first = tmp_path / "first.duckdb"
     second = tmp_path / "second.duckdb"
     _write_database(first, downloaded_at="2026-10-03T00:00:00Z", value=12.5)
@@ -42,7 +42,7 @@ def test_fingerprint_ignores_acquisition_time(tmp_path: Path) -> None:
 
 
 def test_fingerprint_changes_with_analytical_value(tmp_path: Path) -> None:
-    """分析に使う値が変われば、同じschemaでも別の入力版として検出する"""
+    """Detect changed analytical values even when the schema is identical."""
     first = tmp_path / "first.duckdb"
     second = tmp_path / "second.duckdb"
     _write_database(first, downloaded_at="2026-10-03T00:00:00Z", value=12.5)
@@ -52,7 +52,7 @@ def test_fingerprint_changes_with_analytical_value(tmp_path: Path) -> None:
 
 
 def test_shared_verifier_accepts_only_the_expected_database_contents(tmp_path: Path) -> None:
-    """共通設定境界が存在確認と論理版照合を一貫して適用する"""
+    """Check consistent file existence and logical version validation across configurations."""
     database = tmp_path / "market.duckdb"
     _write_database(database, downloaded_at="2026-10-03T00:00:00Z", value=12.5)
     expected = database_content_fingerprint(database)

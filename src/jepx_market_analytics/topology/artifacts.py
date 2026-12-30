@@ -1,4 +1,4 @@
-"""TDAの計算結果を追跡可能な成果物runとして保存する"""
+"""Save TDA results as a traceable run."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from jepx_market_analytics.topology.regime import RegimeIndicator
 
 @dataclass(frozen=True)
 class DiagramPointRow:
-    """1日、谷または山のdiagramに含まれる1点を表す"""
+    """Represent one point in a daily valley or peak diagram."""
 
     delivery_date: date
     structure: str
@@ -41,7 +41,7 @@ class DiagramPointRow:
 
 @dataclass(frozen=True)
 class DailyCurveFeatureRow:
-    """1日の谷・山diagramから得た8つの要約特徴を表す"""
+    """Store eight summary features from a day's valley and peak diagrams."""
 
     delivery_date: date
     normalization: str
@@ -57,7 +57,7 @@ class DailyCurveFeatureRow:
 
 @dataclass(frozen=True)
 class DailyCurveStatisticRow:
-    """1日の正規化価格曲線から得た通常の形状・周期統計量を表す"""
+    """Represent conventional shape and periodicity statistics of a normalized daily price curve."""
 
     delivery_date: date
     normalization: str
@@ -73,7 +73,7 @@ class DailyCurveStatisticRow:
 
 @dataclass(frozen=True)
 class TopologyAnalysisResult:
-    """4つのTDA用途から得た表形式の計算結果を保持する"""
+    """Store tabular results for four TDA applications."""
 
     diagram_points: tuple[DiagramPointRow, ...]
     daily_curve_features: tuple[DailyCurveFeatureRow, ...]
@@ -93,7 +93,7 @@ def _mean_metric(
     feature_set: str,
     metric: str,
 ) -> float | None:
-    """同じタスク・特徴集合のfold指標を、欠損foldを除いて平均する"""
+    """Average available fold scores for the same task and features."""
     values = [
         getattr(row, metric)
         for row in rows
@@ -103,7 +103,7 @@ def _mean_metric(
 
 
 def _forecast_summary(rows: tuple[ForecastCvRow, ...]) -> dict[str, object]:
-    """回帰と分類の追加効果比較をfold平均へ集約する"""
+    """Summarize incremental regression and classification effects across folds."""
     result: dict[str, object] = {}
     for task, metrics in (
         ("daily_max_regression", ("mae_yen_per_kwh", "rmse_yen_per_kwh")),
@@ -127,7 +127,7 @@ def _regime_event_summary(
     rows: tuple[RegimeIndicator, ...],
     event_dates: list[date],
 ) -> list[dict[str, object]]:
-    """固定イベント日の指標と、その直前7日の平均を並べる"""
+    """Compare indicators on fixed event dates with averages over the preceding seven days."""
     by_date = {row.window_end: row for row in rows}
     positions = {row.window_end: index for index, row in enumerate(rows)}
     result: list[dict[str, object]] = []
@@ -157,7 +157,7 @@ def write_topology_artifact(
     result: TopologyAnalysisResult,
     started_at: datetime,
 ) -> Path:
-    """TDAの表、要約、環境情報を1つの完了runとして保存する"""
+    """Save TDA tables, summaries and environment details in one completed run."""
     run = begin_artifact_run(
         config.output.run_dir,
         config.analysis_id,

@@ -54,6 +54,21 @@ Rawデータ、DuckDB、実行成果物、静的サイトはローカルで生�
 
 公開文書は`artifacts/`を直接参照しない。公開対象に選んだ要約を`docs/results/`へ固定し、入力版、設定、実行ID、成果物ハッシュを個別レポートに残す。これにより、詳細なローカル成果物と、GitHubでレビューできる公開成果物を分ける。
 
+### 実験設定の読み方
+
+公開済みの結果や別の設定ファイルから、SHA-256 で TOML ファイルを指定している場合がある。コメントだけでも変更するとハッシュが変わる。再現時は当時のファイルをそのまま使う。条件を変えて実験するときは別の設定を用意し、参照先も照合する。過去の結果には当時の設定とハッシュを残す。
+
+| `configs/` 配下のファイル | 指定する内容 |
+| --- | --- |
+| `sources/`、`warehouse.toml`、`public-market.toml` | 入力版と対象期間。ローカル版は HJKS の停止情報も扱い、公開版は JEPX と OCCTO を使う。 |
+| `eda.toml`、`fundamentals*.toml` | 価格分布、季節性、時系列依存、東京エリア価格と市場要因の記述的な比較。 |
+| `forecast.toml`、`forecast-v2.toml`、`forecast-rolling*.toml`、`area-comparison*.toml` | 東京の翌日価格予測、重複しない期間での順位の安定性、公開市場データを使った9エリア比較。 |
+| `forecast-fundamental*.toml` | 入札時点で利用できる需要・気象・発電実績のラグ。Optuna を使う比較には手動で選んだ候補も含める。 |
+| `risk.toml`、`risk-backtest.toml` | 東京エリアで 1 MWh を購入する場合の3方式の裾リスク推定と、直前365日を使ったローリング VaR。半減期は比較前に30日に固定する。 |
+| `path-risk*.toml`、`forecast-risk-v1.toml` | 翌日48コマの購入費、固定期間とローリング窓のシミュレーション数、価格予測に基づく比較。 |
+| `topology.toml` | 日次価格曲線、予測特徴、市場局面、エリア間の構造。 |
+| `forward/forecast-2026q4.toml` | 過去の設定例。暦版の作成が初回の入札締切より後のため、事前登録の根拠には使えない。 |
+
 ## パッケージ構成
 
 ```text
@@ -162,7 +177,7 @@ Module の行数は複雑性を調べる弱い signal であり、合否条件�
 
 分割は、market data、warehouse、analytics、risk、presentation、外部 integration、persistence、独立 algorithm、dependency、lifecycle、test boundary 等、変更理由が異なる場合に行う。時刻、単位、情報集合、目的関数、制約、評価期間等、数式と data contract を一緒に確認する要素は局所化する。行数だけを減らす中継 module、単一用途の factory・interface・wrapper は作らない。Review finding は LOC だけでなく、具体的な coupling、循環、test 困難、重複した invariant、変更影響を evidence とする。
 
-モジュール、クラス、本番コードの関数にはdocstringを付ける。通常コメントには、時刻や単位の扱い、情報漏洩を防ぐ条件、数式の選択理由など、コードからは分からない判断を書く。日本語から英語への移行手順は[Pythonの作業規則](../AGENTS.md#python)を参照する。
+モジュール、クラス、本番コードの関数にはdocstringを付ける。通常コメントには、時刻や単位の扱い、情報漏洩を防ぐ条件、数式の選択理由など、コードからは分からない判断を書く。記載方法と検査手順は[Pythonの作業規則](../AGENTS.md#python)を参照する。
 
 ## 実装ごとの構成レビュー
 

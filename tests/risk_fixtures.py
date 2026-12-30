@@ -1,4 +1,4 @@
-"""リスクバックテストと公開ウェアハウスの合成設定を作る"""
+"""Prepare synthetic risk backtest and public warehouse settings."""
 
 import hashlib
 from pathlib import Path
@@ -8,10 +8,11 @@ import pytest
 
 @pytest.fixture
 def risk_backtest_config_path(jepx_source_config_path: Path) -> Path:
-    """1日だけを364日窓で評価する合成バックテスト設定を作る"""
+    """Configure a one-day synthetic backtest with a 364-day window."""
     template = Path(__file__).resolve().parents[1] / "configs" / "risk-backtest.toml"
     text = template.read_text(encoding="utf-8")
-    # 合成データには連系線状態DBがないため、任意の市場状態診断だけを設定末尾から外す
+    # Omit only the trailing optional diagnostics because the fixture lacks an interconnector state
+    # database.
     text = text.split("\n[market_state]\n", maxsplit=1)[0] + "\n"
     old_hash = next(
         line.split('"')[1] for line in text.splitlines() if line.startswith("source_config_sha256")
@@ -40,7 +41,7 @@ def public_warehouse_config_path(
     price_sensitivity_source_config_path: Path,
     interconnector_source_config_path: Path,
 ) -> Path:
-    """公開可能な三データセットだけを指すウェアハウス設定を作る"""
+    """Configure a warehouse using only the three publishable datasets."""
     template = Path(__file__).resolve().parents[1] / "configs" / "public-market.toml"
     text = template.read_text(encoding="utf-8")
     config_dir = jepx_source_config_path.parent.parent

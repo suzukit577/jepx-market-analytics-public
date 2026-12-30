@@ -1,4 +1,4 @@
-"""分析runを横断検索し、同じ評価指標で比較するための実験台帳"""
+"""Index analysis runs for search and comparison on common metrics."""
 
 from jepx_market_analytics.experiments.comparison import compare_metrics
 from jepx_market_analytics.experiments.contracts import (

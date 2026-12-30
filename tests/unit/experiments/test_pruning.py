@@ -1,4 +1,4 @@
-"""参照済み成果物を保護するrun整理計画を検証する"""
+"""Verify cleanup plans protect referenced artifacts."""
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ from jepx_market_analytics.experiments.pruning import apply_prune_plan, plan_pru
 
 
 def _run(root: Path, run_id: str, size: int = 4) -> None:
-    """完了manifestを持つ最小のテストrunを作る"""
+    """Create a minimal run with a completion manifest."""
     output = root / run_id
     output.mkdir(parents=True)
     (output / "run.json").write_text("{}\n", encoding="utf-8")
@@ -14,7 +14,7 @@ def _run(root: Path, run_id: str, size: int = 4) -> None:
 
 
 def test_plan_keeps_document_references_and_latest_run(tmp_path: Path) -> None:
-    """参照済みrunと分析種別ごとの最新runを削除候補から外す"""
+    """Exclude referenced runs and the latest of each analysis type from cleanup."""
     artifacts = tmp_path / "artifacts"
     old = "analysis-v1-20260101T000000Z-00000001"
     referenced = "analysis-v1-20260102T000000Z-00000002"
@@ -35,7 +35,7 @@ def test_plan_keeps_document_references_and_latest_run(tmp_path: Path) -> None:
 
 
 def test_apply_removes_only_planned_completed_run(tmp_path: Path) -> None:
-    """applyが候補だけを削除し最新runと未完了ディレクトリを残す"""
+    """Apply cleanup only to candidates and keep current and incomplete runs."""
     artifacts = tmp_path / "artifacts"
     old = "analysis-v1-20260101T000000Z-00000001"
     latest = "analysis-v1-20260102T000000Z-00000002"

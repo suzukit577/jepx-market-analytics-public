@@ -1,4 +1,4 @@
-"""VaRとExpected Shortfallの順位・正規近似計算を検証する"""
+"""Test rank-based and Gaussian calculations of VaR and expected shortfall."""
 
 import math
 
@@ -20,7 +20,7 @@ def test_empirical_var_uses_nearest_rank_and_upper_tail() -> None:
 
 
 def test_ewma_filtered_scenarios_raise_scale_after_recent_volatility() -> None:
-    """直近の大きな変動を、過去の標準化残差へ同じ尺度で反映する"""
+    """Apply the same recent volatility scale to past standardized residuals."""
     calm = np.tile(np.asarray([-1.0, 1.0]), 50)
     stressed = calm.copy()
     stressed[-10:] *= 10.0

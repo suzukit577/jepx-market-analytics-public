@@ -1,4 +1,4 @@
-"""同じ東京48コマを対象に点予測と日単位の予測誤差分布を組み合わせる"""
+"""Combine point forecasts and daily error distributions for the same 48 Tokyo slots."""
 
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
@@ -35,7 +35,9 @@ DAY = timedelta(days=1)
 
 
 class Study(ConfigSection):
-    """同一の学習期間と校正期間を再分析と前向き評価で共有する"""
+    """
+    Use identical training and calibration periods for retrospective and prospective evaluation.
+    """
 
     analysis_id: Literal["forecast-risk-v1"]
     database: ConfigPath
@@ -53,7 +55,10 @@ class Study(ConfigSection):
 
     @model_validator(mode="after")
     def validate_dates(self) -> Self:
-        """学習と校正を分離し、将来の受渡日を2026年度の連続90日に限定する"""
+        """
+        Separate training and calibration and restrict future deliveries to 90 consecutive days in
+        fiscal 2026.
+        """
         if not (
             self.history_start + 7 * DAY < self.fit_end
             and self.calibration_end - self.fit_end == 365 * DAY
@@ -69,14 +74,14 @@ class Study(ConfigSection):
 
 
 def read_study(path: Path) -> Study:
-    """固定した市場履歴への相対パスを解決する"""
+    """Resolve the relative path to pinned market history."""
     source, spec = load_toml_model(path, Study, label="forecast-risk")
     spec.database = (source.parent / spec.database).resolve()
     return spec
 
 
 def history(spec: Study) -> Array:
-    """論理版と対象期間の両端を検査して予測用の価格を読む"""
+    """Verify the logical version and both date boundaries before reading prices."""
     verify_database_fingerprint(spec.database, spec.database_fingerprint, label=spec.analysis_id)
     market = load_daily_market_data(spec.database, "tokyo", spec.history_start, spec.historical_end)
     if market.dates[0] != spec.history_start or market.dates[-1] != spec.historical_end:
@@ -86,20 +91,25 @@ def history(spec: Study) -> Array:
 
 @dataclass(frozen=True)
 class Forecast:
-    """点予測と同じ日に適用する等確率の価格曲線を保持する"""
+    """Store equally probable price curves for the point forecast date."""
 
     point: Array
     paths: Array
 
 
 def _ridge(inputs: Array, coefficients: Array, intercept: Array) -> Array:
-    """コマ別の切片と係数を対応するコマの過去価格だけに適用する"""
+    """
+    Apply each slot's intercept and coefficients using historical prices for the corresponding slot.
+    """
     return np.asarray(intercept + (inputs * coefficients).sum(axis=-1), dtype=np.float64)
 
 
 @dataclass(frozen=True)
 class Calibrated:
-    """評価開始前に推定を終えた回帰係数、誤差分布、EWMA初期状態を保持する"""
+    """
+    Store regression coefficients, error distributions and initial EWMA state estimated before
+    evaluation.
+    """
 
     coefficients: Array
     intercept: Array
@@ -110,7 +120,9 @@ class Calibrated:
     origin: int
 
     def predict(self, past: Array) -> dict[str, Forecast]:
-        """前日までの価格で点予測と分散状態だけを更新し、残差は再推定しない"""
+        """
+        Update only point forecasts and variance using prior prices while keeping residuals fixed.
+        """
         if (
             past.ndim != 2
             or past.shape[1] != 48
@@ -141,7 +153,7 @@ class Calibrated:
 
 
 def calibrate(prices: Array, spec: Study) -> Calibrated:
-    """学習後365日間の予測誤差だけから方式別に日曲線の標本を作る"""
+    """Sample daily curves by method using only forecast errors from the 365 days after training."""
     origin = (spec.calibration_end - spec.history_start).days + 1
     fit = (spec.fit_end - spec.history_start).days + 1
     data = prices[:origin]
@@ -167,7 +179,7 @@ def calibrate(prices: Array, spec: Study) -> Calibrated:
 
 @dataclass(frozen=True)
 class Score:
-    """1日分の周辺分布と同時分布、円建ての購入費増加額を評価する"""
+    """Evaluate one day's marginal and joint distributions and additional purchase costs in yen."""
 
     day: date
     method: str
@@ -189,7 +201,7 @@ class Score:
 def score_day(
     day: date, forecasts: dict[str, Forecast], previous: Array, actual: Array
 ) -> list[Score]:
-    """全方式で同一の前日購入費と比較し、閾値への一致は超過に含めない"""
+    """Compare all methods with the same previous-day cost and exclude ties from exceedances."""
     loss = float(cumulative_purchase_losses_yen(actual[None, :], previous, 1.0)[0])
     rows = []
     for name, forecast in forecasts.items():
@@ -222,7 +234,7 @@ def score_day(
 
 
 def _summary(rows: list[Score]) -> dict[str, float | int | None]:
-    """平均スコアと超過数、超過した日のES残差を分ける"""
+    """Separate mean scores and exceedance counts from ES residuals on exceedance days."""
     tails = [r.realized_yen - r.es95_yen for r in rows if r.excess95]
     return {
         "days": len(rows),
@@ -245,7 +257,7 @@ def _summary(rows: list[Score]) -> dict[str, float | int | None]:
 
 
 def summarize(rows: list[Score], spec: Study) -> dict[str, object]:
-    """共通日の主比較と四半期別の補助診断を集計する"""
+    """Aggregate the main comparison on shared dates and auxiliary quarterly diagnostics."""
     by_method = {
         name: [row for row in rows if row.method == name]
         for name in sorted({row.method for row in rows})

@@ -1,4 +1,4 @@
-"""ファンダメンタルズの情報集合と表現を比較する特徴レシピを作る"""
+"""Build feature recipes to compare information sets and representations."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ _GENERATION_MARKER = "_generation_"
 
 @dataclass(frozen=True)
 class FundamentalFeatureRecipe:
-    """1つの情報集合に属する日次48コマ特徴と公開可否を保持する"""
+    """Keep daily features for 48 slots with publication eligibility for one information set."""
 
     name: FeatureRecipeName
     features: NDArray[np.float64]
@@ -28,12 +28,12 @@ class FundamentalFeatureRecipe:
 
 
 def _indices_with_prefixes(names: tuple[str, ...], prefixes: tuple[str, ...]) -> list[int]:
-    """命名契約から同じ意味の特徴列位置を選ぶ"""
+    """Use naming conventions to select columns with matching semantics."""
     return [index for index, name in enumerate(names) if name.startswith(prefixes)]
 
 
 def _generation_indices(names: tuple[str, ...]) -> list[int]:
-    """燃種別の公開発電実績lagだけを選ぶ"""
+    """Select only lags of publicly reported generation by fuel."""
     return [index for index, name in enumerate(names) if _GENERATION_MARKER in name]
 
 
@@ -42,17 +42,17 @@ def _subset(
     names: tuple[str, ...],
     indices: list[int],
 ) -> tuple[NDArray[np.float64], tuple[str, ...]]:
-    """列位置と名前を同じ順序で切り出す"""
+    """Slice column positions and names in the same order."""
     return values[:, :, indices], tuple(names[index] for index in indices)
 
 
 def _weekly_proxy_indices(names: tuple[str, ...]) -> list[int]:
-    """予測時点で利用できる前週同曜日の実績列を選ぶ"""
+    """Select observations for the same weekday last week available at forecast time."""
     return [index for index, name in enumerate(names) if name.endswith("_lag_7d")]
 
 
 def _lag_index(names: tuple[str, ...]) -> dict[tuple[str, int], int]:
-    """末尾のlag日数を外した系列名と列位置を対応付ける"""
+    """Map column positions to series names after stripping lag-day suffixes."""
     result: dict[tuple[str, int], int] = {}
     for index, name in enumerate(names):
         stem, marker, lag_text = name.rpartition("_lag_")
@@ -70,7 +70,9 @@ def _derived_features(
     values: NDArray[np.float64],
     names: tuple[str, ...],
 ) -> tuple[NDArray[np.float64], tuple[str, ...]]:
-    """水準だけでは表しにくい変化、気温非線形、報告発電構成を作る"""
+    """
+    Derive changes, nonlinear temperature features and reported generation mix beyond raw levels.
+    """
     lookup = _lag_index(names)
     columns: list[NDArray[np.float64]] = []
     derived_names: list[str] = []
@@ -125,7 +127,7 @@ def _oracle_features(
     dataset: ForecastDataset,
     fundamentals: DailyFundamentalsData,
 ) -> tuple[NDArray[np.float64], tuple[str, ...]]:
-    """運用できない同日実績の診断入力を市場日付へ整列する"""
+    """Align diagnostic same-day inputs unavailable in operation with market dates."""
     index_by_date = {current_date: index for index, current_date in enumerate(fundamentals.dates)}
     try:
         indices = [index_by_date[current_date] for current_date in dataset.dates]
@@ -141,7 +143,7 @@ def build_fundamental_recipes(
     fundamentals: DailyFundamentalsData,
     requested: list[FeatureRecipeName],
 ) -> tuple[FundamentalFeatureRecipe, ...]:
-    """市場基準、外生群、派生表現、oracleを共通の日付軸で構成する"""
+    """Build baseline, exogenous, derived and oracle features on common dates."""
     raw = dataset.fundamental_features
     raw_names = dataset.fundamental_feature_names
     demand = _subset(raw, raw_names, _indices_with_prefixes(raw_names, _DEMAND_PREFIXES))

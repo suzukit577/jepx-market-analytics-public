@@ -1,4 +1,4 @@
-"""5つの翌日価格曲線生成法を固定長の直前窓でローリング検証する"""
+"""Backtest five day-ahead curve generators on fixed rolling windows."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _validated_history(
     prices: ArrayLike,
     settings: PathBacktestSettings,
 ) -> tuple[tuple[date, ...], FloatMatrix]:
-    """連続した日付と完全な48コマ価格を検証し、日次行列へ固定する"""
+    """Validate consecutive dates with 48 prices each and form a daily matrix."""
     ordered_dates = tuple(dates)
     values = np.asarray(prices, dtype=np.float64)
     if values.ndim != 2 or values.shape[1] != 48 or values.shape[0] != len(ordered_dates):
@@ -54,7 +54,7 @@ def _validated_history(
     ):
         raise ValueError("Observed prices must lie inside the configured price bounds.")
     for previous, current in zip(ordered_dates[:-1], ordered_dates[1:], strict=True):
-        # 日付の欠落を許すと「直前W日」がW観測日へ変わるため、暦日単位で連続性を固定する
+        # Require consecutive calendar dates so W days cannot become W scattered observations.
         if current - previous != timedelta(days=1):
             raise ValueError("Price history dates must be strictly consecutive.")
     return ordered_dates, values
@@ -66,7 +66,7 @@ def _evaluation_indices(
     evaluation_start: date | None,
     evaluation_end: date | None,
 ) -> range:
-    """評価日の閉区間を、十分な直前窓を持つ行番号へ変換する"""
+    """Map inclusive evaluation dates to row indices with sufficient prior history."""
     start = (
         dates[settings.calibration_window_days] if evaluation_start is None else evaluation_start
     )
@@ -85,7 +85,7 @@ def _evaluation_indices(
 
 
 def _simulation_seed(base_seed: int, delivery_date: date, model: ProcessName) -> int:
-    """同じ受渡日とモデルが抽出範囲に依存せず同じ乱数列を使うseedを返す"""
+    """Seed by delivery day and model independently of the selected range."""
     model_index = PATH_PROCESS_NAMES.index(model)
     return base_seed + delivery_date.toordinal() * len(PATH_PROCESS_NAMES) + model_index
 
@@ -97,12 +97,12 @@ def _tail_estimate(
     realized_loss_yen: float,
     confidence_level: float,
 ) -> PathTailBacktestEstimate:
-    """累積損失の裾指標と、48コマの中央予測区間被覆を同時に求める"""
+    """Compute cumulative tail losses and central prediction interval coverage for 48 slots."""
     estimate = empirical_tail_risk(simulated_losses, confidence_level)
     tail_probability = (1.0 - confidence_level) / 2.0
     lower = np.quantile(simulated_paths, tail_probability, axis=0)
     upper = np.quantile(simulated_paths, 1.0 - tail_probability, axis=0)
-    # 累積損失のVaRと点別価格区間は異なる対象なので、同じ水準でも別々に評価する
+    # Score cumulative loss VaR separately from pointwise price intervals even at equal levels.
     covered = (lower <= realized_path) & (realized_path <= upper)
     return PathTailBacktestEstimate(
         confidence_level=confidence_level,
@@ -125,21 +125,23 @@ def backtest_price_paths(
     evaluation_start: date | None = None,
     evaluation_end: date | None = None,
 ) -> RollingPathBacktest:
-    """各評価日の直前窓だけで5方式を校正し、翌日曲線と累積損失を検証する"""
+    """
+    Calibrate five methods on preceding windows and evaluate next-day curves and cumulative losses.
+    """
     ordered_dates, values = _validated_history(dates, prices, settings)
     indices = _evaluation_indices(ordered_dates, settings, evaluation_start, evaluation_end)
     origins: list[PathOriginBacktest] = []
     for evaluation_index in indices:
         delivery_date = ordered_dates[evaluation_index]
         window_start = evaluation_index - settings.calibration_window_days
-        # 評価日をslice終端に置き、当日以降の実現価格が校正へ入らないようにする
+        # Exclude the evaluation date and later prices by ending the calibration slice at that date.
         calibration_prices = values[window_start:evaluation_index]
         reference_path = calibration_prices[-1]
         realized_path = values[evaluation_index]
         reference_cost = cumulative_purchase_cost_yen(reference_path, settings.mwh_per_interval)
         realized_cost = cumulative_purchase_cost_yen(realized_path, settings.mwh_per_interval)
         realized_loss = realized_cost - reference_cost
-        # 高価格日の閾値は直前窓の日最大価格だけで固定し、評価日の実績を使わない
+        # Fix the high-price threshold using only daily maxima in the preceding window.
         spike_threshold = float(np.quantile(np.max(calibration_prices, axis=1), 0.95))
         for model in settings.processes:
             calibration = calibrate_process(

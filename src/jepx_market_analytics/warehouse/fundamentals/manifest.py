@@ -1,4 +1,4 @@
-"""ファンダメンタルズRaw版を検査し、Bronzeへ来歴を登録する"""
+"""Validate raw fundamentals and register provenance in Bronze."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import duckdb
 
 
 def _manifest(path: Path) -> dict[str, object]:
-    """Raw取得記録と元fileのhashを照合し、改変された入力を拒否する"""
+    """Check raw file hashes against retrieval records and reject modified inputs."""
     manifest_path = path.with_suffix(path.suffix + ".download.json")
     try:
         value: object = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -19,7 +19,7 @@ def _manifest(path: Path) -> dict[str, object]:
         raise ValueError(f"Cannot read acquisition manifest for {path.name}.") from exc
     if not isinstance(value, dict):
         raise ValueError(f"Acquisition manifest for {path.name} must be an object.")
-    # manifestだけの改変では入力版を偽装できないよう、Raw本体からhashを再計算する
+    # Recompute the raw hash to detect version claims based on an altered manifest.
     payload = path.read_bytes()
     if value.get("sha256") != hashlib.sha256(payload).hexdigest():
         raise ValueError(f"Raw file {path.name} differs from its acquisition manifest.")
@@ -27,7 +27,7 @@ def _manifest(path: Path) -> dict[str, object]:
 
 
 def _required_text(manifest: dict[str, object], name: str, path: Path) -> str:
-    """取得記録の必須文字列を空でない値として返す"""
+    """Read a required nonempty string from a retrieval record."""
     value = manifest.get(name)
     if not isinstance(value, str) or not value:
         raise ValueError(f"Acquisition manifest for {path.name} has invalid {name}.")
@@ -35,7 +35,7 @@ def _required_text(manifest: dict[str, object], name: str, path: Path) -> str:
 
 
 def _required_int(manifest: dict[str, object], name: str, path: Path) -> int:
-    """取得記録の必須整数を非負の値として返す"""
+    """Read a required nonnegative integer from a retrieval record."""
     value = manifest.get(name)
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
         raise ValueError(f"Acquisition manifest for {path.name} has invalid {name}.")
@@ -43,7 +43,7 @@ def _required_int(manifest: dict[str, object], name: str, path: Path) -> int:
 
 
 def _downloaded_at(manifest: dict[str, object], path: Path) -> datetime:
-    """取得時刻をUTC offset付きのdatetimeとして返す"""
+    """Return the retrieval timestamp with an explicit UTC offset."""
     try:
         value = datetime.fromisoformat(_required_text(manifest, "downloaded_at", path))
     except ValueError as exc:
@@ -54,11 +54,11 @@ def _downloaded_at(manifest: dict[str, object], path: Path) -> datetime:
 
 
 def _snapshot_id(manifest: dict[str, object], path: Path) -> str:
-    """provider、dataset、hashから衝突しにくい入力版IDを作る"""
+    """Derive an input version ID from provider, dataset and hash to minimize collisions."""
     provider = _required_text(manifest, "provider", path).lower()
     dataset = _required_text(manifest, "dataset", path).lower()
     digest = _required_text(manifest, "sha256", path)
-    # 人が追える接頭辞と内容hashを組み合わせ、ファイル名変更から版IDを独立させる
+    # Combine a readable prefix and content hash so renaming files preserves version IDs.
     return f"{provider}-{dataset}-{digest[:16]}"
 
 
@@ -68,7 +68,7 @@ def _insert_snapshot(
     manifest: dict[str, object],
     row_count: int,
 ) -> str:
-    """既存Bronze契約へファンダメンタルズの入力版を1件登録する"""
+    """Register a single fundamentals input version in the existing Bronze schema."""
     snapshot_id = _snapshot_id(manifest, path)
     period_start = _required_text(manifest, "period_start", path)
     query = """
@@ -102,7 +102,7 @@ def _insert_snapshot(
             _required_int(manifest, "byte_count", path),
             row_count,
             _required_text(manifest, "source_url", path),
-            # 提供元の公開時刻が得られない入力では、取得時刻を公開時刻として代用しない
+            # Never substitute retrieval time for an unknown provider publication time.
             "download_time_only",
             _downloaded_at(manifest, path),
         ),

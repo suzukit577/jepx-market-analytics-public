@@ -1,3 +1,3 @@
-"""複数パッケージにまたがる処理を検査する統合テスト"""
+"""Test workflows spanning multiple packages."""
 
-# 統合テストは親パッケージを通じて共通のテスト用データを読み込む
+# Load shared integration fixtures through the parent package.

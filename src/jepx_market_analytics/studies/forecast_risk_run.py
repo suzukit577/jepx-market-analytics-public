@@ -1,4 +1,4 @@
-"""固定した入力で東京の予測を再分析し、将来分の予測を締切前に記録する"""
+"""Reanalyze Tokyo forecasts on pinned inputs and record future predictions before the cutoff."""
 
 import hashlib
 import json
@@ -36,12 +36,12 @@ from jepx_market_analytics.studies.forecast_risk import (
 
 
 def _now() -> datetime:
-    """締切と保存時刻を比較するために時差付きの現在時刻を読む"""
+    """Read a timezone-aware clock for deadline and save-time comparisons."""
     return datetime.now(UTC)
 
 
 def _save(config: Path, spec: Study, rows: list[Score], metadata: dict[str, object]) -> Path:
-    """入力版、日別の値、集計結果を保存してから完了を記録する"""
+    """Record completion after saving input versions, daily values and aggregates."""
     run = begin_artifact_run(config.resolve().parent.parent / "artifacts", spec.analysis_id)
     provenance = run.capture_provenance(config)
     write_rows(run.output / "daily.csv", rows)
@@ -60,7 +60,7 @@ def _save(config: Path, spec: Study, rows: list[Score], metadata: dict[str, obje
 
 
 def backtest(config: Path) -> Path:
-    """過去の評価日を1日ずつ進め、予測を作ってから当日の実績と照合する"""
+    """Advance one historical day at a time and forecast before comparing with observations."""
     spec = read_study(config)
     data = history(spec)
     fitted = calibrate(data, spec)
@@ -72,7 +72,7 @@ def backtest(config: Path) -> Path:
 
 
 class Registration(ConfigSection):
-    """事前固定時点と再現に必要な公開ファイルの版を保持する"""
+    """Store the preregistration time and public file versions needed for reproduction."""
 
     commit: str = Field(pattern=r"^[0-9a-f]{40}$")
     frozen_at: IsoDatetime
@@ -82,12 +82,12 @@ class Registration(ConfigSection):
 
 
 def deadline(delivery: date) -> datetime:
-    """通常の前日10時の入札締切を日本時間で返す"""
+    """Return the usual 10 a.m. JST bidding deadline on the preceding day."""
     return datetime.combine(delivery - DAY, time(10), JST)
 
 
 def _reference(config: Path, spec: Study, frozen: datetime) -> Registration:
-    """凍結時と再利用時に同じ版と期限の制約を課す"""
+    """Apply identical version and deadline constraints at freeze and reuse."""
     reference = code_reference()
     commit = reference["git_commit"]
     if not isinstance(commit, str) or reference["git_dirty"] is not False:
@@ -104,7 +104,7 @@ def _reference(config: Path, spec: Study, frozen: datetime) -> Registration:
 
 
 def freeze(config: Path, lock: Path) -> None:
-    """過去入力を検査し、再利用できる事前登録ファイルを新規作成する"""
+    """Verify historical inputs and create a reusable preregistration file."""
     spec = read_study(config)
     calibrate(history(spec), spec)
     registration = _reference(config, spec, _now())
@@ -112,7 +112,7 @@ def freeze(config: Path, lock: Path) -> None:
 
 
 def _load(config: Path, lock: Path) -> tuple[Study, Registration, Array]:
-    """公開した登録内容と作業環境を照合する"""
+    """Compare the published registration with the working environment."""
     spec = read_study(config)
     registration = Registration.model_validate_json(lock.read_bytes())
     if registration != _reference(config, spec, registration.frozen_at):
@@ -121,7 +121,9 @@ def _load(config: Path, lock: Path) -> tuple[Study, Registration, Array]:
 
 
 def _updated(data: Array, spec: Study, payload: bytes, end: date) -> Array:
-    """2026年度の公表版のうち固定履歴と重なる東京価格を照合して続きを追加する"""
+    """
+    Verify overlapping Tokyo prices before extending pinned history from the fiscal 2026 release.
+    """
     table = parse_market_csv(payload, 2026, source_end=end)
     observed = np.asarray([r.tokyo_price_yen_per_kwh for r in table.intervals]).reshape(-1, 48)
     start = (date(2026, 4, 1) - spec.history_start).days
@@ -131,7 +133,7 @@ def _updated(data: Array, spec: Study, payload: bytes, end: date) -> Array:
 
 
 def _prediction_digest(forecasts: dict[str, Forecast]) -> str:
-    """数値計算の微小な丸め差を除き、コマ順とシナリオ順を含めて照合する"""
+    """Compare slot and scenario order allowing only minor floating-point differences."""
     digest = hashlib.sha256()
     for name, f in sorted(forecasts.items()):
         digest.update(name.encode("ascii"))
@@ -141,7 +143,7 @@ def _prediction_digest(forecasts: dict[str, Forecast]) -> str:
 
 
 def check_time(delivery: date, stamp: datetime, registration: Registration, spec: Study) -> None:
-    """対象日の前日かつ締切前に完了した記録だけを受け付ける"""
+    """Accept only records completed the preceding day before the deadline."""
     if not spec.forward_start <= delivery <= spec.forward_end:
         raise ValueError("Outside the registered delivery period.")
     if (
@@ -154,7 +156,7 @@ def check_time(delivery: date, stamp: datetime, registration: Registration, spec
 
 
 def _record_values(forecasts: dict[str, Forecast], payload: bytes, lock: Path) -> dict[str, object]:
-    """再計算できる全経路のハッシュと、予測時点の点予測を保存する"""
+    """Store point forecasts at prediction time and a hash covering all reproducible paths."""
     return {
         "lock_sha256": sha256_file(lock),
         "csv_sha256": hashlib.sha256(payload).hexdigest(),
@@ -164,7 +166,9 @@ def _record_values(forecasts: dict[str, Forecast], payload: bytes, lock: Path) -
 
 
 def record(config: Path, lock: Path, archive: Path, csv: Path | None) -> date:
-    """当日までの年度CSVと翌日予測を1回だけ記録し、後日の補完を拒否する"""
+    """
+    Record the fiscal-year CSV through today and tomorrow's predictions once. Reject backfills.
+    """
     spec, registration, data = _load(config, lock)
     delivery = _now().astimezone(JST).date() + DAY
     check_time(delivery, _now(), registration, spec)
@@ -188,7 +192,10 @@ def record(config: Path, lock: Path, archive: Path, csv: Path | None) -> date:
 
 
 def score_forward(config: Path, lock: Path, archive: Path, csv: Path | None) -> Path:
-    """固定期間終了後に全日の保存時刻、入力、予測を再照合し、最終版で1回採点する"""
+    """
+    Recheck all timestamps, inputs and forecasts after the period and score once against the final
+    release.
+    """
     spec, registration, data = _load(config, lock)
     if _now().astimezone(JST).date() <= spec.forward_end:
         raise ValueError("Wait until the full delivery period has ended.")
@@ -234,7 +241,9 @@ def score_forward(config: Path, lock: Path, archive: Path, csv: Path | None) -> 
 
 
 def scheduled_run(config: Path, lock: Path, archive: Path) -> str:
-    """予測日と採点日にだけ取得し、再起動や再試行で同じ日の取得を繰り返さない"""
+    """
+    Fetch only on forecast or scoring dates and avoid repeat downloads after restarts or retries.
+    """
     spec = read_study(config)
     now = _now().astimezone(JST)
     day = now.date() + DAY

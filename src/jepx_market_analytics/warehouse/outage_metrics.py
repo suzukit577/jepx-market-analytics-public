@@ -1,4 +1,4 @@
-"""公表された発電停止の最新改訂を選び、停止の構成を要約する"""
+"""Select the latest outage revisions and summarize their composition."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ AREA_ORDER = (
 
 @dataclass(frozen=True)
 class OutageSummary:
-    """取得版の行数、改訂数、停止種別、対象期間を表す"""
+    """Store snapshot counts, revisions, outage types and coverage."""
 
     downloaded_at: datetime
     records: int
@@ -43,7 +43,7 @@ class OutageSummary:
 
 @dataclass(frozen=True)
 class OutageAreaSummary:
-    """受渡エリア別の最新停止件数と公表された影響量を表す"""
+    """Store current outage counts and reported impact by delivery area."""
 
     area: str
     events: int
@@ -56,12 +56,12 @@ class OutageAreaSummary:
 
 
 def latest_outages(events: tuple[OutageEvent, ...]) -> tuple[OutageEvent, ...]:
-    """文書化した近似的な停止識別子ごとに最新行を選ぶ"""
+    """Select the latest row for each documented approximate outage ID."""
     selected: dict[tuple[str, str, str, datetime], OutageEvent] = {}
     for event in events:
         key = (event.area_id, event.plant_code, event.unit_name, event.outage_start)
         existing = selected.get(key)
-        # HJKSは停止IDを公開しないため、更新時刻と元データの行順で改訂の前後を決める
+        # HJKS provides no outage ID. Order revisions by update time and original row order.
         if existing is None or (event.last_updated_at, event.source_row_number) > (
             existing.last_updated_at,
             existing.source_row_number,
@@ -76,14 +76,14 @@ def latest_outages(events: tuple[OutageEvent, ...]) -> tuple[OutageEvent, ...]:
 
 
 def _in_period(event: OutageEvent, start: date, end: date) -> bool:
-    """停止開始日が市場分析期間内に入るかを検査する"""
+    """Check whether an outage starts within the market analysis period."""
     return start <= event.outage_start.date() <= end
 
 
 def summarize_outages(
     snapshot: OutageSnapshot, market_start: date, market_end: date
 ) -> OutageSummary:
-    """元データの改訂数を残したまま、最新の停止情報を要約する"""
+    """Summarize current outages while retaining source revision counts."""
     latest = latest_outages(snapshot.events)
     types = [event.outage_type for event in latest]
     return OutageSummary(
@@ -105,12 +105,12 @@ def summarize_outages(
 def summarize_outage_areas(
     snapshot: OutageSnapshot, market_start: date, market_end: date
 ) -> tuple[OutageAreaSummary, ...]:
-    """HJKSの受渡エリア別に最新の停止情報を要約する"""
+    """Summarize the latest outages by HJKS delivery area."""
     latest = latest_outages(snapshot.events)
     summaries = []
     for area in AREA_ORDER:
         events = tuple(event for event in latest if event.area_id == area)
-        # 欠落エリアへ誤解を招く0 MW統計を補わず、欠落のまま保持する
+        # Preserve missing areas without substituting misleading zero MW statistics.
         if not events:
             continue
         impacts = np.asarray([event.impact_mw for event in events], dtype=float)

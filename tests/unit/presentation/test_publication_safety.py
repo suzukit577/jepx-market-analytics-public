@@ -1,4 +1,4 @@
-"""公開する分析成果物と静的サイトの安全境界を検査する"""
+"""Check publication boundaries for analytical artifacts and the static site."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ PUBLIC_RESULTS = ROOT / "docs" / "results"
 PUBLIC_ASSETS = ROOT / "docs" / "assets"
 PRESENTATION_TEMPLATES = ROOT / "src" / "jepx_market_analytics" / "presentation" / "templates"
 
-# 値の例をテストへ埋め込まず、公開物に現れてはならない構文だけを検査する
+# Check forbidden syntax without embedding actual example values in tests.
 _BLOCKED_TEXT = (
     ("private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
     ("AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
@@ -90,7 +90,7 @@ _ACTIVE_SVG = (
 
 
 def _first_party_public_files(site_dir: Path) -> tuple[Path, ...]:
-    """公開対象だけを列挙し、テストfixtureやローカル成果物を走査から外す"""
+    """Scan only publishable paths and exclude fixtures and local outputs."""
     tracked_outputs = (
         *sorted(PUBLIC_RESULTS.glob("*.json")),
         *sorted(PUBLIC_ASSETS.glob("*.svg")),
@@ -105,7 +105,7 @@ def _first_party_public_files(site_dir: Path) -> tuple[Path, ...]:
 
 
 def _display_path(path: Path, site_dir: Path) -> str:
-    """失敗箇所を個人環境の絶対パスを含めずに表示する"""
+    """Report failures without absolute paths from personal environments."""
     if path.is_relative_to(ROOT):
         return str(path.relative_to(ROOT))
     return str(Path("generated-site") / path.relative_to(site_dir))
@@ -122,7 +122,7 @@ def test_publication_outputs_do_not_expose_private_material(tmp_path: Path) -> N
 
     assert not findings, "公開物に非公開情報またはローカル参照があります:\n" + "\n".join(findings)
 
-    # Plotlyは上流実装内にfile URL処理を持つため、文字列検査ではなく固定依存の原文一致を求める
+    # Plotly includes file URL handling upstream. Require exact equality to the pinned dependency.
     plotly_bytes = (site_dir / "plotly.min.js").read_bytes()
     expected_bytes = get_plotlyjs().encode("utf-8")
     assert hashlib.sha256(plotly_bytes).digest() == hashlib.sha256(expected_bytes).digest()

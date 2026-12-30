@@ -1,4 +1,4 @@
-"""OCCTOの実ファイルを使わず、16列・5分値の合成CSVを作る"""
+"""Generate a synthetic 16-column CSV of five-minute values without actual OCCTO files."""
 
 import csv
 import io
@@ -11,7 +11,7 @@ def make_interconnector_csv(
     day: date = date(2025, 4, 1),
     name: str = "北海道・本州間電力連系設備",
 ) -> bytes:
-    """1つの連系線と受渡日について、欠けのない288点を生成する"""
+    """Create 288 consecutive readings for one interconnector and delivery day."""
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(SOURCE_COLUMNS)

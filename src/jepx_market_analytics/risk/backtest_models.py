@@ -1,4 +1,4 @@
-"""ローリングVaRの予測値、実現損失、検定結果を表す"""
+"""Represent rolling VaR forecasts, realized losses and test results."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.risk.measures import TailRiskMethod
 
 @dataclass(frozen=True)
 class RealizedLoss:
-    """1つの30分コマについて事後に観測した円建て損失を表す"""
+    """Store realized loss in yen for one half-hour."""
 
     delivery_start: datetime
     loss_yen: float
@@ -22,7 +22,7 @@ class RealizedLoss:
 
 @dataclass(frozen=True)
 class DailyRiskForecast:
-    """1つの受渡日より前の情報から計算した裾リスク予測を表す"""
+    """Represent a tail risk forecast based on information preceding a delivery day."""
 
     delivery_date: date
     estimation_start: date
@@ -38,7 +38,7 @@ class DailyRiskForecast:
 
 @dataclass(frozen=True)
 class RollingBacktest:
-    """同じ評価期間に対応する予測値と実現損失を保持する"""
+    """Pair forecasts and losses for the same evaluation period."""
 
     forecasts: tuple[DailyRiskForecast, ...]
     realized_losses: tuple[RealizedLoss, ...]
@@ -46,7 +46,7 @@ class RollingBacktest:
 
 @dataclass(frozen=True)
 class BacktestOutcome:
-    """1つの予測方法と30分コマに対するVaR判定を表す"""
+    """Store a VaR decision for one method and half-hour."""
 
     delivery_start: datetime
     method: TailRiskMethod
@@ -59,7 +59,7 @@ class BacktestOutcome:
 
 @dataclass(frozen=True)
 class MethodBacktestSummary:
-    """1つの予測方法と信頼水準に対する期間全体の検証結果を表す"""
+    """Summarize the evaluation period for one method and confidence level."""
 
     method: TailRiskMethod
     confidence_level: float
@@ -82,7 +82,7 @@ class MethodBacktestSummary:
 
 @dataclass(frozen=True)
 class ConditionBacktestSummary:
-    """市場状態の1分類におけるVaR超過率を表す"""
+    """Represent the VaR exceedance rate in one market state."""
 
     method: TailRiskMethod
     confidence_level: float

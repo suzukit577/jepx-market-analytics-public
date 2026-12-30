@@ -1,4 +1,4 @@
-"""e-Statの概況品別輸入CSVから燃料の月次輸入単価proxyを作る"""
+"""Derive monthly fuel import unit cost proxies from e-Stat commodity CSVs."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ MONTHS = (
 
 
 def _validated_estat_url(url: str) -> str:
-    """e-StatのHTTPS配下だけを取得先として許可する"""
+    """Restrict downloads to e-Stat over HTTPS."""
     parsed = urlsplit(url)
     try:
         port = parsed.port
@@ -60,7 +60,7 @@ def _validated_estat_url(url: str) -> str:
 
 @dataclass(frozen=True)
 class FuelImportMonth:
-    """1つの燃料と暦月に対応する全国輸入数量・金額・単価proxyを表す"""
+    """Represent national import volume, value and unit cost proxy for one fuel and month."""
 
     month_start: date
     commodity_code: str
@@ -72,15 +72,15 @@ class FuelImportMonth:
 
 
 class _LinkParser(HTMLParser):
-    """e-Stat検索結果から遷移先だけを抽出する"""
+    """Extract only destination links from e-Stat results."""
 
     def __init__(self) -> None:
-        """出現順を保つ空のlink一覧を作る"""
+        """Start an empty list preserving link order."""
         super().__init__()
         self.links: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        """a要素の空でないhrefだけを保存する"""
+        """Keep nonempty href values from anchors only."""
         if tag != "a":
             return
         href = dict(attrs).get("href")
@@ -89,14 +89,14 @@ class _LinkParser(HTMLParser):
 
 
 def _read_url(url: str, accept: str) -> tuple[bytes, dict[str, str | None]]:
-    """識別可能なheaderで公式URLを読み、来歴に必要な応答情報を返す"""
+    """Use an identifying request header and return response details for provenance."""
     request = Request(_validated_estat_url(url), headers=public_data_headers(accept), method="GET")
     response = fetch(request, timeout=180, min_interval=1.0)
     return response.payload, response.headers
 
 
 def _links(payload: bytes, source: str) -> list[str]:
-    """UTF-8のe-Stat HTMLを解析し、相対linkを絶対URLへ変換する"""
+    """Parse e-Stat HTML as UTF-8 and resolve relative URLs."""
     try:
         text = payload.decode("utf-8", errors="strict")
     except UnicodeError as exc:
@@ -107,12 +107,12 @@ def _links(payload: bytes, source: str) -> list[str]:
 
 
 def download_fuel_import_csv(year: int) -> tuple[bytes, str, dict[str, str | None]]:
-    """対象年の最新月を含む概況品別輸入CSVを公式検索画面から解決して取得する"""
+    """Find and fetch the commodity import CSV covering the latest month of the requested year."""
     if year < 2020 or year > date.today().year:
         raise ValueError("Fuel import year is outside the supported public-data period.")
     list_payload, _ = _read_url(LIST_URL, "text/html")
     year_token = f"year={year}0"
-    # 固定のdownload URLは配布側で変わるため、公式一覧から毎回解決する
+    # Resolve changing download URLs from the official listing each time.
     year_pages = [link for link in _links(list_payload, LIST_URL) if year_token in link]
     if not year_pages:
         raise DataError(f"e-Stat has no principal-commodity import page for {year}.")
@@ -129,7 +129,10 @@ def download_fuel_import_csv(year: int) -> tuple[bytes, str, dict[str, str | Non
 
 
 def parse_fuel_import_csv(payload: bytes) -> tuple[FuelImportMonth, ...]:
-    """全国輸入表から三燃料だけを選び、千円を円へ換算した月次proxyを返す"""
+    """
+    Select three fuels from national imports and convert thousands of yen to yen for monthly
+    proxies.
+    """
     try:
         reader = csv.DictReader(io.StringIO(payload.decode("utf-8-sig", errors="strict")))
         required = {"Exp or Imp", "Year", "Commodity", "Unit"}
@@ -157,14 +160,14 @@ def parse_fuel_import_csv(payload: bytes) -> tuple[FuelImportMonth, ...]:
                     value_jpy = float(row[f"Value-{month}"]) * 1_000.0
                 except ValueError as exc:
                     raise DataError(f"e-Stat fuel line {line}: invalid monthly value.") from exc
-                # 当年fileの未公表月は0で埋められるため、実績ゼロとみなさず除く
+                # Exclude zeros used as placeholders for unpublished months in the current year.
                 if quantity == 0.0 and value_jpy == 0.0:
                     continue
                 if quantity <= 0.0 or value_jpy <= 0.0:
                     raise DataError(
                         f"e-Stat fuel line {line}: quantity and value must be positive."
                     )
-                # 公表値は千円単位なので、数量単位当たりの円価へ揃えて比較可能にする
+                # Convert amounts in thousands of yen to yen per unit for comparison.
                 unit_value = value_jpy / quantity
                 if not math.isfinite(unit_value):
                     raise DataError(f"e-Stat fuel line {line}: unit value is not finite.")

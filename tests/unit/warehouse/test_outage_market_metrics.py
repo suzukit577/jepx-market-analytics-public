@@ -1,4 +1,4 @@
-"""停止開始とJEPX日次結果の記述的joinを検査する"""
+"""Check the descriptive join between outage starts and daily JEPX outcomes."""
 
 from datetime import UTC, date, datetime, time
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.warehouse.outage_market_metrics import compare_outage
 
 
 def _market_row(day: date, system: float, area: float) -> MarketInterval:
-    """比較で各日を等重みにするため、1日1コマを作る"""
+    """Create one slot per day for equal day weights."""
     delivery = datetime.combine(day, time(), JST)
     return MarketInterval(
         delivery,
@@ -35,7 +35,7 @@ def _market_row(day: date, system: float, area: float) -> MarketInterval:
 
 
 def test_compares_equal_weighted_days_by_event_start(outage_csv: bytes) -> None:
-    # 停止開始を先頭3日に置き、8月の行は比較対象となる停止なしの日として残す
+    # Place outage starts on the first three days and keep August as a control without starts.
     table = MarketTable(
         (
             _market_row(date(2023, 5, 1), 10.0, 11.0),

@@ -1,4 +1,4 @@
-"""日次最大価格とスパイク分類で、日次曲線PH特徴の上積みを検証する"""
+"""Test the incremental value of daily curve PH for daily maxima and spike classification."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.topology.daily_curve import DAILY_TOPOLOGY_FEATURE_NA
 
 @dataclass(frozen=True)
 class DailyForecastDataset:
-    """翌日最大価格の基本特徴、曲線統計、位相特徴、目的値を保持する"""
+    """Store baseline features, curve statistics, topology and targets for next-day maxima."""
 
     dates: tuple[date, ...]
     base_features: NDArray[np.float64]
@@ -28,7 +28,7 @@ class DailyForecastDataset:
 
 
 def _calendar(current_date: date) -> tuple[float, ...]:
-    """予測対象日の共通市場カレンダー特徴を返す"""
+    """Return shared market calendar features for the forecast date."""
     return calendar_feature_values(current_date)
 
 
@@ -38,9 +38,10 @@ def build_daily_forecast_dataset(
     curve_statistics: NDArray[np.float64],
     topology_summaries: NDArray[np.float64],
 ) -> DailyForecastDataset:
-    """予測日より前の価格とdiagram要約だけから、日次予測標本を構築する。
+    """Build daily samples using only prices and diagram summaries preceding the forecast.
 
-    欠損日をまたぐ履歴窓は除外し、基本特徴とPH追加条件で同じ予測日だけを使う
+    Exclude histories crossing missing days so baseline and PH variants use identical
+    forecast dates.
     """
     values = np.asarray(prices, dtype=np.float64)
     statistics = np.asarray(curve_statistics, dtype=np.float64)
@@ -59,7 +60,7 @@ def build_daily_forecast_dataset(
         raise ValueError("Daily forecast inputs contain a non-finite value.")
 
     daily_max = np.max(values, axis=1)
-    # 基本特徴の最長lagを起点に固定し、PH追加条件だけ評価期間が長くならないようにする
+    # Start at the longest baseline lag so adding PH cannot extend the evaluation period.
     history_days = 28
     base_rows: list[tuple[float, ...]] = []
     statistic_rows: list[NDArray[np.float64]] = []
@@ -71,7 +72,7 @@ def build_daily_forecast_dataset(
             (current - previous).days != 1
             for previous, current in zip(history_dates, history_dates[1:], strict=False)
         ):
-            # 欠損日を1日前や28日前の観測として扱わず、影響する予測日を除外する
+            # Exclude forecast dates affected by missing history at one-day or 28-day lags.
             continue
         selected_indices.append(index)
         previous = values[index - 1]
@@ -91,7 +92,7 @@ def build_daily_forecast_dataset(
                 *rolling,
             )
         )
-        # PHと同じ利用可能時点を使い、比較へ情報量の差を混ぜない
+        # Match PH availability times to compare features on equal information.
         statistic_rows.append(
             np.concatenate(
                 (
@@ -100,7 +101,7 @@ def build_daily_forecast_dataset(
                 )
             )
         )
-        # 当日diagramは終値確定後にしか得られないため、前日と直前7日だけを使う
+        # Today's diagram requires final prices. Use only the previous day and preceding seven days.
         topology_rows.append(
             np.concatenate(
                 (

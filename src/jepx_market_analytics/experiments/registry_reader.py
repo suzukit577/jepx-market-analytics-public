@@ -1,4 +1,4 @@
-"""実験台帳を変更せず、runと指標を検索する"""
+"""Query runs and metrics without modifying the experiment index."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from jepx_market_analytics.experiments.contracts import (
 
 
 def _rows_to_runs(rows: Sequence[tuple[object, ...]]) -> tuple[ExperimentRun, ...]:
-    """DuckDB行を公開契約へ戻し、列順への依存を1か所へ閉じ込める"""
+    """Convert DuckDB rows to public records and isolate column order dependencies here."""
     return tuple(
         ExperimentRun(
             run_id=str(row[0]),
@@ -42,17 +42,19 @@ def _rows_to_runs(rows: Sequence[tuple[object, ...]]) -> tuple[ExperimentRun, ..
 
 
 def _timestamp(value: object) -> datetime | None:
-    """追加timezone依存を避けるため、DuckDBで文字列化した絶対時点を戻す"""
+    """
+    Return absolute times as strings formatted by DuckDB to avoid extra time zone dependencies.
+    """
     return datetime.fromisoformat(value) if isinstance(value, str) else None
 
 
 def _optional_float(value: object) -> float | None:
-    """DuckDBの数値型だけをfloatへ戻す"""
+    """Convert only DuckDB numeric values to float."""
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
 def _optional_integer(value: object) -> int | None:
-    """DuckDBのBIGINTだけをPython整数へ戻す"""
+    """Convert only DuckDB BIGINT values to Python integers."""
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
@@ -62,7 +64,7 @@ def list_registered_runs(
     status: RunStatus | None = None,
     run_type: str | None = None,
 ) -> tuple[ExperimentRun, ...]:
-    """状態とrun種別を任意に絞り、完了時刻の新しい順で返す"""
+    """Filter optionally by status and type and return runs by completion time, newest first."""
     query_select_runs = """
         SELECT
             run_id
@@ -100,7 +102,7 @@ def list_registered_runs(
 
 
 def load_registered_metrics(database: Path, run_id: str) -> tuple[MetricRecord, ...]:
-    """1つのrunの指標を、比較キーが安定する順序で返す"""
+    """Return one run's metrics ordered by stable comparison keys."""
     query_select_metrics = """
         SELECT
             run_id

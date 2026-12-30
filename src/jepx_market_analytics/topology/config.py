@@ -1,4 +1,4 @@
-"""4つのTDA用途に共通する入力版、前処理、評価条件を検証する"""
+"""Validate common inputs, preprocessing and evaluation settings for four TDA applications."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from jepx_market_analytics.topology.market_structure import MarketPreprocessing
 
 
 class TopologyWindow(ConfigSection):
-    """TDAで使う公開市場データの期間と対象エリアを表す"""
+    """Specify public price periods and the area used for TDA."""
 
     delivery_start: IsoDate
     delivery_end: IsoDate
@@ -42,14 +42,14 @@ class TopologyWindow(ConfigSection):
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
-        """開始日が終了日より前にある分析期間だけを受け付ける"""
+        """Require the analysis start to precede its end."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("delivery_start must precede delivery_end.")
         return self
 
 
 class DailyCurveConfig(ConfigSection):
-    """日次曲線PHの前処理、類似度、固定照会日を表す"""
+    """Specify daily curve PH preprocessing, similarity and fixed query dates."""
 
     normalization: NormalizationMode
     distance: Literal["bottleneck"]
@@ -58,14 +58,14 @@ class DailyCurveConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_queries(self) -> Self:
-        """同じ照会日を重複計算しないよう、一意かつ昇順に固定する"""
+        """Order distinct dates to avoid repeated queries."""
         if self.query_dates != sorted(set(self.query_dates)):
             raise ValueError("query_dates must be unique and sorted.")
         return self
 
 
 class TopologyForecastConfig(ConfigSection):
-    """TDA特徴の追加効果比較に使うfold、スパイク、推論条件を表す"""
+    """Set folds, spike definitions and inference options for TDA feature comparisons."""
 
     cross_validation_splits: PositiveInt
     spike_quantile: Probability
@@ -76,7 +76,7 @@ class TopologyForecastConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_evaluation(self) -> Self:
-        """複数foldと上側分位点を使う比較に限定する"""
+        """Require multiple folds and an upper quantile."""
         if self.cross_validation_splits < 2:
             raise ValueError("cross_validation_splits must be at least 2.")
         if self.spike_quantile <= 0.5:
@@ -89,7 +89,7 @@ class TopologyForecastConfig(ConfigSection):
 
 
 class RegimeConfig(ConfigSection):
-    """遅延埋め込みRips PHの履歴窓と点群サイズを表す"""
+    """Specify lookback windows and point cloud size for delay embedding Rips PH."""
 
     window_days: PositiveInt
     embedding_dimension: PositiveInt
@@ -100,10 +100,11 @@ class RegimeConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_embedding(self) -> Self:
-        """輪を表せる次元と複数日の窓、および一意なイベント日を保証する"""
+        """Require dimensions that can represent loops, multiday windows and unique event dates."""
         if self.window_days < 2:
             raise ValueError("window_days must be at least 2.")
-        # JEPXの日内2山形状は2次元で自己交差しやすいため、埋め込みは3次元以上に限定する
+        # Use at least three dimensions because two-peak JEPX curves can self-intersect in two
+        # dimensions.
         if self.embedding_dimension < 3:
             raise ValueError("embedding_dimension must be at least 3.")
         if self.event_dates != sorted(set(self.event_dates)):
@@ -112,14 +113,14 @@ class RegimeConfig(ConfigSection):
 
 
 class MarketStructureConfig(ConfigSection):
-    """エリア相関距離を集計する期間単位を表す"""
+    """Set the aggregation period for area correlation distances."""
 
     frequency: Literal["month"]
     preprocessing: MarketPreprocessing
 
 
 class TopologyConfig(ConfigSection):
-    """4用途を同じ固定DuckDBから再生成する全条件をまとめる"""
+    """Combine settings for rebuilding all four analyses from one pinned DuckDB."""
 
     analysis_id: Literal["market-topology-v1"]
     database: ConfigPath
@@ -133,7 +134,7 @@ class TopologyConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_selected_dates(self) -> Self:
-        """照会日とイベント日を固定した分析期間の内側へ限定する"""
+        """Keep query dates and events within the fixed analysis period."""
         selected = (*self.daily_curve.query_dates, *self.regime.event_dates)
         if any(
             current < self.window.delivery_start or current > self.window.delivery_end
@@ -144,10 +145,10 @@ class TopologyConfig(ConfigSection):
 
 
 def load_topology_config(path: Path, *, verify_database: bool = True) -> TopologyConfig:
-    """TOMLを厳密に読み、相対パスと必要ならDuckDBの版を検証する"""
+    """Parse TOML strictly and check relative paths and optionally the DuckDB version."""
     config_path, config = load_toml_model(path, TopologyConfig, label="topology")
 
-    # 実行場所が変わっても同じ入力と出力を指すよう、設定ファイルをパスの基準にする
+    # Resolve inputs and outputs relative to the configuration file across working directories.
     base = config_path.parent
     config.database = (base / config.database).resolve()
     config.output.run_dir = (base / config.output.run_dir).resolve()

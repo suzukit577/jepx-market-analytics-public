@@ -1,4 +1,6 @@
-"""公開DuckDBから指定連系線の混雑を読み、VaR超過率を事後比較する"""
+"""
+Read interconnector congestion from public DuckDB and compare VaR exceedance rates retrospectively.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ from jepx_market_analytics.risk.measures import TailRiskMethod
 
 @dataclass(frozen=True)
 class InterconnectorIntervalState:
-    """1つの30分コマで指定した境界に混雑があったかを表す"""
+    """Record whether specified boundaries were congested during one half-hour."""
 
     market_interval_start: datetime
     is_any_congested: bool
@@ -28,7 +30,7 @@ class InterconnectorIntervalState:
 def load_interconnector_states(
     database: Path, interconnector_codes: Sequence[str]
 ) -> tuple[InterconnectorIntervalState, ...]:
-    """指定した境界だけをGold層から集約し、30分ごとの混雑有無を返す"""
+    """Aggregate only the selected Gold boundaries into half-hourly congestion indicators."""
     if not database.is_file():
         raise ValueError(f"Public market database does not exist: {database.name}.")
     if not interconnector_codes:
@@ -68,7 +70,9 @@ def summarize_interconnector_conditions(
     outcomes: tuple[BacktestOutcome, ...],
     states: tuple[InterconnectorIntervalState, ...],
 ) -> tuple[ConditionBacktestSummary, ...]:
-    """指定境界を利用できる評価コマだけで混雑別のVaR超過率を集計する"""
+    """
+    Compare exceedances by congestion using only slots with the requested boundaries available.
+    """
     state_by_time = {state.market_interval_start: state for state in states}
     grouped: dict[tuple[TailRiskMethod, float, str], list[bool]] = defaultdict(list)
     for outcome in outcomes:

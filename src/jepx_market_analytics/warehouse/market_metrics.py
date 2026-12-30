@@ -1,4 +1,4 @@
-"""JEPX価格・数量・エリア分離の記述統計を計算する"""
+"""Compute descriptive statistics for JEPX prices, volumes and area separation."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.data.market import MarketInterval, MarketTable
 
 @dataclass(frozen=True)
 class MarketSummary:
-    """全期間のシステム価格・流動性・エリア分離統計を表す"""
+    """Summarize system prices, liquidity and separation over the full period."""
 
     delivery_start_date: date
     delivery_end_date: date
@@ -36,7 +36,7 @@ class MarketSummary:
 
 @dataclass(frozen=True)
 class AreaSummary:
-    """一エリアの価格水準と、システムプライスとの差を表す"""
+    """Represent one area's price level and spread against the system price."""
 
     area: str
     intervals: int
@@ -54,7 +54,7 @@ class AreaSummary:
 
 @dataclass(frozen=True)
 class MonthlySummary:
-    """暦月別のシステムプライス、数量、エリア価格差を表す"""
+    """Represent monthly system prices, quantities and area spreads."""
 
     month: date
     intervals: int
@@ -65,14 +65,14 @@ class MonthlySummary:
 
 
 def _rate(flags: np.ndarray) -> float:
-    """空でない真偽値の配列について、全コマを等しく重み付けした割合を返す"""
+    """Calculate an equally weighted slot proportion for a nonempty boolean array."""
     return float(np.mean(flags))
 
 
 def _arrays(
     intervals: tuple[MarketInterval, ...],
 ) -> tuple[np.ndarray, np.ndarray]:
-    """システム価格とコマ×エリア価格行列を返す"""
+    """Return system prices and an area price matrix indexed by slot and area."""
     system = np.asarray([row.system_price_yen_per_kwh for row in intervals], dtype=float)
     areas = np.asarray(
         [[row.area_price(area) for area in AREA_IDS] for row in intervals], dtype=float
@@ -81,7 +81,7 @@ def _arrays(
 
 
 def summarize_market(table: MarketTable, tolerance: float) -> MarketSummary:
-    """観測した価格分離へ原因を付与せず、固定期間を要約する"""
+    """Summarize observed separation over the fixed period without assigning causes."""
     rows = table.intervals
     system, areas = _arrays(rows)
     sell = np.asarray([row.sell_bid_mwh for row in rows])
@@ -91,8 +91,8 @@ def summarize_market(table: MarketTable, tolerance: float) -> MarketSummary:
     block_buy = np.asarray([row.block_buy_bid_mwh for row in rows])
     if float(np.sum(sell)) <= 0 or float(np.sum(buy)) <= 0:
         raise ValueError("Aggregate bid volumes must be positive.")
-    # 価格差だけでは連系線の混雑が原因とは断定できない。このデータに含まれない
-    # 連系線・系統運用の証拠が必要になる
+    # Price spreads alone cannot establish congestion as the cause. That requires
+    # interconnector and grid operation evidence absent from this dataset.
     any_split = np.any(np.abs(areas - system[:, None]) > tolerance, axis=1)
     return MarketSummary(
         rows[0].delivery_start.date(),
@@ -115,7 +115,7 @@ def summarize_market(table: MarketTable, tolerance: float) -> MarketSummary:
 
 
 def summarize_areas(table: MarketTable, tolerance: float) -> tuple[AreaSummary, ...]:
-    """各受渡エリアについて、システムプライスとの差を要約する"""
+    """Summarize spreads over the system price by delivery area."""
     rows = table.intervals
     system, areas = _arrays(rows)
     summaries = []
@@ -144,7 +144,7 @@ def summarize_areas(table: MarketTable, tolerance: float) -> tuple[AreaSummary, 
 
 
 def summarize_months(table: MarketTable, tolerance: float) -> tuple[MonthlySummary, ...]:
-    """各コマを等しく重み付けしたまま、暦月別に集計する"""
+    """Aggregate by calendar month with equal slot weights."""
     groups: dict[date, list[MarketInterval]] = defaultdict(list)
     for row in table.intervals:
         groups[row.delivery_start.date().replace(day=1)].append(row)

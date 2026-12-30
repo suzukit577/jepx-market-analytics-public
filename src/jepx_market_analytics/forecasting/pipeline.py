@@ -1,4 +1,4 @@
-"""固定した公開DuckDBから翌日価格予測の比較成果物を生成する"""
+"""Generate day-ahead forecast comparisons from the pinned public DuckDB."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class ForecastPredictionRow:
-    """1つのモデル、受渡日、コマに対応する実績値と予測値を表す"""
+    """Pair observed and forecast values for one model, delivery date and slot."""
 
     model_name: str
     delivery_date: date
@@ -54,7 +54,7 @@ def _prediction_rows(
     dates: tuple[date, ...],
     actual: NDArray[np.float64],
 ) -> list[ForecastPredictionRow]:
-    """モデル比較の再集計に必要な全評価予測をlong形式へ変換する"""
+    """Reshape evaluation forecasts to long format for reaggregating comparisons."""
     rows: list[ForecastPredictionRow] = []
     for forecast in forecasts:
         for day_index, delivery_date in enumerate(dates):
@@ -96,10 +96,10 @@ def run_forecast_comparison(
     verify_database: bool = True,
     completion_metadata: Mapping[str, object] | None = None,
 ) -> Path:
-    """全モデルを同じ時間順分割で学習し、予測・評価・来歴を保存する"""
+    """Train all models on one chronological split and save forecasts, scores and provenance."""
     started_at = datetime.now(UTC)
     config = load_forecast_config(config_path, verify_database=verify_database)
-    # 前向き採点では、設定が指す学習時のDBに評価期間のデータが追加されている
+    # Prospective scoring uses the training database extended with the evaluation period.
     input_fingerprint = config.database_fingerprint
     if not verify_database:
         scoring_fingerprint = (completion_metadata or {}).get("scoring_database_fingerprint")
@@ -172,7 +172,7 @@ def run_forecast_comparison(
         )
     )
 
-    # スパイク閾値も評価期間を見ず、学習期間の99%分位点として固定する
+    # Fix the spike threshold at the training 99th percentile without using evaluation data.
     spike_threshold = float(np.quantile(training_targets, 0.99))
     metrics: list[ForecastMetrics] = [
         evaluate_forecast(forecast, evaluation_targets, quantile_levels, spike_threshold)
@@ -236,5 +236,5 @@ def run_forecast_comparison(
             **dict(completion_metadata or {}),
         }
     )
-    logger.info("翌日価格予測の比較結果を保存しました: run_id=%s", run_id)
+    logger.info("Saved day-ahead forecast comparison: run_id=%s", run_id)
     return output

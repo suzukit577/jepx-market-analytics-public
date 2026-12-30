@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズを月・年単位で取得し、Raw版と取得記録を保存する"""
+"""Fetch public fundamentals by month or year and save raw snapshots with retrieval records."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.data.weather import DOWNLOAD_URL, download_weather_cs
 
 
 def _months(start: date, end: date) -> list[tuple[date, date]]:
-    """閉区間を暦月境界で分割し、提供元の画面上限へ合わせる"""
+    """Split inclusive ranges at month boundaries to fit provider limits."""
     periods = []
     current = start.replace(day=1)
     while current <= end:
@@ -28,7 +28,7 @@ def _months(start: date, end: date) -> list[tuple[date, date]]:
 
 
 def _years(start: date, end: date) -> list[tuple[date, date]]:
-    """気象庁の一要求上限を越えないよう閉区間を暦年で分割する"""
+    """Split inclusive ranges by calendar year to respect JMA request limits."""
     return [
         (max(start, date(year, 1, 1)), min(end, date(year, 12, 31)))
         for year in range(start.year, end.year + 1)
@@ -46,7 +46,7 @@ def _save_snapshot(
     period_end: date,
     response_headers: dict[str, str | None] | None = None,
 ) -> None:
-    """元バイト列とhash付き取得記録を共通の不変Raw契約で保存する"""
+    """Save original bytes and retrieval records with hashes as immutable raw inputs."""
     save_raw_snapshot(
         path,
         payload,
@@ -62,13 +62,15 @@ def _save_snapshot(
 
 
 def _already_complete(path: Path) -> bool:
-    """元fileと取得記録の双方がある期間は再取得せず、提供元負荷を抑える"""
+    """Avoid repeat downloads when both the raw file and retrieval record exist."""
     return raw_snapshot_exists(path)
 
 
 def acquire_fundamentals(config_path: Path) -> None:
-    """需要、ユニット発電、気象、燃料輸入を公式画面から低頻度で取得する"""
-    # Raw取得は市場DBを読まないため、構築前でも公式版を先に保存できる
+    """
+    Fetch demand, unit generation, weather and fuel imports infrequently from official sources.
+    """
+    # Raw acquisition works before the market database is built.
     config = load_fundamentals_config(config_path, verify_database=False)
     start, end = config.window.delivery_start, config.window.delivery_end
 

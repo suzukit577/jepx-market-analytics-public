@@ -1,4 +1,4 @@
-"""manifestとrun直下のファイルを照合し、改変や危険な参照を検出する"""
+"""Detect tampering and unsafe references by comparing the manifest with run files."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _safe_relative_artifact_name(value: str) -> bool:
-    """manifestの名前をrun直下に制限し、親や端末上の別場所を参照させない"""
+    """Restrict manifest names to immediate children of the run directory."""
     relative = PurePosixPath(value)
     return (
         bool(value)
@@ -28,7 +28,7 @@ def _safe_relative_artifact_name(value: str) -> bool:
 
 
 def declared_hashes(manifest: Document, defects: list[str]) -> dict[str, str]:
-    """manifestの成果物hashを、run直下の安全な名前だけへ限定する"""
+    """Accept artifact hashes only for safe filenames directly under the run."""
     raw_hashes = manifest.get("artifact_sha256")
     if not isinstance(raw_hashes, Mapping):
         defects.append("run.json has no artifact_sha256 object")
@@ -45,7 +45,7 @@ def declared_hashes(manifest: Document, defects: list[str]) -> dict[str, str]:
 
 
 def parse_timestamp(value: object, field: str, defects: list[str]) -> datetime | None:
-    """絶対時点だけを受理し、端末のローカルタイムゾーンへの依存を避ける"""
+    """Require absolute instants to avoid dependence on the local time zone."""
     if value is None:
         return None
     if not isinstance(value, str):
@@ -63,7 +63,7 @@ def parse_timestamp(value: object, field: str, defects: list[str]) -> datetime |
 
 
 def duration_seconds(manifest: Document, defects: list[str]) -> float | None:
-    """負値と非有限値を除いた実行時間を返す"""
+    """Return only finite nonnegative durations."""
     value = manifest.get("duration_seconds")
     if value is None:
         return None
@@ -86,7 +86,7 @@ def artifact_records(
     verify_hashes: bool,
     defects: list[str],
 ) -> tuple[ArtifactRecord, ...]:
-    """未知形式を開かずに記録し、manifestと実ファイルの差を検出する"""
+    """Inventory unknown formats without opening them and report manifest discrepancies."""
     actual_files: dict[str, Path] = {}
     for item in sorted(run_directory.iterdir(), key=lambda path: path.name):
         if item.name == "run.json":
@@ -110,7 +110,7 @@ def artifact_records(
             observed_sha256 = sha256_file(path)
             hash_verified = observed_sha256 == declared_sha256
         else:
-            # 未照合の宣言値を検証済みと誤表示しない
+            # Keep unverified declarations distinct from verified values.
             observed_sha256 = None
             hash_verified = None
         if hash_verified is False:

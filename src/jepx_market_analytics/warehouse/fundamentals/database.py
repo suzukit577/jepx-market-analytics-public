@@ -1,4 +1,4 @@
-"""検査済みのファンダメンタルズRaw版をSilverへ格納する"""
+"""Load validated raw fundamentals snapshots into Silver."""
 
 from __future__ import annotations
 
@@ -34,9 +34,9 @@ def append_fundamentals(
     weather_station_id: str,
     weather_area_id: str,
 ) -> list[dict[str, Any]]:
-    """全Raw版を検査してSilverへ追加し、入力版の要約を返す"""
+    """Validate all raw snapshots, append to Silver and summarize input versions."""
     inputs: list[dict[str, Any]] = []
-    # Bronzeの版台帳とSilver明細を同じ接続で更新し、来歴の孤児化を防ぐ
+    # Update Bronze versions and Silver records on the same connection to maintain provenance.
     with duckdb.connect(str(database)) as connection:
         create_fundamentals_schema(connection)
         query_demand = """
@@ -63,7 +63,7 @@ def append_fundamentals(
 
         for path in sorted(generation_dir.glob("occto-generation-*.csv")):
             manifest = _manifest(path)
-            # Python parserはschema・値域・時刻を検査し、挿入自体はDuckDBで一括変換する
+            # Validate schemas, ranges and times in Python and perform bulk conversion in DuckDB.
             generation_records = parse_unit_generation_csv(path.read_bytes())
             snapshot_id = _insert_snapshot(connection, path, manifest, len(generation_records))
             _insert_generation_file(connection, path, _downloaded_at(manifest, path), snapshot_id)
@@ -122,7 +122,7 @@ def append_fundamentals(
             )
             inputs.append({"snapshot_id": snapshot_id, "rows": len(fuel_records), **manifest})
 
-    # 空実行を成功扱いにすると、既存DBを更新したように見えるため明示的に失敗させる
+    # Fail on empty runs to avoid reporting an update to an unchanged database.
     if not inputs:
         raise ValueError("No fundamentals Raw snapshots were found.")
     return inputs

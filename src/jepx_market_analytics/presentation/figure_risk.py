@@ -1,4 +1,4 @@
-"""ローリングVaRの超過率を公開文書用の固定図へ変換する"""
+"""Plot rolling VaR exceedance rates for publication."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def _level_rows(
     result: RiskBacktestOverview,
     confidence_level: float,
 ) -> tuple[BacktestMethodResult, ...]:
-    """信頼水準ごとの結果を、図で固定した方式順に並べる"""
+    """Order results at each confidence level by the predefined method order."""
     by_method = {
         row.method: row for row in result.methods if row.confidence_level == confidence_level
     }
@@ -64,7 +64,7 @@ def _draw_panel(
     panel_label: str,
     confidence_level: float,
 ) -> None:
-    """1つの信頼水準について観測超過率と検定結果を描く"""
+    """Plot observed exceedance rates and test results for one confidence level."""
     expected_rates = {round(row.kupiec.expected_rate, 12) for row in rows}
     if len(expected_rates) != 1:
         raise ValueError("Expected exceedance rates must match within a confidence level.")
@@ -104,7 +104,7 @@ def _draw_panel(
 
 
 def build_risk_backtest_figure(result_path: Path, output_path: Path) -> Path:
-    """5方式のVaR超過率を期待超過率と比較するSVGを生成する"""
+    """Compare observed and expected VaR exceedance rates across five methods in SVG."""
     result = RiskBacktestOverview.model_validate_json(result_path.read_text(encoding="utf-8"))
     with publication_style():
         fig, axes = plt.subplots(2, 1, figsize=(9.6, 5.7))

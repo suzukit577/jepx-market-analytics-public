@@ -1,4 +1,4 @@
-"""JEPX価格感応度の形式、時刻、公表時刻の仮定を検査する"""
+"""Check JEPX sensitivity format, timestamps and assumed publication times."""
 
 import csv
 import hashlib

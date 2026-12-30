@@ -1,4 +1,4 @@
-"""実験台帳の行粒度、型、主キー、値域をDuckDB DDLで固定する"""
+"""Specify index row granularity, types, primary keys and ranges in DuckDB DDL."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import duckdb
 
 
 def initialize_registry(connection: duckdb.DuckDBPyConnection) -> None:
-    """再実行可能なDDLで4つの正規化テーブルを用意する"""
+    """Create four normalized tables with repeatable DDL."""
     query_create_runs = """
         CREATE TABLE IF NOT EXISTS experiment_run (
             run_id VARCHAR PRIMARY KEY
@@ -73,7 +73,8 @@ def initialize_registry(connection: duckdb.DuckDBPyConnection) -> None:
         )
         ;
     """
-    # DuckDBの同一transaction内DELETE制約を避け、親子整合性は全置換APIで保証する
+    # Enforce parent-child consistency through full replacement to avoid DuckDB DELETE constraints
+    # within a transaction.
     connection.execute(query_create_runs)
     connection.execute(query_create_artifacts)
     connection.execute(query_create_parameters)

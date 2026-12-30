@@ -1,4 +1,4 @@
-"""領域横断で使う対標本移動ブロックbootstrapを検査する"""
+"""Test the shared paired moving block bootstrap."""
 
 import numpy as np
 import pytest
@@ -7,7 +7,7 @@ from jepx_market_analytics.core.statistics import paired_moving_block_bootstrap
 
 
 def test_paired_moving_block_bootstrap_preserves_difference_direction() -> None:
-    """候補値から基準値を引く符号規約と一定差の区間を固定する"""
+    """Check candidate minus baseline signs and the interval for constant differences."""
     reference = np.arange(12, dtype=np.float64)
     candidate = reference + 2.0
 
@@ -28,7 +28,7 @@ def test_paired_moving_block_bootstrap_preserves_difference_direction() -> None:
 
 
 def test_paired_moving_block_bootstrap_is_reproducible_from_seed() -> None:
-    """同じseedと系列なら再標本化した区間が完全に一致する"""
+    """Reproduce exactly the same bootstrap interval on identical seeds and series."""
     reference = np.zeros(16, dtype=np.float64)
     candidate = np.asarray([0.0, 1.0, 2.0, 3.0] * 4, dtype=np.float64)
     first = paired_moving_block_bootstrap(
@@ -52,7 +52,7 @@ def test_paired_moving_block_bootstrap_is_reproducible_from_seed() -> None:
 
 
 def test_paired_moving_block_bootstrap_rejects_short_segment() -> None:
-    """異なる評価起点をまたぐ偽の時系列ブロックを作らない"""
+    """Prevent artificial time blocks spanning different origins."""
     reference = np.zeros(8, dtype=np.float64)
     candidate = np.ones(8, dtype=np.float64)
 

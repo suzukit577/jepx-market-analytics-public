@@ -1,4 +1,4 @@
-"""公開文書用SVGの保存とアクセシビリティ契約を管理する"""
+"""Manage SVG export and accessibility for public documents."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from matplotlib.figure import Figure
 
 
 def _add_svg_accessibility(payload: str, *, description: str) -> str:
-    """Matplotlib SVGへ標準の説明要素と参照関係を追加する"""
+    """Add standard descriptions and references to Matplotlib SVGs."""
     payload, root_count = re.subn(
         r"<svg\s",
         '<svg role="img" aria-labelledby="svg-title svg-desc" ',
@@ -37,9 +37,9 @@ def save_svg(
     description: str,
     source: str = "日本卸電力取引所（JEPX）公表データ",
 ) -> Path:
-    """出典、非公式表示、説明要素を付け、自己完結SVGとして保存する"""
+    """Save self-contained SVGs with attribution, an unofficial status notice and descriptions."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    # SVGだけが転載されても由来と作成主体を判別できるよう、図の内側へ表示する
+    # Show the source and creator inside the figure so attribution survives separate reuse.
     fig.text(
         0.01,
         0.004,
@@ -65,15 +65,15 @@ def save_svg(
             "Title": title,
             "Description": description,
             "Creator": "Independent market analysis",
-            # 生成時刻は分析内容と無関係なので、成果物の再現性を優先して除外する
+            # Exclude generation time for reproducible analysis artifacts.
             "Date": None,
         },
     )
-    # 描画資源を解放し、大量生成時にfigureが蓄積しないようにする
+    # Release plotting resources between figures during bulk generation.
     plt.close(fig)
     payload = output_path.read_text(encoding="utf-8")
     payload = _add_svg_accessibility(payload, description=description)
-    # MatplotlibのSVG pathは行末空白を含むため、Git差分の品質検査に合わせて正規化する
+    # Trim trailing spaces in Matplotlib SVG paths for Git whitespace checks.
     normalized = "\n".join(line.rstrip() for line in payload.splitlines()) + "\n"
     output_path.write_text(normalized, encoding="utf-8")
     return output_path

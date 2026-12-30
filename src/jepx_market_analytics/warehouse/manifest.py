@@ -1,4 +1,4 @@
-"""市場DuckDBへ投入した公開データの入力版一覧を組み立てる"""
+"""List public input versions loaded into the market DuckDB."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def build_input_manifest(
     sensitivity_records: list[SourceRecord],
     interconnector_records: list[InterconnectorSourceRecord],
 ) -> dict[str, object]:
-    """入力バイト列と、確認できる公表時刻の範囲を1つにまとめる"""
+    """Pair input bytes with the range of known publication times."""
     manifest: dict[str, object] = {
         "provider": "JEPX",
         "dataset": "spot_summary",
@@ -55,7 +55,7 @@ def build_input_manifest(
         },
     }
     if area_energy is not None:
-        # 提供元やURLを実装へ埋め込まず、権利確認済みのローカル入力だけを記録する
+        # Register only authorized local inputs without hard-coding providers or URLs.
         manifest["area_energy_source_snapshot"] = {
             "area_id": area_energy.area_id,
             "period": area_energy.year_month,

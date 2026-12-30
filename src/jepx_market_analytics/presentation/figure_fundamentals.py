@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズと価格の相関を固定図へ変換する"""
+"""Plot correlations between public fundamentals and prices."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def _correlations(
     price_measure: str,
     names: dict[str, str],
 ) -> tuple[list[str], list[float]]:
-    """指定した頻度と価格指標の有効な相関だけを表示順に取り出す"""
+    """Select valid correlations in display order by frequency and price measure."""
     by_factor = {
         row.factor: row.pearson_correlation
         for row in result.fundamentals.correlations
@@ -70,7 +70,7 @@ def _draw_correlations(
     title: str,
     axis_limit: float,
 ) -> None:
-    """相関係数をゼロからの距離として共通軸へ示す"""
+    """Show correlations on a shared axis centered on zero."""
     positions = np.arange(len(values))
     ax.hlines(positions, 0, values, color=LIGHT_REFERENCE, linewidth=1.2, zorder=1)
     for position, value in zip(positions, values, strict=True):
@@ -105,7 +105,9 @@ def _draw_correlations(
 
 
 def build_fundamentals_figure(result_path: Path, output_path: Path) -> Path:
-    """日次要因と月次燃料単価の同時相関を2面のSVGへ描く"""
+    """
+    Plot contemporaneous correlations for daily factors and monthly fuel costs in two SVG panels.
+    """
     result = DashboardResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     daily_labels, daily_values = _correlations(
         result,
@@ -119,7 +121,7 @@ def build_fundamentals_figure(result_path: Path, output_path: Path) -> Path:
         price_measure="monthly_mean",
         names=_MONTHLY_FACTORS,
     )
-    # 正負の同じ大きさを同じ距離で比較できるよう、両パネルの軸をゼロ対称にする
+    # Center both panels on zero to give equal magnitudes equal distances.
     maximum = max(abs(value) for value in (*daily_values, *monthly_values))
     axis_limit = max(0.2, np.ceil(maximum * 10) / 10 + 0.1)
 

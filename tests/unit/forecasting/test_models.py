@@ -1,4 +1,4 @@
-"""外部予測ライブラリとの数値境界を検査する"""
+"""Test numerical interfaces with external forecasting libraries."""
 
 from __future__ import annotations
 
@@ -8,9 +8,12 @@ import textwrap
 
 
 def test_lightgbm_forecasts_use_float64_inputs_without_an_initial_model_or_shap() -> None:
-    """通常予測と候補比較で初期モデルを指定せず、特徴量の寄与度も計算しないことを確認する"""
-    # macOSでは2つのnative runtimeに順序依存があるため、
-    # LightGBMとの数値境界だけを別processで検査する
+    """
+    Verify forecasts and candidate comparisons omit initial models and feature contribution
+    calculations.
+    """
+    # Two native runtimes depend on initialization order on macOS.
+    # Isolate only the LightGBM numerical boundary check in a separate process.
     script = textwrap.dedent(
         """
         from pathlib import Path

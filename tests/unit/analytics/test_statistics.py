@@ -1,4 +1,4 @@
-"""市場分析で共有する統計量の境界条件を確認する"""
+"""Test boundary conditions of shared market statistics."""
 
 import numpy as np
 import pytest

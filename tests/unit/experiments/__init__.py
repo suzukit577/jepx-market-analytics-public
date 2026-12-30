@@ -1,1 +1,1 @@
-"""実験台帳の単体テスト"""
+"""Test the experiment index."""

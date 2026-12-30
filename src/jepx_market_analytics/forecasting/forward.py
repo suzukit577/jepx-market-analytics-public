@@ -1,4 +1,4 @@
-"""前向き予測評価の仕様を凍結し、未観測期間を1回だけ採点する"""
+"""Freeze the prospective protocol and score the unseen period once."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ from jepx_market_analytics.forecasting.splits import selected_dates, split_forec
 
 
 class ForwardForecastLock(ConfigSection):
-    """結果を見る前に固定する設定、入力履歴、コード、seed集合を表す"""
+    """Specify settings, input history, code and seeds fixed before seeing outcomes."""
 
     schema_version: Literal[3]
     analysis_id: Literal["price-forecast-forward-v1"]
@@ -53,12 +53,13 @@ class ForwardForecastLock(ConfigSection):
 
     @model_validator(mode="after")
     def validate_freeze(self) -> Self:
-        """seedの一意性と、初日の入札締切より前に仕様を固定したことを検査する"""
+        """Check unique seeds and a freeze before the first bidding deadline."""
         if self.random_seeds != sorted(set(self.random_seeds)):
             raise ValueError("Forward forecast seeds must be unique and sorted.")
         if self.frozen_at.utcoffset() is None:
             raise ValueError("Forward forecast freeze time must include a UTC offset.")
-        # JEPX取引規程第16条の通常締切を使い、臨時延長でも評価期限は動かさない
+        # Use the regular deadline in Article 16 of the JEPX trading rules even during temporary
+        # extensions.
         bid_deadline = datetime.combine(
             self.evaluation_start - timedelta(days=1), time(10), ZoneInfo("Asia/Tokyo")
         )
@@ -70,7 +71,7 @@ class ForwardForecastLock(ConfigSection):
 
 
 def _market_digest(market: DailyMarketData) -> str:
-    """凍結時までの日付と市場入力を決定的なSHA-256へ要約する"""
+    """Compute a deterministic SHA-256 digest of dates and market inputs through the freeze."""
     digest = hashlib.sha256()
     for delivery_date in market.dates:
         digest.update(delivery_date.isoformat().encode("ascii"))
@@ -83,7 +84,7 @@ def _market_digest(market: DailyMarketData) -> str:
 
 
 def _training_market(config: ForecastConfig) -> DailyMarketData:
-    """前向き評価開始前までの再学習可能な市場履歴だけを読む"""
+    """Read only market history eligible for retraining before prospective evaluation."""
     return load_daily_market_data(
         config.database,
         config.features.target_area,
@@ -93,7 +94,7 @@ def _training_market(config: ForecastConfig) -> DailyMarketData:
 
 
 def _load_lock(path: Path) -> ForwardForecastLock:
-    """凍結JSONを厳密に読み、破損や未知fieldを拒否する"""
+    """Parse the frozen JSON strictly and reject corruption or unknown fields."""
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"))
         return ForwardForecastLock.model_validate(value)
@@ -102,7 +103,7 @@ def _load_lock(path: Path) -> ForwardForecastLock:
 
 
 def _require_clean_reference(expected_commit: str | None = None) -> str:
-    """Git管理下のcleanなcommitだけを確認評価のコード参照として許可する"""
+    """Require a committed revision and clean working tree for confirmatory evaluation."""
     reference = code_reference()
     commit = reference["git_commit"]
     if not isinstance(commit, str) or reference["git_dirty"] is not False:
@@ -119,7 +120,7 @@ def freeze_forecast_spec(
     *,
     frozen_at: datetime | None = None,
 ) -> ForwardForecastLock:
-    """cleanなコード、設定、学習入力、seed集合を新規lockへ変更不能な前提として保存する"""
+    """Create a new lock pinning clean code, configuration, training inputs and seeds."""
     if lock_path.exists():
         raise ConfigError(f"Forward forecast lock already exists: {lock_path.name}.")
     commit = _require_clean_reference()
@@ -153,7 +154,7 @@ def freeze_forecast_spec(
 
 
 def _require_unscored(artifact_root: Path, lock_sha256: str) -> None:
-    """同じlockを記録した完了runが既にあれば再採点を拒否する"""
+    """Reject rescoring when a completed run already records this lock."""
     if not artifact_root.is_dir():
         return
     for run_directory in artifact_root.iterdir():
@@ -171,7 +172,7 @@ def _require_unscored(artifact_root: Path, lock_sha256: str) -> None:
 
 
 def _validate_scoring_data(config: ForecastConfig, lock: ForwardForecastLock) -> int:
-    """学習履歴の不変性と90日以上の完全な未観測評価期間を確認する"""
+    """Verify unchanged training history and at least 90 complete unseen days."""
     if _market_digest(_training_market(config)) != lock.training_data_sha256:
         raise ConfigError("Training market data no longer matches the frozen forecast input.")
     market = load_daily_market_data(
@@ -200,7 +201,7 @@ def _validate_scoring_data(config: ForecastConfig, lock: ForwardForecastLock) ->
 
 
 def score_forward_forecast(config_path: Path, lock_path: Path) -> Path:
-    """凍結仕様と一致する90日以上の未観測期間を1回だけ採点する"""
+    """Score at least 90 unseen days matching the frozen specification once."""
     lock = _load_lock(lock_path)
     _require_clean_reference(lock.git_commit)
     if sha256_file(config_path.resolve()) != lock.config_sha256:
@@ -219,7 +220,7 @@ def score_forward_forecast(config_path: Path, lock_path: Path) -> Path:
     evaluation_days = _validate_scoring_data(config, lock)
     scoring_fingerprint = database_content_fingerprint(config.database)
 
-    # 重い学習は全ての凍結検査が通った後にだけ起動する
+    # Start expensive training only after every freeze check passes.
     from jepx_market_analytics.forecasting.pipeline import run_forecast_comparison
 
     return run_forecast_comparison(

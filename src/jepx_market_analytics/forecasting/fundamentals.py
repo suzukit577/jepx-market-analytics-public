@@ -1,4 +1,4 @@
-"""拡張DuckDBから情報時点を分けた日次48コマの実績特徴を読み込む"""
+"""Read observed features for 48 daily slots from the extended DuckDB by availability time."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ FUNDAMENTAL_SERIES_NAMES = (
 
 @dataclass(frozen=True)
 class DailyFundamentalsData:
-    """市場日付と整列した需要・気象・公開対象発電量を保持する"""
+    """Align demand, weather and publicly reported generation with market dates."""
 
     dates: tuple[date, ...]
     values: NDArray[np.float64]
@@ -36,7 +36,7 @@ class DailyFundamentalsData:
 
 
 def _fill_historical_weather(values: NDArray[np.float64]) -> NDArray[np.float64]:
-    """完全に過去となる日内の孤立した気象欠測だけを線形補間する"""
+    """Interpolate only isolated weather gaps within a fully historical day."""
     result = values.copy()
     weather_indices = (1, 2, 3)
     slots = np.arange(48, dtype=np.float64)
@@ -58,7 +58,7 @@ def load_daily_fundamentals(
     delivery_start: date,
     delivery_end: date,
 ) -> DailyFundamentalsData:
-    """Goldの30分結合から、モデルへ渡す固定順のファンダメンタルズを返す"""
+    """Read fundamentals in fixed model order from the half-hourly Gold join."""
     query = """
         SELECT
             delivery_date
@@ -104,6 +104,6 @@ def load_daily_fundamentals(
         dtype=np.float64,
     ).reshape(len(dates), 48, len(FUNDAMENTAL_SERIES_NAMES))
     values = _fill_historical_weather(values)
-    # 系列の採否を全期間の欠測で決めると評価期間の状態が学習時の列選択へ入るため、
-    # ここでは候補をすべて保持し、予測分割後に学習期間だけで選択する
+    # Using missingness over the full period would leak evaluation conditions into column selection.
+    # Keep all candidates here and select on training data only after splitting.
     return DailyFundamentalsData(dates, values)

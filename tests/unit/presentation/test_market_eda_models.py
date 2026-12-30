@@ -1,4 +1,4 @@
-"""市場EDAの30分実観測を図へ渡す契約を検査する"""
+"""Check half-hour observation inputs for the market EDA figure."""
 
 from datetime import date
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.presentation.market_eda_models import ObservedDayPric
 
 
 def _rows(count: int = 48) -> list[dict[str, object]]:
-    """契約検査用の連続した30分コマを作る"""
+    """Generate consecutive half-hour slots for validation."""
     return [
         {
             "delivery_date": date(2026, 10, 3),
@@ -22,7 +22,7 @@ def _rows(count: int = 48) -> list[dict[str, object]]:
 
 
 def test_observed_day_series_requires_ordered_48_slots() -> None:
-    """欠落や並べ替えを行った系列を実観測の1日曲線として受け入れない"""
+    """Reject incomplete or reordered daily observation curves."""
     with pytest.raises(ValidationError, match="ordered slots 1 through 48"):
         ObservedDayPriceSeries.model_validate(
             {
@@ -33,7 +33,7 @@ def test_observed_day_series_requires_ordered_48_slots() -> None:
 
 
 def test_observed_day_series_accepts_one_complete_day() -> None:
-    """同じ受渡日の48コマだけで構成された系列を受け入れる"""
+    """Accept a series of exactly 48 slots for one delivery day."""
     result = ObservedDayPriceSeries.model_validate(
         {
             "selection_rule": "analysis_period_last_complete_day",

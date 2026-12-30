@@ -1,4 +1,4 @@
-"""複数起点の予測結果を表形式へ変換しモデル順位の安定性を集計する"""
+"""Tabulate multi-origin forecasts and summarize rank stability."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import RollingForecastC
 
 @dataclass(frozen=True)
 class RollingPredictionRow:
-    """1つの起点、モデル、受渡日、コマに対応する実績と予測を表す"""
+    """Pair observations and forecasts for one origin, model, delivery date and slot."""
 
     origin_index: int
     model_name: str
@@ -28,7 +28,7 @@ class RollingPredictionRow:
 
 @dataclass(frozen=True)
 class RollingModelSummary:
-    """複数起点におけるモデルの誤差水準と順位変動を表す"""
+    """Summarize model errors and rank variation across origins."""
 
     model_name: str
     origin_count: int
@@ -45,7 +45,7 @@ class RollingModelSummary:
 def rolling_prediction_rows(
     comparison: RollingForecastComparison,
 ) -> tuple[RollingPredictionRow, ...]:
-    """全起点の行列予測を再集計できるlong形式へ変換する"""
+    """Reshape forecast matrices across origins into long form for reaggregation."""
     rows: list[RollingPredictionRow] = []
     for origin in comparison.origins:
         for forecast in origin.forecasts:
@@ -86,7 +86,7 @@ def rolling_prediction_rows(
 def summarize_model_stability(
     comparison: RollingForecastComparison,
 ) -> tuple[RollingModelSummary, ...]:
-    """各起点のMAEと順位をモデル別に集計する"""
+    """Summarize MAE and rank by model across origins."""
     if not comparison.origins:
         raise ValueError("Model stability requires at least one rolling origin.")
     if len(set(comparison.model_names)) != len(comparison.model_names):
@@ -109,7 +109,7 @@ def summarize_model_stability(
         rank = 0
         previous_mae: float | None = None
         for position, metric in enumerate(ordered, start=1):
-            # 同じMAEへ同じcompetition rankを与え、モデル名順で優劣を作らない
+            # Give equal MAEs the same competition rank regardless of model name.
             if previous_mae is None or metric.mae_yen_per_kwh != previous_mae:
                 rank = position
             metrics_by_model[metric.model_name].append(metric.mae_yen_per_kwh)

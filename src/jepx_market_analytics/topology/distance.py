@@ -1,4 +1,4 @@
-"""有限なpersistence diagram間のbottleneck距離と類似順位を計算する"""
+"""Calculate bottleneck distances and similarity ranks for finite persistence diagrams."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.topology.daily_curve import DailyCurveTopology
 
 @dataclass(frozen=True)
 class SimilarDay:
-    """照会日と候補日の谷・山の距離、および合成距離を表す"""
+    """Store valley, peak and combined distances between query and candidate days."""
 
     query_date: date
     similar_date: date
@@ -28,12 +28,13 @@ def bottleneck_distance(
     left: NDArray[np.float64],
     right: NDArray[np.float64],
 ) -> float:
-    """GUDHIで、対角線への対応を許した有限diagram間距離を返す"""
+    """Compute distance between finite diagrams in GUDHI allowing matches to the diagonal."""
     first = np.asarray(left, dtype=np.float64).reshape(-1, 2)
     second = np.asarray(right, dtype=np.float64).reshape(-1, 2)
     if not np.isfinite(first).all() or not np.isfinite(second).all():
         raise ValueError("Bottleneck distance requires finite diagrams.")
-    # essential成分は日内最大値で有限化済みなので、無限点の黙示的除外は起きない
+    # The daily maximum already caps essential components, so no infinite points are silently
+    # discarded.
     return float(gudhi_bottleneck_distance(first, second, e=0.0))
 
 
@@ -41,10 +42,11 @@ def combined_curve_distance(
     left: DailyCurveTopology,
     right: DailyCurveTopology,
 ) -> tuple[float, float, float]:
-    """谷と山の距離を別々に計算し、その大きい方を曲線全体の距離とする"""
+    """Take the greater of the separate valley and peak distances as the curve distance."""
     valley = bottleneck_distance(left.valley_diagram, right.valley_diagram)
     peak = bottleneck_distance(left.peak_diagram, right.peak_diagram)
-    # 積空間のL-infinity距離なら、片方の構造差を平均で薄めずに順位へ反映できる
+    # The product space's maximum distance preserves a large difference in either diagram when
+    # ranking.
     return max(valley, peak), valley, peak
 
 
@@ -53,7 +55,7 @@ def find_similar_days(
     diagrams: dict[date, DailyCurveTopology],
     top_k: int,
 ) -> list[SimilarDay]:
-    """照会日自身を除き、谷と山のdiagramが近い日を上位から返す"""
+    """Rank days by diagram similarity while excluding the query day."""
     if query_date not in diagrams:
         raise ValueError(f"Query date is not available: {query_date}.")
     if top_k <= 0 or top_k >= len(diagrams):

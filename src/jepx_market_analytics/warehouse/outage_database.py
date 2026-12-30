@@ -1,4 +1,4 @@
-"""形式をそろえたHJKS停止情報の一版を市場DuckDBへ追加する"""
+"""Append one normalized HJKS outage snapshot to the market DuckDB."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ from jepx_market_analytics.data.outage import OutageEvent, OutageSnapshot
 
 
 def outage_snapshot_id(snapshot: OutageSnapshot) -> str:
-    """端末固有のパスを含めず、入力版を識別するキーを作る"""
+    """Identify the input version independently of machine paths."""
     return f"hjks:outages:{snapshot.sha256[:16]}"
 
 
 def _event_values(
     event: OutageEvent, snapshot: OutageSnapshot, snapshot_id: str
 ) -> tuple[object, ...]:
-    """停止情報の改訂1件を固定したテーブルの列順へ変換する"""
+    """Map one outage revision to the fixed table column order."""
     return (
         snapshot_id,
         event.source_row_number,
@@ -41,7 +41,7 @@ def _event_values(
 
 
 def append_outage_snapshot(path: Path, snapshot: OutageSnapshot) -> None:
-    """Bronzeの入力台帳とSilverの全改訂行を1つの処理で追加する"""
+    """Append the Bronze register and every Silver revision in one operation."""
     snapshot_id = outage_snapshot_id(snapshot)
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
@@ -118,7 +118,7 @@ def append_outage_snapshot(path: Path, snapshot: OutageSnapshot) -> None:
     """
     connection = duckdb.connect(str(path))
     try:
-        # 入力台帳と停止行を同じ入力IDの下で同時に確定し、片方だけを残さない
+        # Commit input records and outage rows together under the same input ID.
         connection.execute(query_begin)
         connection.execute(
             query_insert_snapshot,

@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオの点別分位帯を型付き成果物へ集約する"""
+"""Summarize pointwise day-ahead scenario bands as typed artifacts."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ def equally_spaced_path_indices(
     simulations: int,
     sample_count: int = SAMPLE_PATH_COUNT,
 ) -> tuple[int, ...]:
-    """価格値を参照せず生成順序から等間隔の経路番号を決める"""
+    """Select evenly spaced path indices by generation order independently of prices."""
     if simulations < 1 or sample_count < 2 or sample_count > simulations:
         raise ValueError("Sample-path count must lie between two and the simulation count.")
-    # 両端を含む整数式を使い、NumPyの丸め仕様から選択規則を独立させる
+    # Use integer arithmetic including both endpoints independently of NumPy rounding.
     return tuple(
         position * (simulations - 1) // (sample_count - 1) for position in range(sample_count)
     )
@@ -33,14 +33,14 @@ def equally_spaced_path_indices(
 
 @dataclass(frozen=True)
 class PathSampleSelection:
-    """結果を見ずに固定したサンプル経路の選択規則と番号を表す"""
+    """Record the sampling rule and indices fixed before inspecting results."""
 
     method: SampleSelectionMethod
     sample_count: int
     path_indices: tuple[int, ...]
 
     def __post_init__(self) -> None:
-        """公開図で比較する500曲線が一意な昇順番号を持つことを確認する"""
+        """Check that 500 plotted paths have distinct increasing indices."""
         if self.method != SAMPLE_SELECTION_METHOD or self.sample_count != SAMPLE_PATH_COUNT:
             raise ValueError("Path behavior requires the fixed 500-path selection rule.")
         ordered_unique_indices = tuple(sorted(set(self.path_indices)))
@@ -55,14 +55,14 @@ class PathSampleSelection:
 
 @dataclass(frozen=True)
 class PathBehaviorSamplePath:
-    """1つの価格過程から固定抽出した48コマの例示経路を表す"""
+    """Store one fixed sample path of 48 slots for a price process."""
 
     model: ProcessName
     path_index: int
     prices_yen_per_kwh: tuple[float, ...]
 
     def __post_init__(self) -> None:
-        """経路番号と48コマの有限な正価格を成果物化の前に検査する"""
+        """Validate path indices and 48 positive finite prices before export."""
         if self.model not in PATH_PROCESS_NAMES or self.path_index < 0:
             raise ValueError("Sample path requires a supported model and non-negative index.")
         if len(self.prices_yen_per_kwh) != 48 or not all(
@@ -73,7 +73,7 @@ class PathBehaviorSamplePath:
 
 @dataclass(frozen=True)
 class PathBehaviorRow:
-    """1つの価格過程とコマに対する点別分位点と価格境界への到達率を表す"""
+    """Store pointwise quantiles and price boundary hit rates for one process and slot."""
 
     model: ProcessName
     slot: int
@@ -86,7 +86,7 @@ class PathBehaviorRow:
     cap_hit_rate: float
 
     def __post_init__(self) -> None:
-        """コマ範囲、分位点の順序、境界到達率を成果物化の前に検証する"""
+        """Check slot range, quantile order and boundary hit rates before export."""
         quantiles = (
             self.q05_yen_per_kwh,
             self.q25_yen_per_kwh,
@@ -108,7 +108,7 @@ class PathBehaviorRow:
 
 @dataclass(frozen=True)
 class PathBehaviorModelSummary:
-    """1過程の点別集約と固定抽出経路をパイプラインへ渡す"""
+    """Pass one process's pointwise summaries and fixed sample paths to the pipeline."""
 
     rows: tuple[PathBehaviorRow, ...]
     sample_paths: tuple[PathBehaviorSamplePath, ...]
@@ -116,7 +116,7 @@ class PathBehaviorModelSummary:
 
 @dataclass(frozen=True)
 class PathBehaviorSummary:
-    """共通の観測終端から生成した5方式の点別分位帯と例示経路を保持する"""
+    """Store pointwise bands and example paths for five methods starting at the same observation."""
 
     conditioning_date: date
     delivery_date: date
@@ -130,7 +130,7 @@ class PathBehaviorSummary:
     sample_paths: tuple[PathBehaviorSamplePath, ...]
 
     def __post_init__(self) -> None:
-        """同じ条件で5方式48コマを比較できる完全な成果物だけを受理する"""
+        """Require complete comparable artifacts for five methods across 48 slots."""
         if self.delivery_date != self.conditioning_date + timedelta(days=1):
             raise ValueError("Path-behavior delivery date must follow the conditioning date.")
         if self.simulations < 1:
@@ -183,7 +183,10 @@ class PathBehaviorSummary:
             raise ValueError("Sample-path prices must lie inside the configured price bounds.")
 
     def to_dict(self) -> dict[str, object]:
-        """表示用経路だけを明示精度へ丸め、JSON互換辞書へ変換する"""
+        """
+        Round only display paths to the specified precision and serialize to JSON-compatible
+        dictionaries.
+        """
         result = asdict(self)
         result["sample_path_rounding_decimals"] = SAMPLE_PATH_DECIMALS
         result["sample_paths"] = tuple(
@@ -206,7 +209,7 @@ def summarize_price_path_behavior(
     price_floor_yen_per_kwh: float,
     price_cap_yen_per_kwh: float,
 ) -> PathBehaviorModelSummary:
-    """点別集約と結果非依存で固定抽出した500曲線だけを返す"""
+    """Return pointwise summaries and only the 500 paths selected independently of outcomes."""
     values = np.asarray(paths, dtype=np.float64)
     if model not in PATH_PROCESS_NAMES:
         raise ValueError(f"Unsupported price process: {model}.")
@@ -224,7 +227,7 @@ def summarize_price_path_behavior(
     ):
         raise ValueError("Path behavior requires prices inside valid configured bounds.")
 
-    # 補間方法を固定し、NumPyの既定値が変わっても固定成果物の意味を維持する
+    # Specify interpolation to preserve artifact meaning across NumPy defaults.
     quantiles = np.quantile(values, _QUANTILE_LEVELS, axis=0, method="linear")
     floor_hits = np.mean(values == price_floor_yen_per_kwh, axis=0)
     cap_hits = np.mean(values == price_cap_yen_per_kwh, axis=0)

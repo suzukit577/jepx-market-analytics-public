@@ -1,1 +1,1 @@
-"""市場データのメダリオン格納と分析用集計を提供する"""
+"""Provide layered market data storage and analytical aggregates."""

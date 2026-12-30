@@ -1,4 +1,4 @@
-"""公式祝休日とJEPX公表カレンダーを統合した市場カレンダーマスタを提供する"""
+"""Combine official holidays with the JEPX trading calendar."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ _JEPX_EXCLUSION_TYPES = frozenset({"holiday_or_substitute", "other"})
 
 @dataclass(frozen=True)
 class MarketCalendarDay:
-    """1暦日の需要側区分とJEPX公表カレンダー区分を保持する"""
+    """Store demand and JEPX calendar classifications for one day."""
 
     calendar_date: date
     iso_weekday: int
@@ -54,7 +54,7 @@ class MarketCalendarDay:
 
 @lru_cache(maxsize=1)
 def _holiday_names() -> dict[date, str]:
-    """同梱した内閣府スナップショットを検査し、日付と名称へ展開する"""
+    """Validate the bundled Cabinet Office snapshot and extract holiday dates and names."""
     resource = resources.files("jepx_market_analytics").joinpath(_HOLIDAY_RESOURCE)
     raw = resource.read_bytes()
     observed_hash = sha256(raw).hexdigest()
@@ -80,7 +80,9 @@ def _holiday_names() -> dict[date, str]:
 
 @lru_cache(maxsize=1)
 def _jepx_forward_exclusions() -> dict[date, str]:
-    """同梱したJEPX昼間型商品受渡除外日を検査して日付へ展開する"""
+    """
+    Validate the bundled delivery exclusions for JEPX daytime contracts and extract their dates.
+    """
     resource = resources.files("jepx_market_analytics").joinpath(_JEPX_FORWARD_RESOURCE)
     raw = resource.read_bytes()
     observed_hash = sha256(raw).hexdigest()
@@ -115,7 +117,7 @@ def _jepx_forward_exclusions() -> dict[date, str]:
 
 
 def market_calendar_day(current: date) -> MarketCalendarDay:
-    """公式祝休日とJEPX公表カレンダーから1日分のマスタ行を返す"""
+    """Build one daily record from official holidays and the JEPX calendar."""
     if not HOLIDAY_COVERAGE_START <= current <= HOLIDAY_COVERAGE_END:
         raise ValueError(
             "Calendar date is outside the fixed official holiday snapshot: "
@@ -140,7 +142,7 @@ def market_calendar_day(current: date) -> MarketCalendarDay:
 
 
 def market_calendar(start: date, end: date) -> tuple[MarketCalendarDay, ...]:
-    """両端を含む期間を、欠けのない日次市場カレンダーマスタとして返す"""
+    """Return a complete daily market calendar including both endpoints."""
     if start > end:
         raise ValueError("Market calendar start must not be after end.")
     return tuple(
@@ -150,7 +152,7 @@ def market_calendar(start: date, end: date) -> tuple[MarketCalendarDay, ...]:
 
 
 def calendar_provenance() -> dict[str, str]:
-    """実行成果物と前向きlockへ保存するカレンダー版を返す"""
+    """Return the calendar version for run artifacts and prospective locks."""
     return {
         "market_calendar_version": MARKET_CALENDAR_VERSION,
         "holiday_snapshot_sha256": HOLIDAY_SNAPSHOT_SHA256,
@@ -159,7 +161,7 @@ def calendar_provenance() -> dict[str, str]:
 
 
 def calendar_feature_values(current: date) -> tuple[float, ...]:
-    """予測日前に確定している日次暦特徴を共通の列順で返す"""
+    """Return daily calendar features known before the forecast date in a fixed order."""
     calendar = market_calendar_day(current)
     weekday = float(current.weekday())
     year_day = float(current.timetuple().tm_yday - 1)

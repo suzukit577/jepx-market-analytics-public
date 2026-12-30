@@ -1,4 +1,4 @@
-"""公開ウェアハウスへ投入したJEPX・OCCTO入力版の一覧を作る"""
+"""List JEPX and OCCTO input versions used in the public warehouse."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def build_public_input_manifest(
     sensitivity_records: list[SourceRecord],
     interconnector_records: list[InterconnectorSourceRecord],
 ) -> dict[str, object]:
-    """公開結果へ使う三データセットの版と情報利用可能性をまとめる"""
+    """Summarize versions and information availability for three public result datasets."""
     return {
         "providers": ["JEPX", "OCCTO"],
         "jepx_source_snapshots": [asdict(record) for record in market_records],

@@ -1,4 +1,4 @@
-"""気象庁の過去観測CSVを時間値へ正規化し、取得要求を組み立てる"""
+"""Prepare JMA requests and normalize historical observations to hourly values."""
 
 from __future__ import annotations
 
@@ -15,13 +15,13 @@ from jepx_market_analytics.data.contracts import JST, DataError
 from jepx_market_analytics.data.http import fetch, public_data_headers
 
 DOWNLOAD_URL = "https://www.data.jma.go.jp/risk/obsdl/show/table"
-# 画面の要素番号は名称より安定しているため、取得要求では公式フォームの識別子を固定する
+# Pin official form IDs because element numbers are more stable than labels.
 ELEMENTS = (("201", ""), ("301", ""), ("401", ""), ("610", ""))
 
 
 @dataclass(frozen=True)
 class WeatherObservationHour:
-    """1地点・一時刻の価格説明に使う4つの気象観測を表す"""
+    """Represent four weather observations used to explain prices at one station and hour."""
 
     observed_at: datetime
     station_id: str
@@ -37,7 +37,7 @@ class WeatherObservationHour:
 
 
 def _optional_float(value: str, field: str, line: int) -> float | None:
-    """欠測記号を欠損として残し、観測値を有限な実数へ変換する"""
+    """Keep missing markers as nulls and parse finite observations."""
     compact = value.strip()
     if compact in {"", "///", "×", "--"}:
         return None
@@ -51,7 +51,7 @@ def _optional_float(value: str, field: str, line: int) -> float | None:
 
 
 def _quality(value: str, field: str, line: int) -> int | None:
-    """気象庁の品質情報を欠損または整数codeとして保持する"""
+    """Preserve JMA quality flags as missing values or integer codes."""
     if not value.strip():
         return None
     try:
@@ -64,7 +64,7 @@ def _quality(value: str, field: str, line: int) -> int | None:
 
 
 def _downloaded_at(line: str) -> datetime:
-    """先頭行に記録された取得時刻をJSTとして解釈する"""
+    """Interpret the retrieval time on the first row in JST."""
     prefix = "ダウンロードした時刻："
     if not line.startswith(prefix):
         raise DataError("JMA weather CSV has no download timestamp.")
@@ -77,7 +77,10 @@ def _downloaded_at(line: str) -> datetime:
 
 
 def parse_weather_csv(payload: bytes, station_id: str) -> tuple[WeatherObservationHour, ...]:
-    """複数行headerを検査し、気温・風速・日照・日射の値列だけを抽出する"""
+    """
+    Check the multiline header and select temperature, wind speed, sunshine and solar radiation
+    values.
+    """
     try:
         rows = list(csv.reader(io.StringIO(payload.decode("cp932", errors="strict"))))
     except (UnicodeError, csv.Error) as exc:
@@ -103,7 +106,8 @@ def parse_weather_csv(payload: bytes, station_id: str) -> tuple[WeatherObservati
             _optional_float(row[position], field, line)
             for position, field in zip(positions, required, strict=True)
         ]
-        # 気象庁CSVは観測要素ごとに品質列数が異なるため、値列からの相対位置を固定する
+        # Read quality columns relative to the value column because counts vary across JMA
+        # variables.
         qualities = (
             _quality(row[positions[0] + 1], required[0], line),
             _quality(row[positions[1] + 1], required[1], line),
@@ -128,10 +132,12 @@ def parse_weather_csv(payload: bytes, station_id: str) -> tuple[WeatherObservati
 
 
 def download_weather_csv(station_id: str, start: date, end: date) -> bytes:
-    """公式画面と同じ要求形式で1地点・最大367日分の4要素を取得する"""
+    """
+    Request four variables for one station over at most 367 days using the official form format.
+    """
     if start > end or (end - start).days > 366:
         raise ValueError("JMA weather request must be a forward period of at most 367 days.")
-    # フォームの既定値も明示し、提供画面の状態に取得結果を依存させない
+    # Supply form defaults explicitly to keep results independent of page state.
     parameters = {
         "stationNumList": json.dumps([station_id]),
         "aggrgPeriod": "9",
@@ -171,7 +177,7 @@ def download_weather_csv(station_id: str, start: date, end: date) -> bytes:
     response = fetch(request, timeout=180, min_interval=1.0)
     payload = response.payload
     disposition = response.headers.get("Content-Disposition") or ""
-    # HTTP 200のエラー画面をRaw CSVとして保存しないよう、添付応答だけを受理する
+    # Require an attachment to prevent saving an HTTP 200 error page as raw CSV.
     if "attachment" not in disposition.lower():
         raise DataError("JMA did not return a CSV attachment.")
     return payload

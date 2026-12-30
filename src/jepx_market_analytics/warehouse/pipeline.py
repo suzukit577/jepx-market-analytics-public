@@ -1,4 +1,4 @@
-"""固定したJEPXデータを集計し、DuckDBと再現情報を保存する"""
+"""Aggregate pinned JEPX data and save DuckDB and reproduction details."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class _SharedWarehouseBuild:
-    """公開・ローカル両profileで共通する市場DB構築結果を保持する"""
+    """Store common market build results for public and local profiles."""
 
     interconnector_records: list[InterconnectorSourceRecord]
     interconnector_summary: InterconnectorSourceSummary
@@ -103,7 +103,7 @@ def _build_shared_market_database(
     outage: OutageSnapshot | None = None,
     area_energy: AreaEnergySnapshot | None = None,
 ) -> _SharedWarehouseBuild:
-    """入力profileに依存しないDB構築順序と公開前検査を一元管理する"""
+    """Share the build sequence and prepublication checks across input profiles."""
     build_market_database(path, market, market_records)
     append_price_sensitivity(path, sensitivity, sensitivity_records)
     if outage is not None:
@@ -120,7 +120,7 @@ def _build_shared_market_database(
     create_interconnector_market_state(path, tolerance, congestion_threshold)
     validation = inspect_market_warehouse(path)
     write_json(path.parent / "warehouse_validation.json", validation.to_dict())
-    # 不合格runを完了扱いにせず、現在参照中のwarehouseを維持する
+    # Keep failed runs incomplete and retain the current warehouse.
     validation.require_passed()
     state_summary, boundary_summary = summarize_interconnector_market_state(path)
     return _SharedWarehouseBuild(
@@ -132,7 +132,7 @@ def _build_shared_market_database(
 
 
 def build_market_warehouse(config_path: Path) -> Path:
-    """市場データベース、記述統計、入力ハッシュ一覧を構築する"""
+    """Build the market database, descriptive statistics and input hash inventory."""
     started_at = datetime.now(UTC)
     config = load_warehouse_config(config_path)
     source = load_market_source(config)
@@ -242,13 +242,13 @@ def build_market_warehouse(config_path: Path) -> Path:
         }
     )
     current_database = publish_market_warehouse(output, warehouse_dir_for(config.output.run_dir))
-    logger.info("市場分析結果を保存しました: run_id=%s", run_id)
-    logger.info("参照用DuckDBを更新しました: path=%s", current_database)
+    logger.info("Saved market analysis: run_id=%s", run_id)
+    logger.info("Updated working DuckDB: path=%s", current_database)
     return output
 
 
 def build_public_market_warehouse(config_path: Path) -> Path:
-    """公開条件を確認済みの入力profileで共通市場DB構築フローを実行する"""
+    """Run the shared market build with inputs cleared for publication."""
     started_at = datetime.now(UTC)
     config = load_public_warehouse_config(config_path)
     market_source, sensitivity_source, interconnector_source, mapping = load_public_sources(config)
@@ -313,5 +313,5 @@ def build_public_market_warehouse(config_path: Path) -> Path:
         }
     )
     current = publish_market_warehouse(output, config.output.warehouse_dir)
-    logger.info("公開市場ウェアハウスを保存しました: run_id=%s, path=%s", run.run_id, current)
+    logger.info("Saved public market warehouse: run_id=%s, path=%s", run.run_id, current)
     return output

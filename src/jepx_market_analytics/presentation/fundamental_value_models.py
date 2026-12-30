@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズ増分価値図が受け入れる固定結果を検査する"""
+"""Validate inputs for the incremental predictive value figure."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ type InferenceResult = Literal[
 
 
 class MarketCalendarRecord(StrictModel):
-    """分析へ適用した市場カレンダー版を表す"""
+    """Identify the market calendar version used in analysis."""
 
     market_calendar_version: str = Field(min_length=1)
     holiday_snapshot_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -36,7 +36,7 @@ class MarketCalendarRecord(StrictModel):
 
 
 class FundamentalRecipeRecord(StrictModel):
-    """比較対象の特徴群と運用可否を表す"""
+    """Specify feature groups and whether they can be used in operation."""
 
     name: FundamentalRecipeName
     deployable: bool
@@ -45,7 +45,7 @@ class FundamentalRecipeRecord(StrictModel):
 
 
 class FundamentalOriginRecord(StrictModel):
-    """外側評価起点の学習、検証、評価期間を表す"""
+    """Store training, validation and evaluation periods at an outer origin."""
 
     origin_index: int = Field(ge=0)
     training_period: tuple[date, date]
@@ -55,7 +55,7 @@ class FundamentalOriginRecord(StrictModel):
 
 
 class FundamentalAggregateMetric(StrictModel):
-    """モデルと特徴レシピごとの外側起点集約値を表す"""
+    """Summarize outer origins by model and feature recipe."""
 
     model_name: FundamentalModelName
     recipe_name: FundamentalRecipeName
@@ -67,7 +67,7 @@ class FundamentalAggregateMetric(StrictModel):
 
 
 class FundamentalPairedComparison(StrictModel):
-    """市場履歴基準に対する日次MAE差と区間推定を表す"""
+    """Estimate daily MAE differences and intervals against the market history baseline."""
 
     model_name: FundamentalModelName
     reference_recipe: Literal["market"]
@@ -88,7 +88,7 @@ class FundamentalPairedComparison(StrictModel):
 
 
 class FundamentalValueFigureResult(StrictModel):
-    """特徴群7条件と3モデルの比較がそろった固定結果を検査する"""
+    """Validate pinned comparisons of seven feature conditions and three models."""
 
     analysis_id: Literal["fundamental-predictive-value-v1"]
     database_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -102,7 +102,7 @@ class FundamentalValueFigureResult(StrictModel):
 
     @model_validator(mode="after")
     def validate_complete_comparison(self) -> Self:
-        """3モデルと市場基準以外の7レシピが重複なくそろうことを保証する"""
+        """Require three models and seven nonbaseline recipes without duplicates."""
         models = {"ridge", "lightgbm", "mlp"}
         candidates = {
             "weekly_proxy",

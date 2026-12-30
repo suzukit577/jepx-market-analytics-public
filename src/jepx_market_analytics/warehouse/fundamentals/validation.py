@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズ拡張のrelation、粒度、系譜を検査する"""
+"""Validate relations, granularity and lineage for the fundamentals extension."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import duckdb
 
 
 def _scalar(connection: duckdb.DuckDBPyConnection, query: str) -> int:
-    """検査SQLが返す1つの整数を取得する"""
+    """Read one integer from a validation query."""
     row = connection.execute(query).fetchone()
     if row is None or row[0] is None:
         raise ValueError("Fundamentals validation returned no scalar value.")
@@ -16,7 +16,7 @@ def _scalar(connection: duckdb.DuckDBPyConnection, query: str) -> int:
 
 
 def inspect_fundamentals(database: Path) -> dict[str, object]:
-    """拡張DuckDBを読み取り専用で検査し、公開可否と観測値を返す"""
+    """Check the extended DuckDB read-only and return publication eligibility and measurements."""
     checks: list[dict[str, object]] = []
     relations = (
         ("silver", "area_demand_hour", "BASE TABLE"),
@@ -39,7 +39,8 @@ def inspect_fundamentals(database: Path) -> dict[str, object]:
         ;
     """
     with duckdb.connect(str(database), read_only=True) as connection:
-        # 同名relationでもtableとviewでは更新責任が違うため、種別まで契約に含める
+        # Include relation type because tables and views with identical names have different update
+        # responsibilities.
         for schema, name, expected in relations:
             row = connection.execute(query_relation, (schema, name)).fetchone()
             relation_observed = "missing" if row is None else str(row[0])
@@ -51,7 +52,7 @@ def inspect_fundamentals(database: Path) -> dict[str, object]:
                     "passed": relation_observed == expected,
                 }
             )
-        # relation欠落時は後続SQLを実行せず、Binder Errorより直接的な診断を返す
+        # Stop on missing relations before subsequent SQL produces a less specific binder error.
         if any(check["passed"] is not True for check in checks):
             return {"passed": False, "checks": checks}
 
@@ -138,7 +139,8 @@ def inspect_fundamentals(database: Path) -> dict[str, object]:
                 "positive",
             ),
         )
-        # 欠損率の許容値を暗黙に置かず、非空条件と完全性条件を明示的に分ける
+        # Distinguish nonempty and complete data explicitly without assuming a missingness
+        # tolerance.
         for name, expectation, query, rule in queries:
             count_observed = _scalar(connection, query)
             checks.append(

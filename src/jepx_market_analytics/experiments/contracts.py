@@ -1,4 +1,4 @@
-"""実験台帳の行粒度と、走査・比較で共有する不変条件を定義する"""
+"""Define experiment record granularity and invariants for scanning and comparison."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from enum import StrEnum
 
 
 class RunStatus(StrEnum):
-    """manifestと成果物の整合性から判定したrunの状態"""
+    """Classify a run by consistency between its manifest and artifacts."""
 
     COMPLETE = "complete"
     INCOMPLETE = "incomplete"
@@ -17,7 +17,7 @@ class RunStatus(StrEnum):
 
 @dataclass(frozen=True)
 class ExperimentRun:
-    """台帳で1行となる分析またはwarehouse構築run"""
+    """Represent one analysis or warehouse build in the index."""
 
     run_id: str
     run_type: str
@@ -40,7 +40,7 @@ class ExperimentRun:
 
 @dataclass(frozen=True)
 class ArtifactRecord:
-    """runに属する1ファイルと、manifestが宣言した完全性情報"""
+    """Associate a run file with integrity information declared by its manifest."""
 
     run_id: str
     relative_path: str
@@ -53,7 +53,7 @@ class ArtifactRecord:
 
 @dataclass(frozen=True)
 class ParameterRecord:
-    """設定または環境snapshotから得た1つの型付きパラメーター"""
+    """Represent one typed parameter from a configuration or environment snapshot."""
 
     run_id: str
     source_artifact: str
@@ -66,7 +66,7 @@ class ParameterRecord:
 
 @dataclass(frozen=True)
 class MetricRecord:
-    """summaryまたはmetrics CSVにある1つの有限な数値指標"""
+    """Represent one finite metric from a summary or metrics CSV."""
 
     run_id: str
     source_artifact: str
@@ -78,7 +78,7 @@ class MetricRecord:
 
 @dataclass(frozen=True)
 class IndexedRun:
-    """1つのrunから読み取った、永続化前の正規化済みレコード群"""
+    """Group normalized records from one run before storage."""
 
     run: ExperimentRun
     artifacts: tuple[ArtifactRecord, ...]
@@ -88,7 +88,7 @@ class IndexedRun:
 
 @dataclass(frozen=True)
 class RegistryIndexSummary:
-    """1回の台帳再構築で登録したrunと状態別件数"""
+    """Count indexed runs by status for one rebuild."""
 
     runs: int
     artifacts: int
@@ -101,7 +101,7 @@ class RegistryIndexSummary:
 
 @dataclass(frozen=True)
 class MetricComparison:
-    """同じ出所・次元・指標を持つ2つのrunの差"""
+    """Compare two runs for one source, dimension set and metric."""
 
     left_run_id: str
     right_run_id: str

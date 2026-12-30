@@ -1,4 +1,4 @@
-"""日常参照する市場DuckDBを所定の場所へ配置し、内容を検査する"""
+"""Install the working market DuckDB at the configured path and verify its contents."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from jepx_market_analytics.warehouse.contract import WAREHOUSE_CONTRACT_VERSION
 
 @dataclass(frozen=True)
 class MarketWarehouseCatalog:
-    """日常参照用データベースの検査済み識別情報を表す"""
+    """Represent the verified identity of the working database."""
 
     run_id: str
     database: Path
@@ -32,12 +32,12 @@ class MarketWarehouseCatalog:
 
 
 def warehouse_dir_for(run_dir: Path) -> Path:
-    """成果物とデータの保存先から、日常参照用データベースの場所を決める"""
+    """Locate the working database from the artifact and data destinations."""
     return run_dir.parent / "data" / "warehouse"
 
 
 def _load_object(path: Path) -> dict[str, object]:
-    """JSON1件を読み、形式不備を利用者向けのエラーへ変換する"""
+    """Read one JSON document and report format errors to the user."""
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -48,7 +48,7 @@ def _load_object(path: Path) -> dict[str, object]:
 
 
 def _required_text(record: dict[str, object], field: str, source: Path) -> str:
-    """必須の管理項目が空でないことを確認して返す"""
+    """Require nonempty metadata fields and return their values."""
     value = record.get(field)
     if not isinstance(value, str) or not value:
         raise ValueError(f"Warehouse metadata {source.name} has invalid {field}.")
@@ -57,7 +57,7 @@ def _required_text(record: dict[str, object], field: str, source: Path) -> str:
 
 @contextmanager
 def _exclusive_publish_lock(warehouse_dir: Path) -> Iterator[None]:
-    """同じ保存先へのpublisherを直列化し、DBと台帳の交差更新を防ぐ"""
+    """Serialize publishers per destination to prevent interleaved database and register updates."""
     lock_path = warehouse_dir / ".publish.lock"
     with lock_path.open("a+b") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
@@ -68,7 +68,7 @@ def _exclusive_publish_lock(warehouse_dir: Path) -> Iterator[None]:
 
 
 def publish_market_warehouse(run: Path, warehouse_dir: Path) -> Path:
-    """完了した構築結果を検査し、日常参照用のコピーを原子的に置き換える"""
+    """Check the completed build and atomically replace the working copy."""
     database = run / "market.duckdb"
     run_metadata_path = run / "run.json"
     run_metadata = _load_object(run_metadata_path)
@@ -108,7 +108,7 @@ def publish_market_warehouse(run: Path, warehouse_dir: Path) -> Path:
             shutil.copyfile(database, temporary_database)
             if sha256_file(temporary_database) != expected_hash:
                 raise OSError("Copied market database failed its SHA-256 check.")
-            # 入力への参照を相対パスにし、repositoryを移動しても台帳を読めるようにする
+            # Use relative input references so the register remains portable.
             source_run = Path(os.path.relpath(run, warehouse_dir)).as_posix()
             write_json(
                 temporary_metadata,
@@ -123,7 +123,8 @@ def publish_market_warehouse(run: Path, warehouse_dir: Path) -> Path:
                     "source_run": source_run,
                 },
             )
-            # DBを先に置く。二file間で停止しても、旧台帳とのhash不一致でreaderは失敗する
+            # Install the database first. An interruption leaves a detectable hash mismatch with the
+            # old register.
             temporary_database.replace(current_database)
             temporary_metadata.replace(current_metadata)
         finally:
@@ -133,7 +134,7 @@ def publish_market_warehouse(run: Path, warehouse_dir: Path) -> Path:
 
 
 def load_market_catalog(warehouse_dir: Path) -> MarketWarehouseCatalog:
-    """データ行を読まずに、日常参照用データベースの識別情報を検査する"""
+    """Check the working database identity without reading observation rows."""
     metadata_path = warehouse_dir / "current.json"
     metadata = _load_object(metadata_path)
     if metadata.get("schema_version") != 1:

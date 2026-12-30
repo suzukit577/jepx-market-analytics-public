@@ -1,4 +1,4 @@
-"""市場EDAの固定DuckDB、対象期間、対象エリアを検証する"""
+"""Validate the pinned DuckDB, period and area for market EDA."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from jepx_market_analytics.core.config import (
 
 
 class MarketEdaConfig(ConfigSection):
-    """公開市場データに対する探索的分析の再現条件をまとめる"""
+    """Collect the settings needed to reproduce exploratory analysis of public market data."""
 
     analysis_id: Literal["market-eda-v1"]
     database: ConfigPath
@@ -31,14 +31,14 @@ class MarketEdaConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
-        """分析開始日が終了日より前にある期間だけを受け付ける"""
+        """Require the analysis start date to precede the end date."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("delivery_start must precede delivery_end.")
         return self
 
 
 def load_market_eda_config(path: Path, *, verify_database: bool = True) -> MarketEdaConfig:
-    """TOMLを厳密に読み、相対パスとDuckDBの固定版を検証する"""
+    """Parse TOML strictly and validate relative paths and the pinned DuckDB version."""
     config_path, config = load_toml_model(path, MarketEdaConfig, label="market EDA")
 
     base = config_path.parent

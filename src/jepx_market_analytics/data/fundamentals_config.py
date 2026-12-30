@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズの取得期間、対象、保存先を検証する"""
+"""Check dates, targets and destinations for public fundamentals."""
 
 from __future__ import annotations
 
@@ -20,28 +20,28 @@ from jepx_market_analytics.core.config import (
 
 
 class FundamentalsWindow(ConfigSection):
-    """公開データを取得して市場価格へ結合する閉区間を表す"""
+    """Specify the inclusive interval for fetching public data and joining it to prices."""
 
     delivery_start: IsoDate
     delivery_end: IsoDate
 
     @model_validator(mode="after")
     def validate_order(self) -> Self:
-        """開始日より後の終了日だけを受理する"""
+        """Require the end date to follow the start date."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("Fundamentals dates must be strictly increasing.")
         return self
 
 
 class DemandSource(ConfigSection):
-    """OCCTO時間需要の対象エリアとRaw保存先を表す"""
+    """Specify OCCTO hourly demand areas and raw storage."""
 
     area_codes: list[Literal["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]]
     raw_dir: ConfigPath
 
 
 class GenerationSource(ConfigSection):
-    """OCCTOユニット発電実績の対象エリア、燃種、Raw保存先を表す"""
+    """Specify areas, fuels and raw storage for OCCTO unit generation."""
 
     area_codes: list[Literal["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]]
     fuel_codes: list[Literal["01", "02", "03", "04", "05", "06", "07", "08", "09"]]
@@ -50,7 +50,7 @@ class GenerationSource(ConfigSection):
 
 
 class WeatherSource(ConfigSection):
-    """JMA観測地点とRaw保存先を表す"""
+    """Specify JMA stations and raw storage."""
 
     station_id: Literal["s47662"]
     area_id: Literal["tokyo"]
@@ -58,27 +58,27 @@ class WeatherSource(ConfigSection):
 
 
 class FuelImportSource(ConfigSection):
-    """財務省概況品別輸入表の対象年とRaw保存先を表す"""
+    """Specify Ministry of Finance commodity import years and raw storage."""
 
     years: list[int]
     raw_dir: ConfigPath
 
     @model_validator(mode="after")
     def validate_years(self) -> Self:
-        """重複のない昇順年だけを受理する"""
+        """Require strictly increasing years."""
         if self.years != sorted(set(self.years)) or not self.years:
             raise ValueError("Fuel import years must be nonempty, unique, and sorted.")
         return self
 
 
 class FundamentalsOutput(OutputConfig):
-    """版管理runと日常参照用の拡張DuckDBの保存先を表す"""
+    """Specify destinations for versioned runs and the extended DuckDB used for daily queries."""
 
     warehouse_dir: ConfigPath
 
 
 class FundamentalsConfig(ConfigSection):
-    """公開市場DBへ4つのファンダメンタルズを加える実行条件をまとめる"""
+    """Configure the addition of four fundamentals datasets to the public market database."""
 
     analysis_id: Literal["market-fundamentals-v1"]
     base_database: ConfigPath
@@ -92,9 +92,9 @@ class FundamentalsConfig(ConfigSection):
 
 
 def load_fundamentals_config(path: Path, *, verify_database: bool = True) -> FundamentalsConfig:
-    """TOMLを厳密に検査し、すべての相対パスを設定位置から解決する"""
+    """Validate TOML strictly and resolve every relative path from its location."""
     config_path, config = load_toml_model(path, FundamentalsConfig, label="fundamentals")
-    # Raw、基準DB、成果物の全パスで同じ基準を使い、実行場所による入力差をなくす
+    # Resolve raw, baseline database and artifact paths consistently across working directories.
     base = config_path.parent
     for field in ("base_database",):
         setattr(config, field, (base / getattr(config, field)).resolve())

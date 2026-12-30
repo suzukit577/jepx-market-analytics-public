@@ -1,4 +1,4 @@
-"""目的別公開データアーカイブの取得期間と保存先を検証する"""
+"""Check retrieval periods and destinations for public data archives by purpose."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ EXPECTED_OCCTO_INTERCONNECTOR_CODES = [
 
 
 class JepxArchiveConfig(ConfigSection):
-    """JEPX年度系列と日別入札カーブの固定範囲を表す"""
+    """Specify coverage for JEPX fiscal-year series and daily bid curves."""
 
     snapshot_date: IsoDate
     annual_end_fiscal_year: int = Field(ge=2021, le=9998)
@@ -46,7 +46,7 @@ class JepxArchiveConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
-        """入札カーブの公式公開開始日以降の閉区間だけを受理する"""
+        """Require an inclusive interval starting on or after first publication of bid curves."""
         if self.daily_start < date(2022, 6, 1):
             raise ValueError("JEPX bid curves are available from 2022-06-01.")
         if self.daily_start > self.daily_end:
@@ -59,7 +59,7 @@ class JepxArchiveConfig(ConfigSection):
 
 
 class OcctoArchiveConfig(ConfigSection):
-    """OCCTO事前情報と系統制約の固定範囲を表す"""
+    """Specify coverage for OCCTO advance information and grid constraints."""
 
     start_date: IsoDate
     end_date: IsoDate
@@ -69,7 +69,7 @@ class OcctoArchiveConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
-        """空でない選択と昇順の閉区間だけを受理する"""
+        """Require nonempty selections and ordered inclusive bounds."""
         if self.start_date > self.end_date:
             raise ValueError("OCCTO archive dates must be ordered.")
         if self.area_codes != EXPECTED_OCCTO_AREA_CODES:
@@ -80,21 +80,21 @@ class OcctoArchiveConfig(ConfigSection):
 
 
 class JmaForecastArchiveConfig(ConfigSection):
-    """気象庁の発表時刻付き予報スナップショット保存先を表す"""
+    """Specify storage for JMA forecast snapshots with issue times."""
 
     raw_dir: ConfigPath
     request_delay_seconds: PositiveFloat
 
     @model_validator(mode="after")
     def validate_delay(self) -> Self:
-        """提供元へ連続要求を送らない取得間隔だけを受理する"""
+        """Require a delay between requests to the provider."""
         if self.request_delay_seconds < 1.0:
             raise ValueError("JMA forecast requests require at least one second delay.")
         return self
 
 
 class JmaObservationArchiveConfig(ConfigSection):
-    """10エリア代表地点の気象観測取得範囲と保存先を表す"""
+    """Specify observation periods and storage for representative stations in ten areas."""
 
     start_date: IsoDate
     end_date: IsoDate
@@ -102,14 +102,14 @@ class JmaObservationArchiveConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
-        """昇順の閉区間だけを受理する"""
+        """Require ordered inclusive bounds."""
         if self.start_date > self.end_date:
             raise ValueError("JMA observation dates must be ordered.")
         return self
 
 
 class PublicArchiveConfig(ConfigSection):
-    """4つの分析目的に必要な公開データ取得条件をまとめる"""
+    """Collect acquisition settings for four analytical purposes."""
 
     archive_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]+$")
     jepx: JepxArchiveConfig
@@ -119,7 +119,7 @@ class PublicArchiveConfig(ConfigSection):
 
 
 def load_public_archive_config(path: Path) -> PublicArchiveConfig:
-    """TOMLを厳密に検査し、保存先を設定ファイル基準で解決する"""
+    """Validate TOML strictly and resolve destinations relative to the configuration file."""
     config_path, config = load_toml_model(path, PublicArchiveConfig, label="public archive")
     base = config_path.parent
     config.jepx.raw_dir = (base / config.jepx.raw_dir).resolve()

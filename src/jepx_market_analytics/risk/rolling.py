@@ -1,4 +1,4 @@
-"""受渡日より前の固定長標本だけで時間順のVaR予測を作る"""
+"""Build chronological VaR forecasts from fixed windows strictly before delivery."""
 
 from __future__ import annotations
 
@@ -26,12 +26,12 @@ _SEASON_MONTHS = ((12, 1, 2), (3, 4, 5), (6, 7, 8), (9, 10, 11))
 
 
 def _dates(start: date, end: date) -> tuple[date, ...]:
-    """両端を含む連続した日付を返す"""
+    """Return consecutive dates including both endpoints."""
     return tuple(start + timedelta(days=offset) for offset in range((end - start).days + 1))
 
 
 def _index_by_date(changes: FactorChanges) -> dict[date, tuple[int, ...]]:
-    """因子変化の行番号を受渡日ごとに時刻順でまとめる"""
+    """Group factor change row indices by delivery day in time order."""
     grouped: dict[date, list[int]] = {}
     for index, observed_at in enumerate(changes.observed_at):
         grouped.setdefault(observed_at.date(), []).append(index)
@@ -41,7 +41,7 @@ def _index_by_date(changes: FactorChanges) -> dict[date, tuple[int, ...]]:
 def _complete_day_indices(
     by_date: dict[date, tuple[int, ...]], days: Sequence[date]
 ) -> tuple[int, ...]:
-    """欠測日や不完全日を推定標本へ黙って混ぜず、行番号を返す"""
+    """Return row indices after checking for missing or incomplete estimation days."""
     indices: list[int] = []
     for day in days:
         daily = by_date.get(day, ())
@@ -58,10 +58,11 @@ def _monte_carlo_estimates(
     random_seed: int,
     forecast_date: date,
 ) -> tuple[TailRiskEstimate, ...]:
-    """線形損失の正規分布から、日付に固定した乱数で裾リスクを推定する"""
+    """Estimate Gaussian linear loss tails with date-specific randomness."""
     mean = float(np.mean(training_losses))
     volatility = float(np.std(training_losses, ddof=1))
-    # 線形変換後の正規分布は1変量正規分布になるため、同じ平均・分散から直接生成する
+    # A linear combination of jointly normal factors is normal. Simulate directly from its mean and
+    # variance.
     seed = np.random.SeedSequence((random_seed, forecast_date.toordinal()))
     simulated = np.random.default_rng(seed).normal(mean, volatility, simulations)
     return tuple(
@@ -79,7 +80,10 @@ def _unconditional_estimates(
     filtered_half_life_days: float,
     filtered_initialization_days: int,
 ) -> tuple[TailRiskEstimate, ...]:
-    """同じ無条件標本から従来3方式と時変分散方式の計測値を作る"""
+    """
+    Apply three conventional methods and a time-varying variance method to the same unconditional
+    sample.
+    """
     analytical = tuple(
         estimate
         for level in confidence_levels
@@ -108,7 +112,7 @@ def _unconditional_estimates(
 
 
 def _season_months(month: int) -> tuple[int, ...]:
-    """予測時点で確定している暦月を三か月の季節へ対応付ける"""
+    """Map the known forecast month to a three-month season."""
     return next(months for months in _SEASON_MONTHS if month in months)
 
 
@@ -119,7 +123,10 @@ def _conditioned_estimates(
     confidence_levels: Sequence[float],
     time_block_hours: int,
 ) -> tuple[tuple[int, int, TailRiskEstimate], ...]:
-    """予測日の季節と受渡時間帯が同じ過去標本だけでヒストリカル法を推定する"""
+    """
+    Fit historical simulation only on past observations matching forecast season and delivery time
+    band.
+    """
     season_months = _season_months(forecast_date.month)
     estimates: list[tuple[int, int, TailRiskEstimate]] = []
     for block_start in range(0, 24, time_block_hours):
@@ -129,7 +136,8 @@ def _conditioned_estimates(
             for index, observed_at in enumerate(training_times)
             if observed_at.month in season_months and block_start <= observed_at.hour < block_end
         ]
-        # 季節と時間帯は受渡前に確定するため、実現価格を条件選択へ使わない
+        # Season and time band are known before delivery. Exclude realized prices from condition
+        # selection.
         conditioned_losses = training_losses[np.asarray(positions, dtype=np.int64)]
         estimates.extend(
             (
@@ -159,9 +167,10 @@ def build_rolling_backtest(
     filtered_half_life_days: float,
     filtered_initialization_days: int,
 ) -> RollingBacktest:
-    """各評価日の直前標本で5方式の裾リスク予測を計算する。
+    """Forecast tail risk by five methods using the sample preceding each evaluation day.
 
-    推定窓を1日ずつ移動し、評価日の損失を閾値推定へ含めない
+    Advance the window one day at a time and exclude the evaluation day's losses from
+    threshold estimation.
     """
     if evaluation_start > evaluation_end or estimation_window_days < 2:
         raise ValueError("Risk backtest period and estimation window must be valid.")
@@ -176,7 +185,7 @@ def build_rolling_backtest(
     forecasts: list[DailyRiskForecast] = []
     realized: list[RealizedLoss] = []
     for forecast_date in _dates(evaluation_start, evaluation_end):
-        # calendar dayで窓を切り、欠測日を別日の48コマで埋め合わせない
+        # Use calendar windows so other days cannot supply a missing day's 48 slots.
         training_start = forecast_date - timedelta(days=estimation_window_days)
         training_days = _dates(training_start, forecast_date - timedelta(days=1))
         training_indices = _complete_day_indices(by_date, training_days)
@@ -192,7 +201,7 @@ def build_rolling_backtest(
             filtered_half_life_days,
             filtered_initialization_days,
         )
-        # 無条件方式は1日共通の閾値として48コマすべてへ対応付ける
+        # Apply a shared unconditional daily threshold to all 48 slots.
         forecasts.extend(
             DailyRiskForecast(
                 delivery_date=forecast_date,
@@ -215,7 +224,7 @@ def build_rolling_backtest(
             confidence_levels,
             time_block_hours,
         )
-        # 条件付き方式は時間帯ごとに標本数が異なるため、その実数を成果物へ残す
+        # Record actual sample sizes because conditional time bands can differ.
         forecasts.extend(
             DailyRiskForecast(
                 delivery_date=forecast_date,

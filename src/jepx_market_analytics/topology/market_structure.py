@@ -1,4 +1,4 @@
-"""9エリア相関距離の0次PHをsingle linkageの結合過程として記述する"""
+"""Describe H0 of nine-area correlation distances through single linkage."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ type MarketPreprocessing = Literal["raw", "log", "rank"]
 
 @dataclass(frozen=True)
 class AreaMerge:
-    """相関距離の増加に伴って2つの連結成分を結ぶMST辺を表す"""
+    """Represent an MST edge joining two components as correlation distance increases."""
 
     period_start: date
     area_left: str
@@ -28,7 +28,7 @@ class AreaMerge:
 
 @dataclass(frozen=True)
 class MarketStructureSummary:
-    """1期間のエリア相関と0次persistenceの主要な値を表す"""
+    """Summarize area correlations and H0 persistence for one period."""
 
     period_start: date
     observation_count: int
@@ -45,7 +45,7 @@ def correlation_distance(
     prices: NDArray[np.float64],
     preprocessing: MarketPreprocessing = "raw",
 ) -> NDArray[np.float64]:
-    """前処理した観測×エリア価格から、距離行列1-correlationを返す"""
+    """Return one minus correlation across areas from preprocessed observations."""
     values = np.asarray(prices, dtype=np.float64)
     if values.ndim != 2 or values.shape[1] < 2 or not np.isfinite(values).all():
         raise ValueError("Area structure requires a finite observation-by-area matrix.")
@@ -55,7 +55,8 @@ def correlation_distance(
     if np.any(np.isclose(np.std(transformed, axis=0), 0.0)):
         raise ValueError("Correlation is undefined for a constant area series.")
     correlation = np.asarray(np.corrcoef(transformed, rowvar=False), dtype=np.float64)
-    # 浮動小数誤差で相関が範囲外へ出ると負距離になるため、距離化の直前に閉区間へ収める
+    # Clamp correlations to their valid interval before conversion to prevent negative distances
+    # from rounding.
     distance = 1.0 - np.clip(correlation, -1.0, 1.0)
     np.fill_diagonal(distance, 0.0)
     return distance
@@ -66,12 +67,12 @@ def _minimum_spanning_edges(
     area_ids: tuple[str, ...],
     period_start: date,
 ) -> list[AreaMerge]:
-    """Kruskal法で0次成分が結合する距離とエリア名を復元する"""
+    """Recover H0 merge distances and area names with Kruskal's algorithm."""
     count = len(area_ids)
     parent = list(range(count))
 
     def root(index: int) -> int:
-        """MST構築中の連結成分を経路圧縮して返す"""
+        """Find a component root with path compression during MST construction."""
         while parent[index] != index:
             parent[index] = parent[parent[index]]
             index = parent[index]
@@ -88,7 +89,7 @@ def _minimum_spanning_edges(
         right_root = root(right)
         if left_root == right_root:
             continue
-        # Kruskalの辺はRips H0の結合時刻と一致し、同時にエリア名を保持できる
+        # Kruskal edges recover Rips H0 merge times while retaining area names.
         parent[right_root] = left_root
         edges.append(AreaMerge(period_start, area_ids[left], area_ids[right], weight))
         if len(edges) == count - 1:
@@ -104,7 +105,7 @@ def summarize_market_structure(
     complete_period: bool = True,
     preprocessing: MarketPreprocessing = "raw",
 ) -> tuple[MarketStructureSummary, list[AreaMerge]]:
-    """1期間の相関距離、H0の最終結合、孤立しやすいエリアを返す"""
+    """Return correlation distances, final H0 merge and isolated areas for one period."""
     values = np.asarray(prices, dtype=np.float64)
     if values.ndim != 2 or values.shape[1] != len(area_ids):
         raise ValueError("Area names and price columns must have the same length.")
@@ -132,7 +133,7 @@ def summarize_market_structure(
         dtype=np.float64,
     )
     finite_deaths = connected_component_diagram[np.isfinite(connected_component_diagram[:, 1]), 1]
-    # Ripserは距離0で即時に結合する寿命0の成分をdiagramから省略する
+    # Ripser omits zero-lifetime components that merge at distance zero.
     if len(finite_deaths):
         if not np.isclose(float(np.max(finite_deaths)), edges[-1].merge_distance):
             raise AssertionError("Rips H0 and the labeled single-linkage tree disagree.")
@@ -140,7 +141,7 @@ def summarize_market_structure(
         raise AssertionError("Ripser omitted a positive H0 merge distance.")
     upper = distance[np.triu_indices(len(area_ids), k=1)]
     nearest_distance = distance.copy()
-    # 自分自身の距離0を除き、最も近い他エリアまでの距離で孤立度を定義する
+    # Measure isolation by distance to the nearest other area, excluding self-distance.
     np.fill_diagonal(nearest_distance, np.inf)
     nearest = np.min(nearest_distance, axis=1)
     isolated_index = int(np.argmax(nearest))
@@ -166,7 +167,7 @@ def monthly_market_structures(
     area_ids: tuple[str, ...],
     preprocessing: MarketPreprocessing = "raw",
 ) -> tuple[list[MarketStructureSummary], list[AreaMerge]]:
-    """日付×48コマ×エリア価格を月ごとの0次PHへ集約する"""
+    """Compute monthly H0 from daily prices across 48 slots and all areas."""
     if area_prices.shape != (len(dates), 48, len(area_ids)):
         raise ValueError("Monthly area prices have an invalid shape.")
     months = sorted({date(current.year, current.month, 1) for current in dates})
@@ -183,7 +184,7 @@ def monthly_market_structures(
             if current.year == month.year and current.month == month.month
         )
         expected_days = monthrange(month.year, month.month)[1]
-        # 月途中のデータも保存するが、完全月と同じ条件の比較対象にはしない
+        # Keep partial months but distinguish them from full months in comparisons.
         complete_period = len(selected_dates) == expected_days
         summary, monthly_edges = summarize_market_structure(
             month,

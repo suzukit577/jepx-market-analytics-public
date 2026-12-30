@@ -1,4 +1,4 @@
-"""市場warehouseの公開gateを検証する"""
+"""Test the publication checks for the market warehouse."""
 
 import hashlib
 import json
@@ -15,12 +15,12 @@ from jepx_market_analytics.warehouse.publisher import (
 
 
 def _sha256(path: Path) -> str:
-    """テスト成果物のhashを本番metadataと同じ形式で求める"""
+    """Hash test artifacts using the production metadata format."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def test_publisher_rejects_failed_warehouse_validation(tmp_path: Path) -> None:
-    """hashが整合していてもcontract不合格runは公開しない"""
+    """Block runs that fail contracts even when hashes match."""
     run = tmp_path / "run"
     run.mkdir()
     database = run / "market.duckdb"
@@ -56,7 +56,7 @@ def test_publisher_rejects_failed_warehouse_validation(tmp_path: Path) -> None:
 
 
 def _completed_run(root: Path, name: str, value: int, *, passed: bool = True) -> Path:
-    """publisherの境界だけを検査する合成DBと完了記録を作る"""
+    """Create a synthetic database and completion record to isolate publisher behavior."""
     run = root / name
     run.mkdir()
     database = run / "market.duckdb"
@@ -103,7 +103,7 @@ def _completed_run(root: Path, name: str, value: int, *, passed: bool = True) ->
 
 
 def test_republishing_completed_run_preserves_database_contents(tmp_path: Path) -> None:
-    """同じ完了runの再反映で論理内容と参照する入力版を変えない"""
+    """Preserve logical contents and input versions when republishing the same run."""
     run = _completed_run(tmp_path, "completed", 10)
     warehouse = tmp_path / "warehouse"
     publish_market_warehouse(run, warehouse)
@@ -120,7 +120,7 @@ def test_republishing_completed_run_preserves_database_contents(tmp_path: Path) 
 
 
 def test_failed_validation_preserves_existing_release(tmp_path: Path) -> None:
-    """品質不合格の新版を反映しても現在の完了版と台帳を変更しない"""
+    """Keep the current version and register intact when a new version fails quality checks."""
     previous = _completed_run(tmp_path, "previous", 10)
     rejected = _completed_run(tmp_path, "rejected", 20, passed=False)
     warehouse = tmp_path / "warehouse"
@@ -140,7 +140,9 @@ def test_failed_validation_preserves_existing_release(tmp_path: Path) -> None:
 def test_interrupted_publication_can_be_retried(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_target: str
 ) -> None:
-    """置換前後の例外で旧版保護または読取り停止となり再反映で復旧する"""
+    """
+    Check that failures around replacement preserve old data or block reads until republication.
+    """
     previous = _completed_run(tmp_path, "previous", 10)
     replacement = _completed_run(tmp_path, "replacement", 20)
     warehouse = tmp_path / "warehouse"
@@ -150,7 +152,7 @@ def test_interrupted_publication_can_be_retried(
     original_replace = Path.replace
 
     def fail_at_selected_target(path: Path, target: str | Path) -> Path:
-        """指定した置換境界にだけ保存失敗を注入する"""
+        """Simulate a write failure only at the chosen replacement boundary."""
         if Path(target) == warehouse / failed_target:
             raise OSError("injected publication failure")
         return original_replace(path, target)

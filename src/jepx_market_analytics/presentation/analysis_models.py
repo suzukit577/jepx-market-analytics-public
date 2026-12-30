@@ -1,4 +1,4 @@
-"""予測、ファンダメンタルズ、翌日価格曲線シナリオの固定結果契約を定義する"""
+"""Define pinned outputs for forecasts, fundamentals and day-ahead price curve scenarios."""
 
 from __future__ import annotations
 
@@ -60,13 +60,13 @@ _CORE_FORECAST_MODELS = {
 
 
 class StrictAnalysisModel(BaseModel):
-    """分析JSONに未定義項目が混ざった場合に生成を停止する"""
+    """Stop generation on unexpected fields in analysis JSON."""
 
     model_config = ConfigDict(extra="forbid")
 
 
 class PriceSensitivityOverview(StrictAnalysisModel):
-    """価格感応度の品質指標と追加量別の平均応答を保持する"""
+    """Store price sensitivity quality metrics and mean responses by added volume."""
 
     intervals: int = Field(gt=0)
     system_price_difference_intervals: int = Field(ge=0)
@@ -84,7 +84,7 @@ class PriceSensitivityOverview(StrictAnalysisModel):
 
     @model_validator(mode="after")
     def validate_counts(self) -> Self:
-        """不一致・非単調コマ数が全観測数を超えないことを確認する"""
+        """Check that mismatched and nonmonotone slot counts never exceed total observations."""
         counts = (
             self.system_price_difference_intervals,
             self.non_monotonic_sell_intervals,
@@ -96,7 +96,7 @@ class PriceSensitivityOverview(StrictAnalysisModel):
 
 
 class ForecastMetric(StrictAnalysisModel):
-    """1つのモデルと特徴量条件に対する最終評価指標を表す"""
+    """Represent final scores for one model and feature set."""
 
     model_name: ForecastModel
     uses_topology: bool
@@ -111,7 +111,7 @@ class ForecastMetric(StrictAnalysisModel):
 
 
 class ForecastDashboardOverview(StrictAnalysisModel):
-    """同じ時間順分割で比較した全予測モデルを保持する"""
+    """Collect forecasts compared on the same chronological split."""
 
     training_start: date
     training_end: date
@@ -124,7 +124,7 @@ class ForecastDashboardOverview(StrictAnalysisModel):
 
     @model_validator(mode="after")
     def validate_models(self) -> Self:
-        """固定したモデル・特徴条件の欠落と重複を公開前に拒否する"""
+        """Reject missing or duplicate model and feature combinations before publication."""
         if not (
             self.training_start
             <= self.training_end
@@ -141,7 +141,7 @@ class ForecastDashboardOverview(StrictAnalysisModel):
 
 
 class RollingForecastModelMetric(StrictAnalysisModel):
-    """複数起点における1モデルのMAE水準と順位を表す"""
+    """Store one model's MAE and ranks across origins."""
 
     model_name: CoreForecastModel
     origin_count: int = Field(gt=0)
@@ -156,7 +156,7 @@ class RollingForecastModelMetric(StrictAnalysisModel):
 
 
 class RollingForecastLossComparison(StrictAnalysisModel):
-    """前日同コマ基準に対する日次MAE差と信頼区間を表す"""
+    """Compare daily MAE with the prior-day same-slot baseline and report a confidence interval."""
 
     candidate_model: CoreForecastModel
     evaluation_days: int = Field(gt=0)
@@ -166,7 +166,7 @@ class RollingForecastLossComparison(StrictAnalysisModel):
 
 
 class RollingForecastDashboardOverview(StrictAnalysisModel):
-    """複数の非重複起点で得たモデル安定性と対標本比較をまとめる"""
+    """Summarize stability and paired comparisons across disjoint evaluation windows."""
 
     origin_count: int = Field(gt=1)
     evaluation_days: int = Field(gt=0)
@@ -175,7 +175,7 @@ class RollingForecastDashboardOverview(StrictAnalysisModel):
 
     @model_validator(mode="after")
     def validate_rolling_models(self) -> Self:
-        """6モデルと基準以外の5つの損失比較が欠けた結果を拒否する"""
+        """Require all six models and five comparisons with the baseline."""
         names = {row.model_name for row in self.model_stability}
         candidates = {row.candidate_model for row in self.paired_loss_comparisons}
         if names != _CORE_FORECAST_MODELS or candidates != names - {"naive_previous_day"}:
@@ -184,7 +184,7 @@ class RollingForecastDashboardOverview(StrictAnalysisModel):
 
 
 class FundamentalsCorrelation(StrictAnalysisModel):
-    """日次または月次価格と一要因のPearson相関を表す"""
+    """Represent Pearson correlation between a factor and daily or monthly prices."""
 
     frequency: Literal["daily", "monthly"]
     price_measure: str
@@ -195,15 +195,15 @@ class FundamentalsCorrelation(StrictAnalysisModel):
 
     @model_validator(mode="after")
     def validate_status(self) -> Self:
-        """計算成否と相関値の有無を一致させる"""
-        # 欠損値を0相関と誤読できるJSONは公開しない
+        """Require correlation availability to match calculation status."""
+        # Reject JSON that could make missing values appear to be zero correlations.
         if (self.status == "ok") != (self.pearson_correlation is not None):
             raise ValueError("Fundamentals correlation status and value are inconsistent.")
         return self
 
 
 class FundamentalsDashboardOverview(StrictAnalysisModel):
-    """公開ファンダメンタルズの範囲と代表相関をまとめる"""
+    """Summarize public fundamentals coverage and selected correlations."""
 
     period_start: date
     period_end: date
@@ -213,7 +213,7 @@ class FundamentalsDashboardOverview(StrictAnalysisModel):
 
 
 class PathRiskEstimate(StrictAnalysisModel):
-    """1つの価格過程と信頼水準の累積購入コストリスクを表す"""
+    """Represent cumulative procurement cost risk for one price process and confidence level."""
 
     model: PathRiskModel
     confidence_level: float = Field(gt=0.5, lt=1)
@@ -225,7 +225,7 @@ class PathRiskEstimate(StrictAnalysisModel):
 
 
 class PathRiskBacktestMetric(StrictAnalysisModel):
-    """1つの価格過程と信頼水準に対するローリング検証指標を表す"""
+    """Store rolling scores for one price process and confidence level."""
 
     model: PathRiskModel
     confidence_level: float = Field(gt=0.5, lt=1)
@@ -240,7 +240,7 @@ class PathRiskBacktestMetric(StrictAnalysisModel):
 
 
 class PathRiskDashboardOverview(StrictAnalysisModel):
-    """同じ参照コストへ適用した5つの価格曲線生成法をまとめる"""
+    """Compare five price curve generators on the same reference cost."""
 
     calibration_start: date
     calibration_end: date
@@ -256,7 +256,7 @@ class PathRiskDashboardOverview(StrictAnalysisModel):
 
     @model_validator(mode="after")
     def validate_estimates(self) -> Self:
-        """5方式・2水準の比較が欠けた画面を拒否する"""
+        """Require all five methods and two confidence levels for display."""
         keys = {(row.model, row.confidence_level) for row in self.estimates}
         required = {
             (model, level)
@@ -269,7 +269,7 @@ class PathRiskDashboardOverview(StrictAnalysisModel):
             )
             for level in (0.95, 0.99)
         }
-        # 一部の過程だけが成功した結果を完全な比較として表示させない
+        # Prevent partial successes from appearing as a complete comparison.
         if keys != required:
             raise ValueError("Path risk dashboard requires five processes at two levels.")
         backtest_keys = {(row.model, row.confidence_level) for row in self.rolling_backtest}

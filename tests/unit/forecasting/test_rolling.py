@@ -1,4 +1,4 @@
-"""複数起点のモデル実行、起点別指標、対となる日次損失差を検査する"""
+"""Check multi-origin execution, per-origin metrics and paired daily losses."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import RollingOriginPla
 
 
 def _dataset(day_count: int) -> ForecastDataset:
-    """naive予測と模型のrunnerを同じ日付で試す合成データを作る"""
+    """Build synthetic dates shared by naive forecasts and a stub runner."""
     dates = tuple(date(2025, 1, 1) + timedelta(days=index) for index in range(day_count))
     day = np.arange(day_count, dtype=np.float64)[:, np.newaxis]
     slot = np.arange(48, dtype=np.float64)[np.newaxis, :]
@@ -37,7 +37,7 @@ def _dataset(day_count: int) -> ForecastDataset:
 
 
 def _models() -> ForecastModels:
-    """runner契約に必要な最小の決定論的モデル設定を返す"""
+    """Return minimal deterministic model settings for the runner contract."""
     return ForecastModels(
         random_seed=42,
         random_seeds=[42, 43, 44],
@@ -60,7 +60,7 @@ def _fake_model_comparison(
     models: ForecastModels,
     **options: bool,
 ) -> list[ModelForecast]:
-    """時間境界を検査し、完全予測と一定誤差の予測を返す"""
+    """Check temporal boundaries and return perfect and constant-error forecasts."""
     del models, options
     assert np.flatnonzero(training_mask)[-1] < np.flatnonzero(validation_mask)[0]
     assert np.flatnonzero(validation_mask)[-1] < np.flatnonzero(evaluation_mask)[0]
@@ -74,7 +74,7 @@ def _fake_model_comparison(
 def test_rolling_runner_returns_metrics_for_every_model_and_origin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """全起点が同じモデル集合と未来を含まない時間境界を共有する"""
+    """Use the same models and exclude future information at every origin."""
     monkeypatch.setattr(rolling, "fit_model_comparison", _fake_model_comparison)
     plan = RollingOriginPlan(14, 3, 3, 3, 2)
 
@@ -112,7 +112,7 @@ def test_rolling_runner_returns_metrics_for_every_model_and_origin(
 def test_rolling_loss_comparison_uses_paired_daily_blocks_and_seed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """48コマを日次損失へ集約し、候補から基準を引いた区間を再現する"""
+    """Aggregate 48 slots by day and reproduce the interval for candidate minus baseline loss."""
     monkeypatch.setattr(rolling, "fit_model_comparison", _fake_model_comparison)
     comparison = rolling.fit_rolling_origin_comparison(
         _dataset(23),
@@ -151,7 +151,7 @@ def test_rolling_loss_comparison_uses_paired_daily_blocks_and_seed(
 def test_paired_loss_inference_rejects_overlapping_evaluation_days(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """同じ実績日を複数回数えるfoldは個別評価に限定し、統合推論を止める"""
+    """Allow overlapping observations only in individual fold scores and block pooled inference."""
     monkeypatch.setattr(rolling, "fit_model_comparison", _fake_model_comparison)
     comparison = rolling.fit_rolling_origin_comparison(
         _dataset(23),

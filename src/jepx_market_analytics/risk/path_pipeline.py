@@ -1,4 +1,4 @@
-"""翌日48コマの価格曲線シナリオと累積購入コストの裾リスクを比較する"""
+"""Compare 48-slot scenarios and tail risk of cumulative next-day purchase costs."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ from jepx_market_analytics.risk.path_processes import (
 
 @dataclass(frozen=True)
 class PathRiskRow:
-    """1つの価格過程と信頼水準に対応する翌日累積コスト損失を表す"""
+    """Represent cumulative next-day cost loss for one process and confidence level."""
 
     model: str
     confidence_level: float
@@ -61,7 +61,10 @@ class PathRiskRow:
 
 
 def run_path_risk(config_path: Path) -> Path:
-    """5過程を同じ履歴と買い持ち想定で比較し、校正値と裾リスクを保存する"""
+    """
+    Compare five processes under common history and purchase assumptions and save calibration and
+    tail risk.
+    """
     started_at = datetime.now(UTC)
     config = load_path_risk_config(config_path)
     market = load_daily_market_data(
@@ -70,7 +73,7 @@ def run_path_risk(config_path: Path) -> Path:
         config.window.delivery_start,
         config.window.calibration_end,
     )
-    # 翌日予測の比較基準は、予測時点で観測済みの直前日同コマ価格とする
+    # Use the preceding day's observed price at the same slot as the day-ahead baseline.
     reference_cost_yen = cumulative_purchase_cost_yen(
         market.target_price[-1], config.exposure.mwh_per_interval
     )
@@ -97,7 +100,7 @@ def run_path_risk(config_path: Path) -> Path:
             price_floor=config.methods.price_floor_yen_per_kwh,
             price_cap=config.methods.price_cap_yen_per_kwh,
         )
-        # 既存経路をその場で集約し、結果を見ず固定した500本以外の生経路は保存しない
+        # Summarize paths in place and retain only the 500 paths selected independently of results.
         model_behavior = summarize_price_path_behavior(
             paths,
             process,
@@ -126,7 +129,8 @@ def run_path_risk(config_path: Path) -> Path:
                 )
             )
 
-    # 全期間推定とは分け、各評価日の直前窓だけでモデルの校正と検証を繰り返す
+    # Separate full-period estimates from rolling calibration and validation using only preceding
+    # windows.
     rolling_backtest = backtest_price_paths(
         market.dates,
         market.target_price,
@@ -211,7 +215,8 @@ def run_path_risk(config_path: Path) -> Path:
                 "period_diagnostics": [asdict(row) for row in period_diagnostics],
             },
         },
-        # 500本×5方式の表示用経路は丸め済みであり、空白を省いてGit成果物を軽量化する
+        # Omit whitespace to keep the rounded display paths for 500 curves per method across five
+        # methods compact in Git.
         compact=True,
     )
     run.complete({"analysis_id": config.analysis_id, **provenance})

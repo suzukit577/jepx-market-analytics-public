@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズのSilver table契約を定義する"""
+"""Define Silver table contracts for public fundamentals."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import duckdb
 
 
 def create_fundamentals_schema(connection: duckdb.DuckDBPyConnection) -> None:
-    """既存schemaを保ったまま、4つの原子データtableを追加する"""
+    """Add four atomic data tables while preserving the existing schema."""
     query_demand = """
         CREATE TABLE silver.area_demand_hour (
             delivery_start TIMESTAMPTZ NOT NULL

@@ -1,4 +1,4 @@
-"""ローカル成果物runを検査し、実験台帳へ渡す正規化レコードを作る"""
+"""Validate local runs and normalize their records for indexing."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _load_manifest(
     path: Path,
     defects: list[str],
 ) -> tuple[Document | None, str | None, bool]:
-    """symlinkを追わずにmanifestとそのhashを読み、失敗状態も返す"""
+    """Read the manifest and hash without following symlinks and report failures."""
     if path.is_symlink():
         defects.append("run.json is a symbolic link")
         return None, None, True
@@ -56,7 +56,7 @@ def _run_status(
     hashes_verified: bool,
     defects: list[str],
 ) -> tuple[RunStatus, str | None]:
-    """破損を未完了より優先し、復旧判断に必要な状態を1つへ決める"""
+    """Prioritize corruption over incompleteness when assigning a recovery status."""
     if manifest_failed or defects:
         return RunStatus.CORRUPT, status_detail(defects)
     if manifest is None:
@@ -69,7 +69,7 @@ def _run_status(
 
 
 def _scan_run(run_directory: Path, *, verify_hashes: bool) -> IndexedRun:
-    """1つのrunを検査し、不完全でも検索できる範囲を返す"""
+    """Inspect one run and return searchable information even if incomplete."""
     run_id = run_directory.name
     defects: list[str] = []
     manifest, manifest_sha256, manifest_failed = _load_manifest(
@@ -135,7 +135,7 @@ def _scan_run(run_directory: Path, *, verify_hashes: bool) -> IndexedRun:
                 "input_database_fingerprint",
                 "base_database_fingerprint",
                 "database_fingerprint",
-                # 旧runもローカル台帳で検索できるよう、公開前の名称を読取互換として残す
+                # Recognize prepublication names when reading older runs into the local index.
                 "input_database_sha256",
                 "base_database_sha256",
                 "database_sha256",
@@ -169,7 +169,7 @@ def scan_artifact_runs(
     *,
     verify_hashes: bool = True,
 ) -> tuple[IndexedRun, ...]:
-    """成果物root直下を順序固定で走査し、symlink先は参照しない"""
+    """Scan immediate children of the artifact root in fixed order without following symlinks."""
     if not artifact_root.exists():
         return ()
     if not artifact_root.is_dir():

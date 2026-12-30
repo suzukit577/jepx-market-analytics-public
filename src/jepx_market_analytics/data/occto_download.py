@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流実績を月次固定版として保存する"""
+"""Save pinned monthly OCCTO interconnector flows."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _write_manifest(
     record: InterconnectorSourceRecord,
     headers: dict[str, str | None],
 ) -> None:
-    """元バイト列とは分けて、取得条件と応答識別情報をJSONへ記録する"""
+    """Record retrieval parameters and response identifiers in JSON alongside raw bytes."""
     start, end = month_bounds(month, config)
     target = config.raw_dir / record.filename
     manifest = {
@@ -55,7 +55,7 @@ def _write_manifest(
 def download_interconnector_flow(
     config: InterconnectorDataConfig,
 ) -> list[InterconnectorSourceRecord]:
-    """未取得月だけを公式画面から取得し、全月のハッシュと形式を再検査する"""
+    """Fetch missing months and recheck hashes and formats for every month."""
     config.raw_dir.mkdir(parents=True, exist_ok=True)
     missing = [
         month
@@ -92,7 +92,7 @@ def download_interconnector_flow(
             downloaded_at,
         )
         target = config.raw_dir / filename
-        # 契約検証が終わるまで保存せず、HTMLやエラー本文を元データとして残さない
+        # Verify the contract before saving to keep HTML and error responses out of raw data.
         write_exclusive_bytes(target, result.payload)
         _write_manifest(config, month, record, result.response_headers)
         if position + 1 < len(missing):

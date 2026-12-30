@@ -1,4 +1,4 @@
-"""特定の分析領域に依存せず共有できる統計計算を提供する"""
+"""Provide statistical routines shared across analyses."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 
 @dataclass(frozen=True)
 class PairedBootstrapInterval:
-    """対標本の候補値と基準値の平均差およびbootstrap信頼区間を保持する"""
+    """Store the paired mean difference and its bootstrap confidence interval."""
 
     mean_difference: float
     lower_bound: float
@@ -26,7 +26,7 @@ def _validated_paired_series(
     reference_values: NDArray[np.float64],
     candidate_values: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """有限な1次元対標本を検査し、候補値から基準値を引いた系列を返す"""
+    """Check finite one-dimensional pairs and subtract baseline from candidate."""
     if reference_values.ndim != 1 or candidate_values.ndim != 1:
         raise ValueError("Paired bootstrap requires one-dimensional series.")
     if reference_values.shape != candidate_values.shape or not len(reference_values):
@@ -41,7 +41,7 @@ def _block_starts(
     block_length: int,
     segment_lengths: tuple[int, ...],
 ) -> list[int]:
-    """時系列の境界をまたがない移動ブロックの開始位置を列挙する"""
+    """List moving block starts that stay within the series."""
     if not segment_lengths or any(length < block_length for length in segment_lengths):
         raise ValueError("Each bootstrap segment must contain at least one complete block.")
     if sum(segment_lengths) != sample_size:
@@ -64,10 +64,10 @@ def paired_moving_block_bootstrap(
     random_seed: int,
     segment_lengths: tuple[int, ...] | None = None,
 ) -> PairedBootstrapInterval:
-    """候補値と基準値の平均差を移動ブロックbootstrapで区間推定する
+    """Estimate an interval for the mean difference using a moving block bootstrap.
 
-    同じ時点の2系列を先に差分化してから日付ブロックを再標本化するため、モデル間の
-    共通ショックを残したまま平均差の不確実性を評価できる
+    Difference the two series at matching times before resampling date blocks.
+    This preserves shared shocks when estimating uncertainty in the mean difference.
     """
     differences = _validated_paired_series(reference_values, candidate_values)
     sample_size = len(differences)
@@ -87,7 +87,8 @@ def paired_moving_block_bootstrap(
     bootstrap_means = np.empty(resamples, dtype=np.float64)
     offsets = np.arange(block_length, dtype=np.int64)
     for sample_index in range(resamples):
-        # 同じブロック内の順序を保ち、30分コマ等を独立標本として水増ししない
+        # Preserve order within blocks to avoid counting correlated half-hours as independent
+        # samples.
         selected_starts = generator.choice(starts, size=blocks_per_resample, replace=True)
         selected_indices = (selected_starts[:, np.newaxis] + offsets).reshape(-1)[:sample_size]
         bootstrap_means[sample_index] = np.mean(differences[selected_indices])

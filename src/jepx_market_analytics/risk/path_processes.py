@@ -1,4 +1,4 @@
-"""翌日48コマを1つの日次状態として価格曲線シナリオを生成する"""
+"""Generate the next 48 prices jointly as a daily state."""
 
 from __future__ import annotations
 
@@ -29,18 +29,18 @@ PATH_PROCESS_NAMES: tuple[ProcessName, ...] = (
 
 @dataclass(frozen=True)
 class ProcessCalibration:
-    """再実行と比較に必要な日次状態モデルの推定値だけを保持する"""
+    """Store only the daily state estimates needed for reruns and comparison."""
 
     model: ProcessName
     parameters: dict[str, ParameterValue]
 
     def to_dict(self) -> dict[str, object]:
-        """JSON成果物へ保存できる辞書へ変換する"""
+        """Convert to a dictionary suitable for JSON artifacts."""
         return asdict(self)
 
 
 def _validated_prices(prices: FloatMatrix) -> FloatMatrix:
-    """日方向へ推定できる有限な48コマ価格行列を返す"""
+    """Return a finite 48-slot price matrix suitable for estimation across days."""
     values = np.asarray(prices, dtype=np.float64)
     if values.ndim != 2 or values.shape[1] != 48 or values.shape[0] < 30:
         raise ValueError("Price history must contain at least 30 complete 48-interval days.")
@@ -50,14 +50,18 @@ def _validated_prices(prices: FloatMatrix) -> FloatMatrix:
 
 
 def _daily_additive_changes(values: FloatMatrix) -> FloatMatrix:
-    """隣接する暦日の同じコマ間で加法的な48次元変化を作る"""
+    """
+    Difference matching slots on consecutive calendar days to get additive changes in 48 dimensions.
+    """
     return np.diff(values, axis=0)
 
 
 def _fit_ar1(
     values: NDArray[np.float64],
 ) -> tuple[float, float, NDArray[np.float64]]:
-    """1コマの日次残差へ切片付き定常AR(1)を推定し、innovation列を返す"""
+    """
+    Fit a stationary AR(1) with intercept to daily residuals for one slot and return innovations.
+    """
     previous = values[:-1]
     current = values[1:]
     design = np.column_stack((np.ones_like(previous), previous))
@@ -69,7 +73,7 @@ def _fit_ar1(
 
 
 def _positive_semidefinite_covariance(values: FloatMatrix) -> FloatMatrix:
-    """標本共分散の丸め誤差による負固有値だけを0へ切り上げる"""
+    """Clip only negative sample covariance eigenvalues caused by rounding to zero."""
     covariance = np.asarray(np.cov(values, rowvar=False, ddof=1), dtype=np.float64)
     symmetric = (covariance + covariance.T) / 2.0
     eigenvalues, eigenvectors = np.linalg.eigh(symmetric)
@@ -82,7 +86,7 @@ def filtered_daily_changes(
     half_life_days: float,
     initialization_days: int,
 ) -> tuple[FloatMatrix, NDArray[np.float64], float]:
-    """日次変化を過去側EWMA尺度で標準化し、直近の日次尺度も返す"""
+    """Standardize daily changes by past EWMA scales and return the most recent daily scale."""
     if not math.isfinite(half_life_days) or half_life_days <= 0.0:
         raise ValueError("EWMA half-life must be finite and positive.")
     if not 2 <= initialization_days < len(changes):
@@ -98,7 +102,7 @@ def filtered_daily_changes(
     decay = math.exp(math.log(0.5) / half_life_days)
     for index in range(initialization_days, len(centered)):
         residuals[index] = centered[index] / math.sqrt(variance)
-        # 当日の変化は標準化後に分散へ反映し、尺度推定の先読みを防ぐ
+        # Standardize daily changes before updating variance to prevent look-ahead.
         variance = decay * variance + (1.0 - decay) * float(daily_variances[index])
     return residuals, mean_change, math.sqrt(variance)
 
@@ -111,7 +115,7 @@ def calibrate_process(
     ewma_initialization_days: int = 20,
     factor_count: int = 5,
 ) -> ProcessCalibration:
-    """全方式を同じ48次元の日次履歴から推定し、方式固有の仮定を明示する"""
+    """Fit all methods on the same 48-dimensional history and state their distinct assumptions."""
     values = _validated_prices(prices)
     additive_changes = _daily_additive_changes(values)
     if model == "day_vector_bootstrap":
@@ -201,7 +205,7 @@ def calibrate_process(
 
 
 def _scalar(parameters: dict[str, ParameterValue], key: str) -> float:
-    """校正辞書のスカラー項目を型と実行時の双方で検証する"""
+    """Validate scalar calibration entries in both type checks and runtime checks."""
     value = parameters[key]
     if not isinstance(value, float) or not math.isfinite(value):
         raise ValueError(f"Calibration parameter {key} must be a finite scalar.")
@@ -209,7 +213,7 @@ def _scalar(parameters: dict[str, ParameterValue], key: str) -> float:
 
 
 def _vector(parameters: dict[str, ParameterValue], key: str) -> NDArray[np.float64]:
-    """校正辞書の1次元項目を有限な数値配列として返す"""
+    """Return a one-dimensional calibration entry as a finite numeric array."""
     value = np.asarray(parameters[key], dtype=np.float64)
     if value.ndim != 1 or not np.isfinite(value).all():
         raise ValueError(f"Calibration parameter {key} must be a finite vector.")
@@ -217,7 +221,7 @@ def _vector(parameters: dict[str, ParameterValue], key: str) -> NDArray[np.float
 
 
 def _matrix(parameters: dict[str, ParameterValue], key: str) -> NDArray[np.float64]:
-    """校正辞書の2次元項目を有限な数値配列として返す"""
+    """Return a two-dimensional calibration entry as a finite numeric array."""
     value = np.asarray(parameters[key], dtype=np.float64)
     if value.ndim != 2 or not np.isfinite(value).all():
         raise ValueError(f"Calibration parameter {key} must be a finite matrix.")
@@ -225,7 +229,9 @@ def _matrix(parameters: dict[str, ParameterValue], key: str) -> NDArray[np.float
 
 
 def _bounded_prices(prices: FloatMatrix, floor: float, cap: float) -> FloatMatrix:
-    """市場制度上の下限と数値暴走を防ぐ分析上限へシミュレーション値を収める"""
+    """
+    Bound simulations by the market price floor and an analytical ceiling for numerical stability.
+    """
     return np.clip(prices, floor, cap)
 
 
@@ -238,7 +244,7 @@ def simulate_price_paths(
     price_floor: float,
     price_cap: float,
 ) -> FloatMatrix:
-    """推定済みの日次状態モデルから翌日48コマを同時に生成する"""
+    """Generate all 48 next-day slots jointly from a fitted daily state model."""
     values = _validated_prices(prices)
     if simulations < 1_000 or price_floor >= price_cap:
         raise ValueError("Path simulation requires 1000 paths and valid price bounds.")

@@ -1,4 +1,4 @@
-"""固定した公開結果から公開文書用の代表図をまとめて生成する"""
+"""Generate selected documentation figures from pinned public results."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def build_publication_figures(
     path_risk_path: Path,
     output_dir: Path,
 ) -> tuple[Path, ...]:
-    """分析フローと固定結果から公開文書用SVGを一括生成する"""
+    """Generate documentation SVGs from the workflow and pinned results in one batch."""
     return (
         build_analysis_overview_figure(output_dir / "analysis-overview-v1.svg"),
         build_market_eda_figure(

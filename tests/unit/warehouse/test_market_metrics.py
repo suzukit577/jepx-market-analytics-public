@@ -1,4 +1,4 @@
-"""小さく確認可能なコマで市場統計を検査する"""
+"""Check market statistics on small verifiable samples."""
 
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
@@ -15,7 +15,7 @@ from jepx_market_analytics.warehouse.market_metrics import (
 
 
 def _interval(offset: int, system: float, area: float) -> MarketInterval:
-    """分離率を確認しやすいよう、全エリア同価格の1行を作る"""
+    """Create one row with identical area prices for the separation rate check."""
     delivery = datetime.combine(date(2024, 1, 1), time(), JST) + timedelta(minutes=30 * offset)
     return MarketInterval(
         delivery,
@@ -41,7 +41,7 @@ def _interval(offset: int, system: float, area: float) -> MarketInterval:
 
 
 def test_summarizes_price_volume_and_separation() -> None:
-    # 2コマ中1コマを分離させ、分子と割合の両方を確認可能にする
+    # Separate prices in one of two slots to check both numerator and proportion.
     table = MarketTable((_interval(0, 10.0, 10.0), _interval(1, 0.0, -2.0)))
     summary = summarize_market(table, 1e-6)
     assert summary.mean_system_price_yen_per_kwh == 5.0

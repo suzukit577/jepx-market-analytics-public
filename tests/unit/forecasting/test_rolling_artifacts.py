@@ -1,4 +1,4 @@
-"""複数起点のモデル順位集計と入力契約を検査する"""
+"""Check input requirements and ranks across forecast origins."""
 
 from datetime import date, timedelta
 
@@ -16,7 +16,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import (
 
 
 def _metric(origin_index: int, model_name: str, mae: float) -> RollingOriginMetrics:
-    """順位集計に必要な期間と点予測指標を持つ1行を作る"""
+    """Create one row with dates and point forecast metrics for ranking."""
     start = date(2025, 1, 1) + timedelta(days=origin_index * 3)
     return RollingOriginMetrics(
         origin_index=origin_index,
@@ -43,7 +43,7 @@ def _origin(
     origin_index: int,
     metrics: tuple[RollingOriginMetrics, ...],
 ) -> RollingOriginEvaluation:
-    """順位以外の配列を空にした1起点の評価契約を作る"""
+    """Build a single origin with empty arrays for fields unrelated to ranking."""
     start = date(2025, 1, 1) + timedelta(days=origin_index * 3)
     mask = np.asarray([True], dtype=np.bool_)
     split = RollingOriginSplit(
@@ -70,7 +70,7 @@ def _origin(
 
 
 def test_model_stability_assigns_the_same_rank_to_equal_mae() -> None:
-    """同じMAEのモデルを名前順で異なる順位にしない"""
+    """Assign equal ranks on equal MAE regardless of names."""
     plan = RollingOriginPlan(1, 1, 1, 1, 2)
     comparison = RollingForecastComparison(
         plan=plan,
@@ -105,7 +105,7 @@ def test_model_stability_assigns_the_same_rank_to_equal_mae() -> None:
 
 
 def test_model_stability_rejects_missing_or_duplicated_models() -> None:
-    """foldごとのモデル集合がずれた結果を安定性集計へ入れない"""
+    """Exclude folds with inconsistent model sets from rank stability summaries."""
     comparison = RollingForecastComparison(
         plan=RollingOriginPlan(1, 1, 1, 1, 1),
         model_names=("model_a", "model_b"),

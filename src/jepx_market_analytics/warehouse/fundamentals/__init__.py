@@ -1,1 +1,1 @@
-"""公開ファンダメンタルズ拡張DBの構築、検査とカタログ生成を提供する"""
+"""Build, validate and catalog the public fundamentals extension."""

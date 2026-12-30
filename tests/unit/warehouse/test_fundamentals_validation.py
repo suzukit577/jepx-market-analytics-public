@@ -1,4 +1,4 @@
-"""ファンダメンタルズWarehouse検査の暦日境界を確認する"""
+"""Verify calendar boundaries in fundamentals warehouse checks."""
 
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -11,7 +11,7 @@ from jepx_market_analytics.warehouse.fundamentals.validation import inspect_fund
 
 
 def test_completeness_groups_timestamptz_by_tokyo_delivery_date(tmp_path: Path) -> None:
-    """DuckDB sessionがUTCでもJSTの24時間・48コマを1受渡日として数える"""
+    """Count 24 hours and 48 slots per JST day even in UTC DuckDB sessions."""
     database = tmp_path / "fundamentals.duckdb"
     jst = ZoneInfo("Asia/Tokyo")
     start = datetime(2026, 1, 1, tzinfo=jst)

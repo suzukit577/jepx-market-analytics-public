@@ -1,4 +1,4 @@
-"""多変量正規乱数の共分散と、乱数シードによる再現性を検証する"""
+"""Test multivariate Gaussian covariance and seeded reproducibility."""
 
 from datetime import datetime, timedelta
 

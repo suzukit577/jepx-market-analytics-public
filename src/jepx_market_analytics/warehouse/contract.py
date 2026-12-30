@@ -1,4 +1,4 @@
-"""市場warehouseの公開contractと検査report型を定義する"""
+"""Define public warehouse contracts and check report types."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ WAREHOUSE_CONTRACT_VERSION = 1
 
 @dataclass(frozen=True)
 class WarehouseCheck:
-    """1つのwarehouse契約について期待値と観測値を保持する"""
+    """Pair expected and observed values for one warehouse check."""
 
     name: str
     expectation: str
@@ -19,14 +19,14 @@ class WarehouseCheck:
 
 @dataclass(frozen=True)
 class WarehouseValidationReport:
-    """公開判定に使うwarehouse契約の検査結果を保持する"""
+    """Collect warehouse checks used for publication decisions."""
 
     warehouse_contract_version: int
     passed: bool
     checks: tuple[WarehouseCheck, ...]
 
     def to_dict(self) -> dict[str, object]:
-        """JSONへ保存できる辞書へ変換する"""
+        """Convert to a JSON-compatible dictionary."""
         return {
             "warehouse_contract_version": self.warehouse_contract_version,
             "passed": self.passed,
@@ -34,7 +34,7 @@ class WarehouseValidationReport:
         }
 
     def require_passed(self) -> None:
-        """不合格項目を原因に含め、未完成runの公開を止める"""
+        """Stop publication of incomplete runs and report the failed checks."""
         failures = [check.name for check in self.checks if not check.passed]
         if failures:
             joined = ", ".join(failures)

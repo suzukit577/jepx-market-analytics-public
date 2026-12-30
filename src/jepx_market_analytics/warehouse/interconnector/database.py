@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流の月次固定版を市場DuckDBへ追加する"""
+"""Append pinned monthly OCCTO interconnector flows to the market DuckDB."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from jepx_market_analytics.data.occto import SOURCE_PAGE
 
 
 def _interval_values(row: InterconnectorFlowInterval, snapshot_id: str) -> tuple[object, ...]:
-    """1つの5分値をSilverテーブルの列順へ変換する"""
+    """Map one five-minute record to Silver column order."""
     return (
         row.interval_start.isoformat(),
         row.market_interval_start.isoformat(),
@@ -51,7 +51,7 @@ def _normalized_interval_csv(
     intervals: tuple[InterconnectorFlowInterval, ...],
     snapshot_id: str,
 ) -> Iterator[Path]:
-    """1か月分をUTF-8の一時CSVへ書き、利用後は成功・失敗を問わず削除する"""
+    """Write one month to a temporary UTF-8 CSV and remove it on success or failure."""
     temporary = NamedTemporaryFile(
         mode="w",
         encoding="utf-8",
@@ -65,19 +65,19 @@ def _normalized_interval_csv(
         with temporary:
             writer = csv.writer(temporary)
             writer.writerows(_interval_values(row, snapshot_id) for row in intervals)
-        # CP932の元CSVを直接読ませず、Python側で検査した行だけを一括投入する
+        # Decode CP932 in Python and bulk-load only validated rows into DuckDB.
         yield path
     finally:
         path.unlink(missing_ok=True)
 
 
 def _snapshot_id(record: InterconnectorSourceRecord) -> str:
-    """月とバイト列ハッシュから端末非依存の入力版IDを作る"""
+    """Combine month and byte hash to create a portable input version ID."""
     return f"occto:interconnector_flow:{record.period}:{record.sha256[:16]}"
 
 
 def _create_table(connection: duckdb.DuckDBPyConnection) -> None:
-    """1行を一設備・一5分区間とするSilverテーブルを作る"""
+    """Create a Silver table with one row per facility and five-minute interval."""
     query = """
         CREATE TABLE silver.interconnector_flow_interval (
             interval_start TIMESTAMPTZ NOT NULL
@@ -113,7 +113,7 @@ def _insert_month(
     intervals: tuple[InterconnectorFlowInterval, ...],
     record: InterconnectorSourceRecord,
 ) -> None:
-    """1か月分の入力台帳と検査済み5分値を同じトランザクションへ入れる"""
+    """Insert the monthly input record and verified five-minute values in one transaction."""
     snapshot_id = _snapshot_id(record)
     query_snapshot = """
         INSERT INTO
@@ -215,7 +215,7 @@ def _insert_month(
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
     query_rollback = "ROLLBACK;"
-    # 一時CSVの作成はトランザクション前に済ませ、DBのロック時間を短くする
+    # Prepare temporary CSVs before opening the transaction to shorten database locks.
     with _normalized_interval_csv(intervals, snapshot_id) as staging:
         connection.execute(query_begin)
         try:
@@ -247,11 +247,12 @@ def append_interconnector_flow(
     path: Path,
     config: InterconnectorDataConfig,
 ) -> list[InterconnectorSourceRecord]:
-    """検査済み月次版を順次追加し、Bronze台帳用の記録を返す"""
+    """Append verified monthly snapshots in order and return Bronze records."""
     records: list[InterconnectorSourceRecord] = []
     with duckdb.connect(str(path)) as connection:
         _create_table(connection)
-        # 新規runの未公開DBなので、月単位で原子的に入れれば途中失敗版は公開されない
+        # Commit each month atomically in the unpublished run database to keep failed builds
+        # private.
         for table, record in iter_interconnector_snapshots(config):
             _insert_month(connection, table.intervals, record)
             records.append(record)

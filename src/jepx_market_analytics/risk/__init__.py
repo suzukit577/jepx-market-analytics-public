@@ -1,1 +1,1 @@
-"""市場因子の損失分布とテールリスクを計測する"""
+"""Measure market factor loss distributions and tail risk."""

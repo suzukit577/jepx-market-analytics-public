@@ -34,7 +34,7 @@ The table records adopted analysis policies and decisions needed to understand t
 | Keep Raw outside DuckDB and separate Bronze, Silver, Reference and Gold | Distinguish original bytes, input register, validated atomic data, human-defined mappings and reusable aggregates. |
 | Publish only completed builds passing the warehouse contract, using atomic file replacement | Keep broken lineage, inconsistent grain, invalid reference data and partial builds out of the routine database. |
 | Review directory and module boundaries with each implementation and split by distinct responsibilities | Keep equations, times, units and data contracts together. Separate code only for different reasons for change, dependencies, life cycles or tests. |
-| Migrate docstrings and explanatory comments to English | The previous Japanese convention helped readers check formulas and timestamps in the code. English aligns these explanations with the default documentation. Retain the Japanese guides. |
+| Write docstrings and explanatory comments in English | The previous Japanese convention helped readers check formulas and timestamps in the code. English aligns these explanations with the default documentation. Retain the Japanese guides. |
 | Split training, validation and testing chronologically and use public market information only through the preceding day | Prevent leakage from randomized splits and observed congestion. |
 | Keep Cabinet Office holidays and JEPX daytime forward exclusions in separate calendar columns | Preserve JEPX-specific other exclusions without implying a spot market closure. |
 | Use 4 non-overlapping Tokyo tests and a paired moving-block bootstrap | Distinguish ranking in one fixed split from gains across periods. |

@@ -1,4 +1,4 @@
-"""永続化方式に依存せず、同じ定義の実験指標だけを比較する"""
+"""Compare identically defined metrics independently of storage."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from jepx_market_analytics.experiments.contracts import MetricComparison, Metric
 
 
 def _metric_key(metric: MetricRecord) -> tuple[str, str, str]:
-    """表示順やDB上の行番号に依存しない指標の対応キーを返す"""
+    """Match metrics independently of display order and database row numbers."""
     return metric.source_artifact, metric.metric_name, metric.dimensions_json
 
 
 def _metrics_by_key(metrics: Sequence[MetricRecord]) -> dict[tuple[str, str, str], MetricRecord]:
-    """次元が不足した重複指標を黙って上書きせず、比較不能として拒否する"""
+    """Reject ambiguous duplicate metrics with insufficient dimensions."""
     indexed: dict[tuple[str, str, str], MetricRecord] = {}
     for metric in metrics:
         key = _metric_key(metric)
@@ -29,7 +29,7 @@ def compare_metrics(
     right_run_id: str,
     right_metrics: Sequence[MetricRecord],
 ) -> tuple[MetricComparison, ...]:
-    """両runに存在する同一定義の指標について右から左への変化を返す"""
+    """Return changes from right to left for identically defined metrics present in both runs."""
     left_by_key = _metrics_by_key(left_metrics)
     right_by_key = _metrics_by_key(right_metrics)
     shared_keys = sorted(left_by_key.keys() & right_by_key.keys())
@@ -38,7 +38,7 @@ def compare_metrics(
         left_value = left_by_key[(source_artifact, metric_name, dimensions_json)].metric_value
         right_value = right_by_key[(source_artifact, metric_name, dimensions_json)].metric_value
         difference = right_value - left_value
-        # 基準値が0の場合は比率が定義できないため、0や無限大で代用しない
+        # Leave the ratio undefined when the baseline is zero.
         relative_difference = difference / abs(left_value) if left_value != 0.0 else None
         comparisons.append(
             MetricComparison(

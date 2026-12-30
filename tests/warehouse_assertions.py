@@ -1,4 +1,4 @@
-"""市場DuckDBの層、参照整合性、集計件数を検査する"""
+"""Check market DuckDB layers, referential integrity and aggregate counts."""
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from tests.interconnector_assertions import assert_interconnector_market_state
 
 
 def assert_market_database_contents(database: Path) -> None:
-    """合成入力から構築したDuckDBの主要な保存契約を検査する"""
+    """Verify core storage contracts for a DuckDB built from synthetic inputs."""
     query_snapshot_count = """
         SELECT
             count(*)
@@ -178,7 +178,7 @@ def assert_market_database_contents(database: Path) -> None:
         area_energy_counts = connection.execute(query_area_energy_counts).fetchone()
         orphan_count = connection.execute(query_orphan_count).fetchone()
 
-    # DuckDBの型定義ではSQL結果が省略可能なため、値を参照する前に存在を確認する
+    # Check for missing results before accessing values because DuckDB types allow absence.
     assert snapshot_count is not None and snapshot_count[0] == 5
     assert interval_count is not None and interval_count[0] == 366 * 48
     assert sensitivity_counts == (366 * 48, 366 * 48, 366)

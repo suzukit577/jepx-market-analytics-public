@@ -1,4 +1,4 @@
-"""JEPXのSilverテーブルから公開・ローカル共通のGoldビューを作る"""
+"""Build Gold views shared by public and local profiles from JEPX Silver tables."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import duckdb
 
 
 def create_market_views(path: Path) -> None:
-    """日次市場集計とエリア価格の縦持ちビューを同じ版として作る"""
+    """Create daily aggregates and long-form area prices as one version."""
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
     query_rollback = "ROLLBACK;"
@@ -64,7 +64,8 @@ def create_market_views(path: Path) -> None:
     """
     connection = duckdb.connect(str(path))
     try:
-        # 両viewは後段の市場状態計算が同時に参照するため、1つのtransactionで公開する
+        # Publish both views in one transaction because downstream market state calculations use
+        # them together.
         connection.execute(query_begin)
         connection.execute(query_daily_market)
         connection.execute(query_area_price)

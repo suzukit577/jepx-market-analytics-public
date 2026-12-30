@@ -1,4 +1,4 @@
-"""JEPX価格感応度の年度CSVを固定する設定を定義する"""
+"""Configure pins for fiscal-year JEPX price sensitivity CSVs."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from jepx_market_analytics.core.config import (
 
 
 class PriceSensitivityDataConfig(ConfigSection):
-    """年度別に固定した価格感応度CSVの読み込み条件を表す"""
+    """Define how to read one pinned fiscal year of price sensitivities."""
 
     raw_dir: ConfigPath
     file_template: Literal["virtualprice_{fiscal_year}.csv"]
@@ -29,7 +29,9 @@ class PriceSensitivityDataConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_years(self) -> Self:
-        """連続年度、年度別ハッシュ、最終年度内の締切日を要求する"""
+        """
+        Require consecutive fiscal years, yearly hashes and a cutoff within the final fiscal year.
+        """
         expected_years = list(range(self.fiscal_years[0], self.fiscal_years[-1] + 1))
         if self.fiscal_years != expected_years:
             raise ValueError("fiscal_years must be ordered, unique, and consecutive.")
@@ -45,14 +47,14 @@ class PriceSensitivityDataConfig(ConfigSection):
 
 
 class PriceSensitivitySourceConfig(ConfigSection):
-    """識別子と年度別CSVで固定した価格感応度データの一版を表す"""
+    """Identify a price sensitivity release by ID and fiscal-year CSVs."""
 
     source_id: str
     data: PriceSensitivityDataConfig
 
 
 def load_price_sensitivity_source_config(path: Path) -> PriceSensitivitySourceConfig:
-    """価格感応度設定を厳密に読み、相対パスを設定位置から解決する"""
+    """Validate sensitivity settings and resolve paths from the configuration file."""
     config_path, config = load_toml_model(
         path,
         PriceSensitivitySourceConfig,

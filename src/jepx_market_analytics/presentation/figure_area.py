@@ -1,4 +1,4 @@
-"""9エリアの翌日価格予測を公開文書用の固定図へ変換する"""
+"""Plot day-ahead forecasts across nine areas for publication."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ _HEATMAP_MODELS: tuple[tuple[AreaModel, str], ...] = (
 
 
 def _improvement_matrix(result: AreaComparisonResult) -> np.ndarray:
-    """前日同コマを基準とした各候補のMAE改善率を組み立てる"""
+    """Calculate MAE improvements over the same slot on the previous day."""
     values: list[list[float]] = []
     for area in result.areas:
         metrics = {
@@ -49,22 +49,23 @@ def _improvement_matrix(result: AreaComparisonResult) -> np.ndarray:
             if row.area == area
         }
         reference = metrics["naive_previous_day"]
-        # 絶対誤差の地域差を除き、同じ候補が基準を上回ったかを横比較する
+        # Compare performance against the baseline while accounting for regional differences in
+        # absolute error.
         values.append([100 * (1 - metrics[model] / reference) for model, _ in _HEATMAP_MODELS])
     return np.asarray(values, dtype=float)
 
 
 def build_area_comparison_figure(result_path: Path, output_path: Path) -> Path:
-    """9エリアで共通候補のMAE改善率を比較するSVGを生成する"""
+    """Compare candidate MAE improvements across nine areas in SVG."""
     result = AreaComparisonResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     matrix = _improvement_matrix(result)
-    # 正負を同じ色幅で描き、改善と悪化の大きさを色の濃さで比較できるようにする
+    # Scale colors symmetrically so intensity shows the size of improvements and declines.
     color_limit = max(float(np.max(np.abs(matrix))), 1.0)
     norm = TwoSlopeNorm(vmin=-color_limit, vcenter=0, vmax=color_limit)
     color_map = LinearSegmentedColormap.from_list("mae_change", DIVERGING_PALETTE)
     with publication_style():
         fig, ax = plt.subplots(figsize=(9.6, 5.6))
-        # 45セルはSVGの矩形として描き、ブラウザやMarkdown preview間の互換性を保つ
+        # Draw all 45 cells as SVG rectangles for browser and Markdown preview compatibility.
         mesh = ax.pcolormesh(matrix, cmap=color_map, norm=norm, shading="nearest")
         ax.set_ylim(len(result.areas) - 0.5, -0.5)
         ax.set_xticks(
@@ -86,7 +87,7 @@ def build_area_comparison_figure(result_path: Path, output_path: Path) -> Path:
         for row_index in range(matrix.shape[0]):
             for column_index in range(matrix.shape[1]):
                 value = matrix[row_index, column_index]
-                # 濃いセルだけ白文字へ替え、正負どちらの極端値でも注記を読めるようにする
+                # Use white text on dark cells to keep both extremes legible.
                 text_color = "white" if abs(value) >= color_limit * 0.55 else INK
                 ax.text(
                     column_index,
@@ -97,7 +98,7 @@ def build_area_comparison_figure(result_path: Path, output_path: Path) -> Path:
                     color=text_color,
                     fontsize=8.5,
                 )
-        # 段階色にするとSVG内へラスター画像を埋め込まず、ローカルpreviewでも崩れない
+        # Discrete colors avoid embedded raster images and work in local SVG previews.
         colorbar = fig.colorbar(
             mesh,
             ax=ax,

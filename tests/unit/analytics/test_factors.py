@@ -1,4 +1,4 @@
-"""市場価格を共通因子とエリアbasisへ分解する契約を検証する"""
+"""Verify price decomposition into a common factor and area basis."""
 
 from datetime import timedelta
 
@@ -13,7 +13,7 @@ def test_system_and_basis_reconstruct_area_change(annual_csv: bytes) -> None:
     changes = build_factor_changes(table, lag_intervals=48)
     tokyo = changes.factor_ids.index("tokyo_basis")
     system = changes.factor_ids.index("system_price")
-    # 合成データのエリア価格は一定なので、システムプライスと価格差を足すと変化量は0へ戻る
+    # Constant synthetic area prices mean system price and spread changes sum to zero.
     np.testing.assert_allclose(
         changes.values_yen_per_kwh[:, system] + changes.values_yen_per_kwh[:, tokyo], 0.0
     )

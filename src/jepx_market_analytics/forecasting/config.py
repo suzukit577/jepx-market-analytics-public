@@ -1,4 +1,4 @@
-"""翌日価格予測の入力期間、特徴量、モデル条件を検証する"""
+"""Validate input periods, features and models for day-ahead forecasts."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from jepx_market_analytics.core.config import (
 
 
 class ForecastWindow(ConfigSection):
-    """特徴量の開始日と、学習・検証・評価の時間境界を表す"""
+    """Define feature start and training, validation and evaluation boundaries."""
 
     delivery_start: IsoDate
     training_end: IsoDate
@@ -31,7 +31,7 @@ class ForecastWindow(ConfigSection):
 
     @model_validator(mode="after")
     def validate_order(self) -> Self:
-        """未来側の期間が過去側へ混ざらないよう、4つの日付を昇順に固定する"""
+        """Require four ordered dates to prevent future periods leaking into earlier ones."""
         if not (
             self.delivery_start < self.training_end < self.validation_end < self.evaluation_end
         ):
@@ -40,7 +40,7 @@ class ForecastWindow(ConfigSection):
 
 
 class ForecastFeatures(ConfigSection):
-    """翌日予測時点で利用する遅行特徴と位相特徴の履歴長を表す"""
+    """Specify lookback lengths for lagged and topological features at forecast time."""
 
     target_area: Literal[
         "hokkaido",
@@ -62,7 +62,7 @@ class ForecastFeatures(ConfigSection):
 
     @model_validator(mode="after")
     def validate_windows(self) -> Self:
-        """基準モデルに必要な前日・前週ラグと、一意な履歴長を保証する"""
+        """Require prior-day and prior-week baseline lags and unique history lengths."""
         if self.lag_days != sorted(set(self.lag_days)):
             raise ValueError("lag_days must be unique and sorted.")
         if self.rolling_window_days != sorted(set(self.rolling_window_days)):
@@ -76,14 +76,15 @@ class ForecastFeatures(ConfigSection):
         if self.generation_lag_days != sorted(set(self.generation_lag_days)):
             raise ValueError("generation_lag_days must be unique and sorted.")
         if self.include_fundamentals:
-            # 翌日予測時点で取得できない当日実績を特徴へ混ぜないよう、公表遅延の下限を固定する
+            # Enforce minimum publication lags to exclude same-day observations unavailable at
+            # forecast time.
             if min(self.demand_weather_lag_days) < 2 or min(self.generation_lag_days) < 3:
                 raise ValueError("Fundamentals lags violate the day-ahead information boundary.")
         return self
 
 
 class ForecastModels(ConfigSection):
-    """木モデルとニューラルモデルを同じ条件で比較する計算設定を表す"""
+    """Configure a common comparison of tree and neural models."""
 
     random_seed: PositiveInt
     random_seeds: list[PositiveInt] = Field(min_length=3)
@@ -98,7 +99,7 @@ class ForecastModels(ConfigSection):
 
     @model_validator(mode="after")
     def validate_quantiles(self) -> Self:
-        """分位点を昇順かつ中央値を中央に置く3水準へ固定する"""
+        """Require three increasing quantile levels with the median in the middle."""
         if self.random_seeds != sorted(set(self.random_seeds)):
             raise ValueError("random_seeds must be unique and sorted.")
         if self.quantiles != sorted(set(self.quantiles)):
@@ -109,7 +110,7 @@ class ForecastModels(ConfigSection):
 
 
 class ForecastConfig(ConfigSection):
-    """固定した公開DuckDBと翌日価格予測の全実行条件をまとめる"""
+    """Pair the pinned public DuckDB with all day-ahead forecast settings."""
 
     analysis_id: Literal[
         "price-forecast-v1",
@@ -127,11 +128,11 @@ class ForecastConfig(ConfigSection):
 
 
 def load_forecast_config(path: Path, *, verify_database: bool = True) -> ForecastConfig:
-    """TOMLを厳密に検査し、必要なら公開DuckDBの版も照合する"""
+    """Validate TOML strictly and check the public DuckDB version if requested."""
     config_path, config = load_toml_model(path, ForecastConfig, label="forecast")
 
     base = config_path.parent
-    # 実行ディレクトリではなく設定ファイルを基準にし、同じ設定を別環境へ移しても意味を保つ
+    # Resolve paths relative to the configuration file so settings remain portable.
     config.database = (base / config.database).resolve()
     config.output.run_dir = (base / config.output.run_dir).resolve()
     if verify_database:

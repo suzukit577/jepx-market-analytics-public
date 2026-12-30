@@ -1,1 +1,1 @@
-"""外部データの入出力条件と形式変換を確認する単体テスト"""
+"""Test external data formats and input and output contracts."""

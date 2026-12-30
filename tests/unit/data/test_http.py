@@ -1,4 +1,4 @@
-"""公開データ向けHTTP取得の間隔制御と再試行を検査する"""
+"""Check public HTTP download pacing and retries."""
 
 import io
 from email.message import Message
@@ -11,7 +11,7 @@ from jepx_market_analytics.data import http
 
 
 class _Response(io.BytesIO):
-    """合成本文と応答headerを持つcontext managerを表す"""
+    """Provide a context manager with synthetic bytes and response headers."""
 
     def __init__(self, payload: bytes) -> None:
         super().__init__(payload)
@@ -22,7 +22,7 @@ class _Response(io.BytesIO):
 def test_fetch_retries_server_error_with_exponential_backoff(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """一時的な5xxだけを上限回数まで再試行して応答を返す"""
+    """Retry transient 5xx responses up to the limit and return the response."""
     calls = 0
     sleeps: list[float] = []
 
@@ -53,6 +53,6 @@ def test_fetch_retries_server_error_with_exponential_backoff(
 
 
 def test_fetch_rejects_non_https_request() -> None:
-    """共通取得境界で平文HTTPを外部通信前に拒否する"""
+    """Reject plain HTTP before making any network request."""
     with pytest.raises(ValueError, match="HTTPS"):
         http.fetch(Request("http://example.com/data.csv"), timeout=10)

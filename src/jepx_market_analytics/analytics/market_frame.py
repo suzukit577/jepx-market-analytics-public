@@ -1,4 +1,4 @@
-"""公開DuckDBから市場分析に共通する日次48コマを読み込む"""
+"""Read the 48 daily slots shared by market analyses from the public DuckDB."""
 
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ from numpy.typing import NDArray
 
 @dataclass(frozen=True)
 class DailyMarketData:
-    """日付を第1軸、48コマを第2軸にそろえた市場観測値を保持する"""
+    """
+    Store observations by date on the first axis and slot on the second, with 48 slots per day.
+    """
 
     dates: tuple[date, ...]
     target_price: NDArray[np.float64]
@@ -22,7 +24,7 @@ class DailyMarketData:
 
     @property
     def area_basis(self) -> NDArray[np.float64]:
-        """対象エリア価格からシステムプライスを引いた価格差を返す"""
+        """Subtract the system price from the target area price."""
         return self.target_price - self.system_price
 
 
@@ -32,7 +34,7 @@ def load_daily_market_data(
     delivery_start: date,
     delivery_end: date,
 ) -> DailyMarketData:
-    """対象エリアの連続した日次48コマを読み取り専用DuckDBから返す"""
+    """Read consecutive days of 48 slots for one area from DuckDB in read-only mode."""
     query = """
         SELECT
             market.delivery_date
@@ -53,7 +55,7 @@ def load_daily_market_data(
         ;
     """
     try:
-        # 予測実行がウェアハウスを変更しないことを接続モードでも保証する
+        # Use a read-only connection so forecasting cannot modify the warehouse.
         with duckdb.connect(str(database), read_only=True) as connection:
             rows = connection.execute(
                 query,
