@@ -171,7 +171,7 @@ Line count is a weak signal of complexity. It does not determine acceptance. Few
 
 Split where responsibilities change independently, such as market data, warehouse, analytics, risk, presentation, external integration, persistence, standalone algorithms, dependencies, life cycles or tests. Keep equations near the data contracts needed to check times, units, information sets, objectives, constraints and evaluation periods. Avoid pass-through modules and single-use factories, interfaces or wrappers solely to shorten files. Review findings need evidence of coupling, cycles, testing difficulty, duplicated invariants or the impact of a change beyond line count.
 
-Write Japanese docstrings for modules, classes and production functions. Use comments to explain decisions the code cannot show, such as time and unit conventions, safeguards against leakage and reasons for selecting formulas. Avoid comments that simply restate the code in Japanese.
+Document modules, classes and production functions. Use comments to explain decisions the code cannot show, such as time and unit conventions, safeguards against leakage and reasons for selecting formulas. See the [Python instructions](../../AGENTS.md#python) for the transition from Japanese to English.
 
 ## Reviewing the module structure
 

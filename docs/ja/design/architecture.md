@@ -162,7 +162,7 @@ Module の行数は複雑性を調べる弱い signal であり、合否条件�
 
 分割は、market data、warehouse、analytics、risk、presentation、外部 integration、persistence、独立 algorithm、dependency、lifecycle、test boundary 等、変更理由が異なる場合に行う。時刻、単位、情報集合、目的関数、制約、評価期間等、数式と data contract を一緒に確認する要素は局所化する。行数だけを減らす中継 module、単一用途の factory・interface・wrapper は作らない。Review finding は LOC だけでなく、具体的な coupling、循環、test 困難、重複した invariant、変更影響を evidence とする。
 
-モジュール、クラス、本番コードの関数には日本語のdocstringを付ける。通常コメントには、時刻や単位の扱い、情報漏洩を防ぐ条件、数式の選択理由など、コードからは分からない判断を書く。処理を日本語で言い直しただけのコメントは加えない。
+モジュール、クラス、本番コードの関数にはdocstringを付ける。通常コメントには、時刻や単位の扱い、情報漏洩を防ぐ条件、数式の選択理由など、コードからは分からない判断を書く。日本語から英語への移行手順は[Pythonの作業規則](../AGENTS.md#python)を参照する。
 
 ## 実装ごとの構成レビュー
 

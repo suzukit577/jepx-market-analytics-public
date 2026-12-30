@@ -1,166 +1,116 @@
-# Coding Agentの作業規則
+# Working on JEPX Market Analytics
 
-## 作業前に読む文書
+[日本語](docs/ja/AGENTS.md) · [Documentation](docs/README.md) · [Review policy](REVIEW.md)
 
-- [分析の範囲と前提](docs/overview/project.md)
-- [分析設計](docs/design/analysis-design.md)
-- [決定一覧](docs/reference/decisions.md)
-- [次の作業](docs/reference/roadmap.md)
-- [コードレビュー規約](REVIEW.md)
-- 実装対象に応じて[実装構成](docs/design/architecture.md)、[メダリオンアーキテクチャ](docs/design/medallion-architecture.md)、[リスク計測の定義](docs/design/risk-methodology.md)、[データの扱い](data/README.md)を読む。
-- SQLを変更するときは[SQLコーディング規約](docs/reference/sql-style.md)に従う。
-- 文書を変更するときは[文書管理](docs/reference/documentation.md)に従う。
+## Before you start
 
-ユーザーの最新の明示指示を優先する。提案と実装済みの内容を混同しない。方針を変えた場合は、関係する設計文書、決定一覧、次の作業も同じ変更で更新する。
+Read the [scope and assumptions](docs/overview/project.md), [analysis design](docs/design/analysis-design.md), [decision index](docs/reference/decisions.md), [roadmap](docs/reference/roadmap.md) and [review policy](REVIEW.md). For the area you change, consult the [implementation](docs/design/architecture.md), [medallion architecture](docs/design/medallion-architecture.md), [risk measures](docs/design/risk-methodology.md) and [data guide](data/README.md). Follow the [SQL style guide](docs/reference/sql-style.md) for SQL and the [documentation guide](docs/reference/documentation.md) for writing.
 
-## 実装時の判断
+Follow the user's latest explicit instructions. Distinguish proposed work from implemented behavior. If a decision changes, update the relevant design documents, decision index and roadmap in the same change.
 
-[Karpathy Guidelinesの固定revision](https://github.com/multica-ai/andrej-karpathy-skills/blob/64723a49ea6117894304eb491f0d32a60570bf45/skills/karpathy-guidelines/SKILL.md)の原則を適用する。本文はこのリポジトリへ複製しない。
+## Implementation
 
-YAMLの拡張子は原則として`.yml`を使う。ツールが既定名を定めている場合はその名前を優先し、pre-commitの`.pre-commit-config.yaml`を例外とする。
+Apply the [pinned Karpathy Guidelines](https://github.com/multica-ai/andrej-karpathy-skills/blob/64723a49ea6117894304eb491f0d32a60570bf45/skills/karpathy-guidelines/SKILL.md) without copying their text. Prefer `.yml` for YAML. Use the filename a tool expects, including `.pre-commit-config.yaml`.
 
-1. 実装前に、前提、複数の解釈、選択肢の差を確認する。
-2. 要求を満たす最小の実装を選び、使い道の決まっていない抽象化を作らない。
-3. 依頼に必要な箇所だけを変更し、不要になった実装は同じ変更で除く。
-4. 完了条件を検証し、確認できたことと未確認のことを報告する。
+1. Check assumptions, plausible interpretations and trade-offs before coding.
+2. Choose the simplest implementation that meets the request. Introduce abstractions only for a current need.
+3. Limit changes to the request and remove code the change makes obsolete.
+4. Check acceptance criteria and report verified behavior and gaps.
 
-コードを変更する作業では、[実装構成の「実装ごとの構成レビュー」](docs/design/architecture.md#reviewing-the-module-structure)を毎回行う。実装前に配置先と依存方向を確認し、実装後に変更したモジュールと隣接モジュールを`KEEP`、`MOVE`、`MERGE`、`SPLIT`で判定する。あわせて[抽象化の確認項目](docs/design/architecture.md#abstraction-checklist)に従い、同じ変更理由、不変条件、用語定義が複数箇所へ重複していないかを調べる。`MOVE`、`MERGE`または`SPLIT`が妥当なら、検証とコミットの前に再構成し、再度判定する。完了報告には判定、構成を維持または変更した理由、1か所にまとめた定義とその場所または意図的に分離した境界を含める。
+For each code change, [review the module structure](docs/design/architecture.md#reviewing-the-module-structure). Check placement and dependency direction before editing. Afterwards, classify the changed modules and their neighbors as `KEEP`, `MOVE`, `MERGE` or `SPLIT`. Use the [abstraction checklist](docs/design/architecture.md#abstraction-checklist) to identify repeated reasons to change, invariants and definitions. If restructuring is warranted, do it and reassess before verification and commit. Report the decision, rationale, definitions consolidated and where they live, or boundaries deliberately kept separate.
 
-## 公開境界
+## Publication and local information
 
-- Git管理する文書には、公開プロジェクトの理解と再現に必要な情報だけを記載する
-- 個人環境向けの追加指示、ローカルファイル名、絶対パス、外部ツールの内部構成はGit管理外に置く
-- 秘密情報、非公開データ、会話全文、勤務先または顧客に関する未承認情報を、コード、成果物、ログ、文書へ含めない
-- 外部の知識を利用した場合も、このリポジトリのコード、データ契約、スキーマ、テスト、設計文書に照らして実装の妥当性を確認する
+- Track only information needed to understand and reproduce the public analysis. Keep personal instructions, local filenames, absolute paths and internal tool settings out of Git.
+- Exclude secrets, private data, conversations and unapproved employer or client details from code, artifacts, logs and documents. Inspect the staged diff for these, credentials and personal identifiers before committing.
+- Keep private external material and local settings out of tracked files and implementation decisions. Check external ideas against code, public data, contracts, DuckDB schemas, tests and design documents.
 
-## 非公開情報の境界
+## Cross-agent review
 
-- 個人環境だけで使う作業設定と、外部から取得した非公開情報は、実装の根拠にせず、Git管理するファイルへ複写しない。コード、公開データ、データ契約、DuckDBスキーマ、テスト、設計文書に照らして実装の妥当性を確認する。
-- コミット前にステージ済みの差分を確認し、認証情報、個人の絶対パス・識別子、勤務先・顧客情報、未承認の非公開資料を除外する。
+Codex implements changes, Claude Code reviews independently and the user makes final decisions. Base the review on requirements, repository contents, the Git diff and tests. Follow [the review policy](REVIEW.md) and leave project files unchanged unless explicitly asked to fix them. Codex checks each finding against requirements and repository evidence and records `VALID`, `PARTIALLY_VALID` or `INVALID`.
 
-## Cross-Agent review
+Track `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` as shared instructions. Exclude personal additions, settings and handoffs through generic ignore patterns. Keep their specific names and contents private. Check data sources, acquisition terms, licenses, raw and derived data, results, Git history and agent configuration as well as code before publication. Exclude assets with unresolved terms.
 
-- Codexは主実装Agent、Claude Codeは独立reviewer、ユーザーは最終意思決定者とする。
-- Agent間の一次資料はrequirement、repository、Git diff、test結果とする。
-- Claude Codeは`REVIEW.md`に従い、明示的に修正を依頼されない限りreview中にfileを変更しない。
-- Codexはfindingを盲目的に採用せず、repository evidenceとrequirementを確認して`VALID`、`PARTIALLY_VALID`、`INVALID`に分類する。
-- `AGENTS.md`、`CLAUDE.md`、`REVIEW.md`はproject共通契約としてGit管理する。個人環境用の追加指示、設定、引継ぎは汎用的な除外パターンでGit管理外とし、固有のファイル名や内容を公開物へ転記しない。
-- Publication reviewではcodeだけでなく、data source、取得条件、利用規約、raw／derived data、分析結果、Git history、Agent設定を確認する。条件不明のassetを公開可能と推定しない。
+## Scope of analysis
 
-## 分析の範囲
+Use JEPX and related public data to study market structure, price spreads, market states and distribution tails. Keep formulas, inputs and run conditions traceable in this unofficial, independent analysis. Study observable market factors without inferring any participant's private positions or profit and loss.
 
-- JEPXと関連する公開データから、市場構造、価格差、市場状態、分布の裾を分析する。
-- 個人による非公式な分析として、数式、入力データ、実行条件を追跡できるようにする。
-- 市場参加者の外側から公開市場因子を分析し、実在事業者の非公開ポジションや損益を推測しない。
-- 1 MWhは単位エクスポージャーのベンチマークと明記し、実在事業者のVaR、収益、ヘッジ効果と呼ばない。
-- 統計、金融工学、計量モデル、機械学習は、同じデータと時間順の評価条件で比較する。
-- LLM、画面、分散処理、C++、クラウドは、具体的な用途や性能上の問題が生じてから検討する。
+Label 1 MWh as a unit-exposure benchmark. It cannot establish a participant's VaR, earnings or hedge effectiveness. Compare statistical, financial engineering, econometric and machine learning methods on the same data in chronological order. Consider LLMs, additional interfaces, distributed processing, C++ or cloud services when a specific use case or performance issue warrants them.
 
-## データと分析
+## Data and analysis
 
-- 受渡日時、取得日時、公表日時、分析日時を区別する。
-- 予測や条件付きモデルには、予測時点より前に利用できた情報だけを使う。
-- 公表時刻を確認できない場合は仮定として記録し、実測時刻のように保存しない。
-- 取得したバイト列を保存し、加工後のデータを再生成できるようにする。元市場データ、DuckDB、実行成果物はGitへ追加しない。
-- 取得方法は、公式API、公式のダウンロード機能、利用条件を確認した最小限の画面取得の順に選ぶ。
-- 利用条件、robots.txt、アクセス頻度の制限を守り、認証、CAPTCHA、アクセス制限を回避しない。
-- 公開分析には、出典と加工を明示すれば結果を公開できるデータだけを使う。私的利用に限定されたデータや条件が不明なデータは、許諾を得るまで公開結果へ使わない。
-- 有料APIや有料データが必要な場合は、契約や課金の前にユーザーへ相談する。
-- 複雑なモデルは、単純な基準と同じ時間順の条件で比較する。無作為なK分割交差検証を時系列評価に使わない。
-- 合成データによるテスト結果を、実市場での性能として報告しない。
-- JEPX価格感応度は売買量変化に対する仮想価格応答、リスク計測の`weights_mwh`は線形エクスポージャー係数として扱う。Greeksはデリバティブ評価関数の価格、ボラティリティ、時間等に対する偏微分に限定し、三者を同じ「感応度」として記述しない。
-- パラメータを変えた頑健性確認は感度分析と呼び、Greeksと区別する。市場因子の差分を表す $\Delta\mathbf f_t$ もGreek Deltaではないことを数理文書で明示する。
+- Distinguish delivery, retrieval, publication and analysis times. Use only information available before the forecast origin in forecasts and conditional models. Record unverified publication times as assumptions and keep them distinct from observations.
+- Preserve downloaded bytes for reproducible transformations. Keep raw market data, DuckDB files and run artifacts out of Git.
+- Prefer official APIs, then official downloads. Limit page retrieval to what is necessary and permitted. Respect terms, robots.txt and rate limits. Never circumvent authentication, CAPTCHAs or access controls.
+- Publish results only when the terms permit publication with source and processing details. Obtain permission first if use is private or the terms are unclear. Consult the user before subscribing to or paying for APIs or data.
+- Compare complex models against simple baselines on identical chronological splits. Avoid random K-fold validation for time series. Report synthetic tests separately from market performance.
+- JEPX price sensitivity describes a hypothetical price response to a volume change. In risk calculations, `weights_mwh` gives linear exposure coefficients. Reserve Greeks for partial derivatives of derivative valuations with respect to price, volatility, time or other inputs.
+- Call parameter perturbations for robustness checks sensitivity analysis. State in mathematical documents that the market factor difference $\Delta\mathbf f_t$ is distinct from the Greek Delta.
 
-## データ基盤の変更と検証
+## Data pipeline changes
 
-取得、変換、warehouse反映を変更するときは[データ基盤の実践](docs/guides/data-engineering-practice.md)から、対象の契約と既存テストを確認する。固定入力の再実行と訂正版の採用を区別し、今回変わる品質条件、旧版保護、途中失敗、読取り停止、復旧を合成入力で検証する。設計の変更は設計書に、実行手順の変更は運用ガイドに記録し、全件再構築を学習目的だけで差分更新へ置換しない。
+For acquisition, transformation or warehouse updates, start with the [data engineering guide](docs/guides/data-engineering-practice.md), relevant contracts and tests. Distinguish rerunning fixed inputs from adopting corrections. Test changes to quality criteria, preservation of earlier versions, partial failure, blocked reads and recovery with synthetic inputs. Update designs for design changes and operational guides for new procedures. Keep full rebuilds unless there is a practical reason for incremental processing.
 
 ## Python
 
-- 実行時に使うコードは`src/jepx_market_analytics/`へ置く。
-- `core`、`data`、`warehouse`、`analytics`、`forecasting`、`topology`、`risk`、`presentation`の責務と依存方向は[実装構成](docs/design/architecture.md#dependency-direction)に従う。
-- `scripts/`には、パッケージから独立した監査、文書生成、リポジトリ保守だけを置く。
-- Python module の行数は複雑性を調べる弱い signal としてだけ使い、行数だけを理由に分割しない。300 行未満は通常の範囲、300–500 行は凝集していれば許容、500–700 行は変更理由・分岐・state・dependency が増えている場合に責務を確認し、700–1000 行は自然な境界と file 間移動を比較する。1000 行超は原則として分割候補だが、単一 algorithm、生成 code、宣言的 data 等の保持理由を説明できる場合は例外とする。
-- 分割は、market data、warehouse、analytics、risk、presentation、外部 integration、persistence、独立 algorithm、dependency、lifecycle、test boundary 等、変更理由が異なる説明可能な境界で行う。時刻、単位、情報集合、数式と code の対応を局所化し、pass-through module、単一用途の factory・interface・wrapper、行数だけを根拠にした review finding を作らない。
-- 新しいディレクトリやモジュールを追加する前に、既存の責務へ収められない理由を確認する。横断変更ではパッケージ全体、局所変更では変更モジュールと直接の依存先・利用元を構成レビューの範囲とする。
-- 型ヒント、明示的な設定、ログ、入力検証、原因の分かるエラーを使う。
-- データの境界、単位変換、時系列順序、数理計算を、意味のあるテストで確認する。
-- 実装後はRuff、mypy、pytest、パッケージのビルドを実行する。
-- `uv.lock`を管理し、CIとフックでは固定済みの依存関係を使う。
-- モジュール、クラス、本番コードの関数には日本語のdocstringを付ける。テスト関数は、名前から確認内容が明らかな場合に限り省略できる。
-- 通常コメントも日本語で書く。時刻や情報の境界、数式、仮定、選択理由など、コードだけでは分からない「なぜ」を説明する。
-- 日本語のdocstringと通常コメントは、最終文の末尾に句点「。」を置かない。
-- コードを日本語に言い換えただけのコメントや、古い処理の実況は書かない。
+- Put runtime code under `src/jepx_market_analytics/`. Follow the [dependency rules](docs/design/architecture.md#dependency-direction) for `core`, `data`, `warehouse`, `analytics`, `forecasting`, `topology`, `risk` and `presentation`. Reserve `scripts/` for audits, documentation generation and repository maintenance independent of the package.
+- Treat length as a weak indicator of complexity. Modules under 300 lines are typical. Cohesive modules of 300–500 lines are acceptable. At 500–700 lines, review growing responsibilities, branches, state and dependencies. At 700–1000, weigh natural boundaries against navigation costs. Over 1000, consider splitting unless a single algorithm, generated code, declarative data or another specific reason justifies keeping the module intact.
+- Split along distinct reasons to change, such as market data, warehousing, analytics, risk, presentation, external integrations, persistence, algorithms, dependencies, lifecycles or tests. Keep time and unit conventions, information sets, formulas and their implementations close together. Avoid pass-through modules and single-use factories, interfaces and wrappers. Length alone cannot justify a finding.
+- Before adding a module or directory, explain why the work falls outside existing responsibilities. Review the whole package for cross-cutting changes, or the affected modules, direct dependencies and callers for local changes.
+- Use type hints, explicit configuration, logging, input validation and specific errors. Test data boundaries, unit conversions, chronology and calculations. Run Ruff, mypy, pytest and a package build after implementation. Track `uv.lock` and use locked dependencies for CI and hooks.
+- Document modules, classes and production functions. Only test functions with self-explanatory names can omit docstrings. Explain time boundaries, information availability, formulas, assumptions and decisions. Avoid line-by-line narration and stale comments.
+- The target language for docstrings and comments is English. During migration, `tests/unit/test_code_language.py` still requires Japanese text without a final Japanese full stop. Update that check with the corresponding source and tests. Keep coverage of missing docstrings and the exemptions for tool directives.
 
 ## SQL
 
-- SQLは名前付きの`query`変数へ格納してから`execute`または`executemany`へ渡す。
-- 値は`?`プレースホルダーへ結び付ける。
-- 句ごとに改行し、意味のある式を先頭カンマで縦に並べる。`ORDER BY`の`ASC`または`DESC`と、文末のセミコロンを省略しない。
-- このリポジトリで使うSQLの書式と自動検査は[SQLコーディング規約](docs/reference/sql-style.md)で確認する。
+Assign SQL to a named `query` variable before calling `execute` or `executemany`. Bind values with `?` placeholders. Start clauses on separate lines and align expressions vertically with leading commas. Include `ASC` or `DESC` in `ORDER BY` and a final semicolon. See the [SQL style guide](docs/reference/sql-style.md) for formatting and checks.
 
-## 文書
+## Documentation
 
-- このリポジトリは個人開発による非公式な分析プロジェクトである。リポジトリ自身や成果物を`product`、プロダクト、製品と呼ばず、プロジェクト、分析、実装、システムを使う。電力市場商品等のdomain termや外部仕様の正式名称は維持する。
-- READMEは130行以内を目安とする公開入口とし、分析対象、代表的な結果、実装、再現方法、限界を示す。
-- 文書の役割を`overview`、`design`、`guides`、`results`、`sources`、`adr`、`reference`から1つ選ぶ。
-- 数量、順序、状態数、次元、方式数はアラビア数字で書く。正式名称、慣用句、引用文の漢数字は維持する。
-- 仕様の詳細は設計書、計算値は各分析の結果レポートに記載し、ほかの文書から該当箇所にリンクする。
-- 数式はTeXで記載する。文中では`$...$`、独立した式ではGitHub互換の`math`コードフェンスを使う。
-- 記号は初出で定義する。添字が走る集合、ベクトル・行列の次元、確率水準の範囲が解釈に影響する場合は、`\in`、`\subseteq`、写像または集合定義で明記する。明らかな定義域を式ごとに反復しない。
-- GitHubが許可しないTeXマクロは使わない。数式中の用語や略称には`\operatorname`ではなく`\text`を使う。
-- 重要な設計判断はADR、今後の作業はロードマップ、条件を固定した計算は分析結果へ記録する。
-- 対象、入力、判断理由、実測値、制約を具体的に書く。機能や将来候補を網羅的に並べず、日本語で自然に説明できる箇所へ英単語を挟まない。
-- 公開文書は技術報告書として読める語調に統一する。会話調の見出しや曖昧な評価語を避け、目的、前提、方法、結果、制約の関係を明示する。
-- 手順や機能を列挙するだけでなく、その選択が必要な理由と、結果から解釈できる範囲を文章で補う。
-- 認証情報、個人情報、ローカルの絶対パスを公開成果物へ含めない。
+- Describe this independent work as a project, analysis, implementation or system. Reserve `product` for domain terms such as electricity market products and formal external names.
+- Aim for a README of at most 130 lines covering the subject, representative findings, implementation, reproduction and limitations. Assign each document one role from `overview`, `design`, `guides`, `results`, `sources`, `adr` or `reference`. Use Arabic numerals for quantities, order, state counts, dimensions and method counts. Preserve official names, idioms and quotations.
+- Put specifications in design documents, calculated values in the relevant reports, important decisions in ADRs and planned work in the roadmap. Document runs with fixed conditions in results. Link to the relevant section elsewhere.
+- Write inline TeX as `$...$` and display equations in GitHub-compatible `math` fences. Define symbols on first use. Where interpretation depends on index sets, vector or matrix dimensions or probability ranges, specify them using `\in`, `\subseteq`, maps or set definitions. Avoid redundant domains and unsupported macros. Use `\text` for terms and abbreviations in place of `\operatorname`.
+- Write technical reports with concrete subjects, inputs, reasons, observations and limits. Explain how goals, assumptions, methods, results and limitations fit together, why each choice matters and what the results support. Avoid vague assessments, conversational headings, feature inventories and unnecessary English in Japanese prose. Omit credentials, personal data and local absolute paths.
 
-## 可読性と日本語の推敲
+## Readability and Japanese prose
 
-- 公開文書は英語を入口にし、日本語版と相互にリンクする。更新時は両言語の条件、数値、制約を照合する。
-- 分析結果を記述するときは、取得したデータの版、設定ファイル、実行結果を区別する。参照先と編集箇所を具体名で示し、反映方法や不一致の扱いが未確認ならその旨を書く。
+Lead with English and cross-link Japanese editions. Compare conditions, values and limitations. Distinguish input versions, configuration files and run results. Identify what to consult and edit, how to propagate changes and how to resolve discrepancies. Mark unverified procedures explicitly.
 
-データ取得、DuckDB、時系列分析、予測、リスク計測、結果文書に適用する。公表時刻と予測時点の情報集合を保ち、計測と仮定を区別する。
+Apply this review to data collection, DuckDB, time series, forecasting, risk and reports. Preserve publication times and the information set at each forecast origin. Distinguish observations from assumptions.
 
-### コードと説明の照合
+### Code review
 
-- 取得・保存・集計、受渡・公表・取得・分析の各時刻、MW・MWh・kWh、価格感応度・Greeks・感度分析を名前と説明で区別する。
-- 関連する型、呼び出し元・呼び出し先、仕様、テストを確認してから、命名の不一致や不要な防御を指摘する。外部データ、欠損、改訂、時刻、単位、DuckDB の行粒度は実行時の検証対象である。型だけで検証を外さず、欠損をゼロや正常値へ黙って変換しない。
-- 閾値、上限、retry、fallback の採用理由を推測でコメントへ補わない。根拠が見つからない理由は未確認事項として報告する。
-- 名前、コメント、テスト名と実際の動作、複雑な式を毎回確認する。分岐、変数の寿命、責務分割、テストの準備と期待値は変更内容に応じて確認し、短い式やガード節を一律に展開しない。
-- Formatter、lint、型検査で検出済みの内容を可読性の指摘として重ねない。レビューだけの依頼ではコードを変更せず、根拠と具体的な誤読・失敗の影響を示す。根拠不足は `Areas not verified`、好みだけの提案は任意事項へ分ける。
+- Use names and descriptions that distinguish fetching, storing and aggregating, the four timestamps, MW, MWh and kWh, and the three sensitivity concepts above.
+- Check types, callers, callees, specifications and tests before reporting misleading names or redundant checks. Validate external data, missing values, revisions, time, units and DuckDB row granularity at runtime. Never silently treat missing values as zero or valid observations.
+- Report unknown reasons for thresholds, caps, retries and fallbacks without inventing explanations.
+- Check names, comments, test descriptions and complex expressions against behavior. Review branches, variable lifetimes, responsibility boundaries and test setup as needed. Keep clear short expressions and guards.
+- Avoid repeating formatter, lint and type diagnostics. During review keep code unchanged and identify the evidence and likely failure or misunderstanding. Put unknowns under `Areas not verified` and preferences under optional suggestions.
 
-### 日本語の意味を保つ推敲
+### Editing Japanese
 
-- 主張、条件、例外、否定の対象、数量、順序、比較対象、確実性を保つ。許可・能力・義務・保証、完了した変更・現在の動作・予定を言い換えで入れ替えない。
-- 主体、原因、担当、数値、設計意図を資料にないまま補わない。曖昧な箇所は確定できる範囲だけ直し、確認事項は読者向け本文と分けて報告する。
-- 技術説明の擬人化や抽象名詞は、実装で確認できる入力・処理・出力・条件へ直す。定着した専門語、数式、識別子、引用は保ち、単語の一律置換は行わない。
-- 元の常体・敬体と指定された見出しを保つ。読点や文長の数値目標を強制せず、修飾関係が変わる読点と必要な対比を残す。理由、導出、例、制約を短文化のために削らない。
-- 推敲後は原文・資料・diff を照合し、意味の追加・欠落、見出しや参照の破損がないか確認する。既存の表記・コメント規約を優先し、推敲だけを理由に実装や検証の保証範囲を変更しない。
+Preserve claims, conditions, exceptions, negation, quantities, order, comparisons, certainty and tense. Keep permission, ability, obligation and guarantee distinct. Distinguish completed, current and planned behavior.
 
-参考は[可読性レビューの記事](https://qiita.com/ZHAOJIAYI/items/cac18ca08732455c0f7d)と [yomiyasu 2.5.0 の固定コミット](https://github.com/nanaism/yomiyasu/blob/8394e099486aaa2e28cf89992e46f5ebe5ed839d/skills/yomiyasu/SKILL.md)。外部スキルの全文・スクリプト・権限設定は導入せず、このプロジェクトに必要な判断基準を記載した。参照先の更新は差分を確認してから採用する。
+Avoid inventing actors, causes, owners, values or intentions. Explain inputs, operations, outputs and conditions concretely. Report unresolved questions outside the reader-facing text. Keep established terms, equations, identifiers, quotations, register, required headings, meaningful punctuation, reasoning, derivations, examples and constraints. Avoid mechanical substitutions and sentence-length targets.
 
-### 応答終了前の自己レビュー
+Compare the revised text with the original, supporting material and diff. Check links and headings. Preserve local formatting and comment conventions and the scope of verified guarantees.
 
-利用者の依頼により、応答終了前に現在のセッションへ可読性と日本語の意味保持の自己レビューを1回要求する。対象は今回の依頼で自分が変更した箇所と最終回答案に限定し、他者の作業中の差分を変更しない。レビュー専用の依頼や計画中にはファイルを変更しない。
+See the [readability article](https://qiita.com/ZHAOJIAYI/items/cac18ca08732455c0f7d) and [pinned yomiyasu 2.5.0 revision](https://github.com/nanaism/yomiyasu/blob/8394e099486aaa2e28cf89992e46f5ebe5ed839d/skills/yomiyasu/SKILL.md). Review upstream changes before adoption. Keep external scripts, permissions and full skill text out of this project.
 
-この確認は独立レビューや意味保持の自動判定ではない。別のAIや外部サービスを起動せず、会話ログ、原市場データ、非公開情報を読み取らない。再入時には継続を要求しない。エージェントごとの設定と有効化の状態はローカルの引継ぎに記録する。
+### Before finishing
 
-## 仕様の理解と階層化した説明
+Review only your changes and draft answer once in this session for readability and preservation of meaning. Leave other work untouched. Make no changes during review-only or planning tasks. This check cannot establish independent review or automatic semantic equivalence. Do not call another AI or external service, read conversations, raw market data or private information, or request another pass on re-entry. Record local setup and activation for each agent in the local handoff.
 
-- 非自明な変更の前に、目的、対象外、期待する挙動、失敗条件、完了条件を既存の仕様・Issue・作業記録に整理する。既存資料で判断できる事項は調べて進め、結果を左右する未決事項だけを推奨案と影響を添えて確認する。
-- 説明の導線は [分析の範囲](docs/overview/project.md) → [分析設計](docs/design/analysis-design.md)・[決定一覧](docs/reference/decisions.md) → [実装構成](docs/design/architecture.md)・対応するコードとテスト とする。変更の要点から入り、必要な判断だけを掘り下げられるようにする。詳細を複数の文書で管理せず、定義や手順を説明した節へリンクする。
-- 主要な設計判断には見出しまたは識別子を付け、採用理由、代替案、成立条件、採用しない場合の影響を、仕様・コード・テストの根拠と結び付ける。予測時点の情報集合、受渡・公表時刻、単位、行粒度、基準モデル、評価期間と結果の限界を追跡し、未確認の理由を創作しない。
-- 計画には対象ファイルと検証方法を示す。実装後は計画との差、検証結果、未確認事項を照合し、説明と実装を同じ変更で整合させる。人間が仕様・理由・限界を説明できるよう補助し、理解が未確認ならその状態を保つ。
-- 軽微な修正は短い説明で済ませる。長大な計画、HTML、固定回数のレビュー、新しい文書階層を一律に増やさない。独立レビュー、権限、公開、commit の既存条件を維持し、追加 Agent や外部スキルを自動導入しない。
+## Explaining decisions
 
-参考: [仕様の理解を保つ AI 開発手法](https://zenn.dev/avaintelligence/articles/dont-outsource-understanding-to-ai)。説明の導線と確認項目は、このリポジトリ向けの運用である。
+Before substantial changes, record the purpose, exclusions, expected behavior, failures and acceptance criteria in the existing specification, issue or work record. Investigate available evidence and ask only about consequential unresolved choices, giving a recommendation and impact.
 
-## Web UI の選定と運用境界
+Lead from the [scope](docs/overview/project.md) through [design](docs/design/analysis-design.md), [decisions](docs/reference/decisions.md) and [implementation](docs/design/architecture.md) to the relevant code and tests. Link to detailed procedures. Give each major decision a heading or ID, rationale, alternatives, conditions and supported consequences. Trace information at the forecast origin, delivery and publication times, units, row granularity, baselines, evaluation periods and limits of the results. Leave undocumented reasons unverified.
 
-対話的な Web UI は React・TypeScript と明示的な API 契約を基本とし、Streamlit を新規 UI の既定にしない。
-試作や可視化の手軽さだけを理由に選ばず、既存構成、利用者の操作、状態、図と表、失敗時の挙動、検証・配備方法を比較する。
-API・必要な永続化の設計を仕様と文書へ接続し、不要な DB やクラウドを追加しない。
-実装時は Modern Web Guidance、型検査、API 契約検査、build、実ブラウザーでの操作と表示の確認を行う。
+Identify files and checks in the plan. Compare actual changes with that plan, update explanations with the implementation and report limitations. Help the owner explain the design without assuming understanding. Keep small changes brief. Avoid imposing HTML, long plans, extra hierarchies or fixed review counts. Preserve independent review, permission, publication and commit requirements. Do not automatically add agents or external skills. See [the article on understanding AI-assisted development](https://zenn.dev/avaintelligence/articles/dont-outsource-understanding-to-ai).
 
-分析方法や表示の仕様を確認するときは、現行の分析コード、CLI、保存された出力、Plotly の静的な対話画面を照合する。画面を追加・変更する場合は本方針を適用し、既存の静的構成と REST API を設けない判断、DuckDB と時刻・単位・情報集合の契約を保つ。データの取得・更新と分析はローカルで再現できる状態を保つ。
+## Browser and runtime
+
+Prefer React and TypeScript with explicit API contracts for interactive pages. Evaluate the existing design, user actions, state, figures, tables, failures, checks and deployment before choosing a UI. Do not choose Streamlit by default or base this choice on ease of prototyping alone. Document APIs and necessary persistence without adding unneeded databases or cloud services.
+
+Follow Modern Web Guidance and check types, API contracts, builds and real browser interactions and layout. Compare the analysis code, CLI, saved outputs and static interactive Plotly dashboard. Preserve the static design without a REST API and keep DuckDB, time, unit and information-set contracts intact. Ensure that data retrieval, updates and analysis remain reproducible locally.

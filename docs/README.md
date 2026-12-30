@@ -50,6 +50,8 @@ See the [risk methodology](design/risk-methodology.md) for formulas and loss def
 
 ## Implementation, presentation and conventions
 
+See the [working instructions](../AGENTS.md), [review policy](../REVIEW.md) and [Claude Code review procedure](../CLAUDE.md).
+
 | Topic | Document |
 | --- | --- |
 | Packages, dependency direction and module boundaries | [Architecture](design/architecture.md) |
