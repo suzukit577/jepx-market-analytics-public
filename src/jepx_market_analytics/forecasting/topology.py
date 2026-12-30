@@ -1,4 +1,4 @@
-"""過去の市場状態点群からPersistent Homologyの要約特徴を作る"""
+"""Derive persistent homology features from past market state point clouds."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def build_daily_market_states(
     system_price: NDArray[np.float64],
     matched_mwh: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """48コマを、価格水準・変動・エリア差・約定量の日次状態へ要約する"""
+    """Summarize 48 slots by daily price level, variation, area spread and cleared volume."""
     basis = target_price - system_price
     return np.column_stack(
         (
@@ -39,7 +39,7 @@ def build_daily_market_states(
 
 
 def _finite_lifetimes(diagram: NDArray[np.float64]) -> NDArray[np.float64]:
-    """無限遠で残る連結成分を除き、有限なbirth-death間隔だけを返す"""
+    """Return finite birth-death intervals excluding components that persist indefinitely."""
     if diagram.size == 0:
         return np.empty(0, dtype=np.float64)
     finite = diagram[np.isfinite(diagram[:, 1])]
@@ -47,7 +47,7 @@ def _finite_lifetimes(diagram: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 def _persistence_entropy(lifetimes: NDArray[np.float64]) -> float:
-    """寿命の総量が正の場合だけ、正規化した位相的複雑さを計算する"""
+    """Calculate normalized topological complexity only for positive total lifetime."""
     total = float(np.sum(lifetimes))
     if total <= 0.0 or len(lifetimes) <= 1:
         return 0.0
@@ -56,11 +56,11 @@ def _persistence_entropy(lifetimes: NDArray[np.float64]) -> float:
 
 
 def summarize_persistence(cloud: NDArray[np.float64]) -> NDArray[np.float64]:
-    """1つの市場状態点群について、0次・1次Persistent Homologyを要約する"""
+    """Summarize zero- and one-dimensional persistent homology for one market state point cloud."""
     if cloud.ndim != 2 or cloud.shape[0] < 2:
         raise ValueError("Persistent homology requires at least two state observations.")
     scale = np.std(cloud, axis=0)
-    # 単位や価格水準で距離が支配されないよう、各履歴窓の過去値だけで標準化する
+    # Standardize on each historical window so units and price levels cannot dominate distances.
     normalized = (cloud - np.mean(cloud, axis=0)) / np.where(scale > 0.0, scale, 1.0)
     diagrams = ripser(normalized, maxdim=1)["dgms"]
     connected_component_lifetimes = _finite_lifetimes(np.asarray(diagrams[0], dtype=np.float64))
@@ -86,11 +86,12 @@ def build_rolling_topology_features(
     states: NDArray[np.float64],
     lookback_days: int,
 ) -> NDArray[np.float64]:
-    """各予測日の直前だけを点群とし、時間漏洩のない位相特徴を返す"""
+    """Build point clouds strictly before each forecast date to avoid temporal leakage."""
     if states.ndim != 2 or len(states) <= lookback_days:
         raise ValueError("Market states must be longer than topology_lookback_days.")
     features = np.full((len(states), len(TOPOLOGY_FEATURE_NAMES)), np.nan, dtype=np.float64)
     for index in range(lookback_days, len(states)):
-        # index当日は目的日なので含めず、直前lookback_daysだけで点群を構成する
+        # Exclude the target date at index and use only the preceding lookback_days for the point
+        # cloud.
         features[index] = summarize_persistence(states[index - lookback_days : index])
     return features

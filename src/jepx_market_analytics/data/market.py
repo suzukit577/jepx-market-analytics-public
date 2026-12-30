@@ -1,4 +1,4 @@
-"""確認済みのJEPXスポット市場CSVから全ての数値項目を読み込む"""
+"""Read all numeric fields from a verified JEPX spot market CSV."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from jepx_market_analytics.data.price import parse_annual_csv
 
 @dataclass(frozen=True)
 class MarketInterval:
-    """価格と入札量を持つ検証済み30分市場結果を1つ表す"""
+    """Represent a validated half-hour result with prices and bid volumes."""
 
     delivery_start: datetime
     sell_bid_mwh: float
@@ -39,7 +39,7 @@ class MarketInterval:
     available_at_assumed: datetime
 
     def area_price(self, area: str) -> float:
-        """定義していないエリア識別子を拒否し、指定エリアの価格を返す"""
+        """Reject unknown area IDs and return the requested area price."""
         if area not in AREA_IDS:
             raise ValueError(f"Unknown delivery area {area!r}.")
         return float(getattr(self, f"{area}_price_yen_per_kwh"))
@@ -47,12 +47,12 @@ class MarketInterval:
 
 @dataclass(frozen=True)
 class MarketTable:
-    """時系列順に並ぶ完全なJEPX市場コマの集合を表す"""
+    """Represent complete JEPX market slots in chronological order."""
 
     intervals: tuple[MarketInterval, ...]
 
     def between(self, start: date, end: date) -> MarketTable:
-        """両端を含む受渡日の範囲を返し、該当行がない場合は拒否する"""
+        """Select an inclusive delivery date range and reject empty results."""
         selected = tuple(row for row in self.intervals if start <= row.delivery_start.date() <= end)
         if not selected:
             raise ValueError("Market analysis period contains no intervals.")
@@ -65,7 +65,7 @@ def parse_market_csv(
     encoding: str = "cp932",
     source_end: date | None = None,
 ) -> MarketTable:
-    """30分刻みを厳密に検査した後、全ての数値項目を解析する"""
+    """Validate half-hour spacing before parsing every numeric field."""
     price_table = parse_annual_csv(payload, fiscal_year, encoding, source_end)
     reader = csv.reader(io.StringIO(payload.decode(encoding), newline=""), strict=True)
     next(reader)
@@ -73,7 +73,7 @@ def parse_market_csv(
     intervals: list[MarketInterval] = []
     for row, price_slot in zip(reader, price_slots, strict=True):
         values = [float(value) for value in row[2:]]
-        # 元数量は30分商品あたりkWhだが、系統データとの比較にはMWhが適する
+        # Convert kWh per half-hour contract to MWh for comparison with grid data.
         volumes = [value / 1_000.0 for value in (*values[:3], *values[13:17])]
         intervals.append(
             MarketInterval(
@@ -102,7 +102,7 @@ def parse_market_csv(
 
 
 def load_market_data(config: JepxDataConfig) -> tuple[MarketTable, list[SourceRecord]]:
-    """元のバイト列を変更せず、取得済みファイルを市場データへ読み込む"""
+    """Load market data while preserving downloaded bytes."""
     intervals: list[MarketInterval] = []
     records: list[SourceRecord] = []
     for year in config.fiscal_years:
@@ -110,9 +110,9 @@ def load_market_data(config: JepxDataConfig) -> tuple[MarketTable, list[SourceRe
         try:
             payload = (config.raw_dir / filename).read_bytes()
         except OSError as exc:
-            message = f"{filename}を読めません。先に取得コマンドを実行してください。"
+            message = f"Cannot read {filename}. Run the download command first."
             raise DataError(message) from exc
-        # この関数が実際に解析するスナップショットを記録し、別経路の検証結果へ依存しない
+        # Record the snapshot parsed here independently of checks along other paths.
         snapshot, digest = verify_jepx_payload(payload, config, year, filename)
         end = config.source_end if year == config.fiscal_years[-1] else None
         annual = parse_market_csv(snapshot, year, config.encoding, end)

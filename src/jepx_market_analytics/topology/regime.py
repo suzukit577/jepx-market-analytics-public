@@ -1,4 +1,4 @@
-"""遅延埋め込み点群の1次PHから日次リズムの規則性を測る"""
+"""Measure daily regularity with H1 of delay embedding point clouds."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.topology.daily_curve import NormalizationMode, normal
 
 @dataclass(frozen=True)
 class RegimeIndicator:
-    """1つの履歴窓について1次の穴の数、寿命、entropyを表す"""
+    """Describe loop count, lifetime and entropy for one historical window."""
 
     window_end: date
     point_count: int
@@ -30,7 +30,7 @@ def delay_embedding(
     delay: int,
     stride: int = 1,
 ) -> NDArray[np.float64]:
-    """1変量系列を現在値から過去へ並ぶ遅延座標の点群へ変換する"""
+    """Embed a univariate series using delay coordinates ordered from the present into the past."""
     values = np.asarray(series, dtype=np.float64)
     if values.ndim != 1 or not np.isfinite(values).all():
         raise ValueError("Delay embedding requires a finite one-dimensional series.")
@@ -39,7 +39,7 @@ def delay_embedding(
     first = (dimension - 1) * delay
     if first >= len(values):
         raise ValueError("The series is too short for the configured delay embedding.")
-    # 最古の座標が系列内に収まる点から始め、未来側の値は座標へ含めない
+    # Start where the oldest coordinate fits within the series and exclude future values.
     indices = np.arange(first, len(values), stride)
     return np.column_stack(
         [values[indices - coordinate * delay] for coordinate in range(dimension)]
@@ -47,7 +47,7 @@ def delay_embedding(
 
 
 def summarize_regime_cloud(cloud: NDArray[np.float64]) -> tuple[int, float, float, float]:
-    """Vietoris--Rips filtrationの有限な1次成分を4つの指標へ要約する"""
+    """Summarize finite H1 intervals of the Vietoris-Rips filtration with four metrics."""
     points = np.asarray(cloud, dtype=np.float64)
     if points.ndim != 2 or len(points) < 3 or not np.isfinite(points).all():
         raise ValueError("Regime persistence requires at least three finite points.")
@@ -62,7 +62,7 @@ def summarize_regime_cloud(cloud: NDArray[np.float64]) -> tuple[int, float, floa
     total = float(np.sum(lifetimes))
     entropy = 0.0
     if len(lifetimes) > 1:
-        # 点数に依存しにくい0〜1の尺度にし、窓間で複雑さを比較できるようにする
+        # Scale complexity to [0, 1] to reduce dependence on point counts across windows.
         probabilities = lifetimes / total
         entropy = float(-np.sum(probabilities * np.log(probabilities)) / np.log(len(lifetimes)))
     return len(lifetimes), total, float(np.max(lifetimes)), entropy
@@ -78,7 +78,7 @@ def rolling_regime_indicators(
     subsample_stride: int,
     normalization: NormalizationMode = "zscore",
 ) -> list[RegimeIndicator]:
-    """履歴窓を1日ずつ動かし、窓内だけで標準化した1次PH指標を返す"""
+    """Slide by one day and return H1 metrics standardized within each window."""
     values = np.asarray(prices, dtype=np.float64)
     if values.shape != (len(dates), 48):
         raise ValueError("Regime prices must have one 48-slot row per date.")
@@ -91,10 +91,10 @@ def rolling_regime_indicators(
             (current - previous).days != 1
             for previous, current in zip(window_dates, window_dates[1:], strict=False)
         ):
-            # 日付の切れ目を連続した30分系列とみなすと、存在しない遷移が点群へ入る
+            # Treating date gaps as consecutive half-hours would create artificial transitions.
             continue
         window = values[end - window_days + 1 : end + 1].reshape(-1)
-        # 価格水準ではなく窓内の周期形状を比較するため、各窓を独立に正規化する
+        # Normalize each window independently to compare periodic shape across price levels.
         normalized = normalize_curve(window, normalization)
         cloud = delay_embedding(normalized, dimension, delay_slots, subsample_stride)
         count, total, maximum, entropy = summarize_regime_cloud(cloud)

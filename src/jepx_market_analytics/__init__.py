@@ -1,3 +1,3 @@
-"""JEPX市場分析を再現可能に実行するPythonパッケージ"""
+"""Run reproducible JEPX market analyses."""
 
 __version__ = "0.1.0"

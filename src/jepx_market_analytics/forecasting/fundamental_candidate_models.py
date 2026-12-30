@@ -1,4 +1,4 @@
-"""ファンダメンタルズ比較で選択対象とするモデル候補を学習する"""
+"""Train model candidates for the fundamentals comparison."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _ridge_point(
     validation_y: NDArray[np.float64],
     alpha: float,
 ) -> NDArray[np.float64]:
-    """正則化係数を固定し、全開発標本から評価期間の点予測を返す"""
+    """Fit all development data with fixed regularization and predict evaluation points."""
     model = make_pipeline(StandardScaler(), Ridge(alpha=alpha))
     model.fit(
         np.concatenate((inputs.training, inputs.validation), axis=0),
@@ -48,7 +48,9 @@ def _lightgbm_point(
     candidate: LightgbmCandidate,
     random_seed: int,
 ) -> NDArray[np.float64]:
-    """検証期間で反復数を決め、全開発標本へ中央値モデルを再学習する"""
+    """
+    Select iteration count on validation data and refit the median model on all development data.
+    """
     options: dict[str, Any] = {
         "objective": "quantile",
         "alpha": 0.5,
@@ -89,7 +91,7 @@ def _mlp_settings(
     candidate: MlpCandidate,
     random_seed: int,
 ) -> NeuralSettings:
-    """共通学習条件へ探索対象の幅と正則化だけを上書きする"""
+    """Override only width and regularization in the shared training settings."""
     return NeuralSettings(
         epochs=models.neural_epochs,
         patience=models.early_stopping_patience,
@@ -111,7 +113,7 @@ def _mlp_point(
     ensemble: bool,
     model_name: str,
 ) -> ModelForecast:
-    """内側選択は単一seed、外側評価は固定seed集合でMLPを学習する"""
+    """Use one MLP seed for inner selection and a fixed set for outer evaluation."""
     settings = _mlp_settings(models, candidate, models.random_seed)
     if ensemble:
         return fit_mlp_ensemble(
@@ -151,7 +153,7 @@ def candidate_definitions(
     model_name: StudyModelName,
     selection: FundamentalStudySelection,
 ) -> tuple[CandidateDefinition, ...]:
-    """設定順を同点時の単純さの優先順として候補へ変換する"""
+    """Build candidates in configured order, favoring simpler options on ties."""
     if model_name == "ridge":
         return tuple(
             (f"alpha_{alpha:g}", {"alpha": float(alpha)}, float(alpha))
@@ -171,7 +173,7 @@ def candidate_point(
     validation_y: NDArray[np.float64],
     models: ForecastModels,
 ) -> NDArray[np.float64]:
-    """内側候補を共通の点予測配列へ変換する"""
+    """Convert inner candidates to a common point forecast array."""
     if model_name == "ridge":
         return _ridge_point(inputs, training_y, validation_y, cast(float, candidate))
     if model_name == "lightgbm":
@@ -200,7 +202,7 @@ def fit_selected_candidate(
     models: ForecastModels,
     output_name: str,
 ) -> ModelForecast:
-    """選択済み候補を外側開発標本へ再学習し、評価予測を返す"""
+    """Refit the selected candidate on outer development data and predict the evaluation period."""
     if model_name == "mlp":
         if not isinstance(candidate, MlpCandidate):
             raise TypeError("Selected MLP candidate has an invalid type.")

@@ -1,4 +1,4 @@
-"""HJKSの公開フォームから発電停止CSVを1つ取得し、版を固定する"""
+"""Fetch and pin one outage CSV from the public HJKS form."""
 
 from __future__ import annotations
 
@@ -31,22 +31,22 @@ FORM_FIELDS = (
 
 
 class _CsrfParser(HTMLParser):
-    """公開フォームが要求するセッション用トークンを抽出する"""
+    """Extract the session token required by the public form."""
 
     def __init__(self) -> None:
-        """標準のHTML解析器を初期化し、トークン未検出の状態から開始する"""
+        """Initialize the standard HTML parser with no token found."""
         super().__init__()
         self.token: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        """画面の見た目に依存せず、非表示入力欄の値を保持する"""
+        """Read the hidden input independently of page layout."""
         values = dict(attrs)
         if tag == "input" and values.get("name") == "_csrf":
             self.token = values.get("value")
 
 
 def _csrf_token(payload: bytes) -> str:
-    """公開フォームのトークンを返し、想定外のHTML応答は拒否する"""
+    """Return the form token and reject unexpected HTML."""
     parser = _CsrfParser()
     try:
         parser.feed(payload.decode("utf-8", errors="strict"))
@@ -58,16 +58,16 @@ def _csrf_token(payload: bytes) -> str:
 
 
 def _request_headers() -> dict[str, str]:
-    """取得元へ利用者を示し、ブラウザーのフォームと同じ応答形式を要求する"""
+    """Identify the client and request the same response format as the browser form."""
     return public_data_headers("text/html,text/csv;q=0.9,*/*;q=0.8")
 
 
 def _tls_context() -> ssl.SSLContext:
-    """証明書を検証したまま、提供元が受け付けるTLS 1.2の設定へ合わせる"""
+    """Use the provider's TLS 1.2 settings with certificate verification enabled."""
     context = ssl.create_default_context()
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.maximum_version = ssl.TLSVersion.TLSv1_2
-    # 提供元がPythonの既定暗号スイートとの交渉を拒否するため、互換性のある範囲へ限定する
+    # Limit negotiation to compatible suites because the provider rejects Python's defaults.
     context.set_ciphers("ECDHE-RSA-AES128-SHA")
     return context
 
@@ -75,7 +75,7 @@ def _tls_context() -> ssl.SSLContext:
 def download_outage_snapshot(
     raw_dir: Path, *, downloaded_at: datetime | None = None
 ) -> OutageSnapshot:
-    """現在公開中のHJKS CSVを取得・検査し、新しいファイルとして保存する"""
+    """Download, validate and save the current HJKS CSV as a new file."""
     acquired_at = downloaded_at or datetime.now(UTC)
     if acquired_at.tzinfo is None:
         raise ValueError("HJKS download time must include a timezone.")
@@ -103,7 +103,7 @@ def download_outage_snapshot(
             for key in ("Content-Type", "Content-Disposition", "ETag", "Last-Modified", "Date")
         }
 
-    # 保存前にCSVとして解析し、HTMLのエラー画面を取得データとして登録しないようにする
+    # Parse CSV before saving to prevent HTML error pages from entering the dataset.
     events = parse_outage_csv(payload)
     digest = hashlib.sha256(payload).hexdigest()
     timestamp = acquired_at.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -111,7 +111,7 @@ def download_outage_snapshot(
     snapshot = OutageSnapshot(filename, digest, len(payload), acquired_at, events)
     raw_dir.mkdir(parents=True, exist_ok=True)
     target = raw_dir / filename
-    # 取得版は後から書き換えないため、同じ時刻のファイルがある場合は明示的に失敗させる
+    # Reject timestamp collisions to keep retrieved versions immutable.
     write_exclusive_bytes(target, payload)
     manifest = {
         "source": "JEPX HJKS",
@@ -125,7 +125,7 @@ def download_outage_snapshot(
         "request_url": SOURCE_PAGE,
         "method": "POST",
         "form_fields": [*FORM_FIELDS, "csv"],
-        # token自体ではなく、form保護を使用した事実だけを記録する真偽値
+        # Record only whether form protection was used. Never store the token.
         "csrf_form_protection_used": True,
         "tls_profile": "TLSv1.2/ECDHE-RSA-AES128-SHA; certificate verification enabled",
         "response_headers": response_headers,

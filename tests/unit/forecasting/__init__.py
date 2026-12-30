@@ -1,1 +1,1 @@
-"""翌日価格予測の単体テストをまとめる"""
+"""Test day-ahead price forecasting."""

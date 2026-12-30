@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオ5方式の観測率と名目率の差を固定図へ変換する"""
+"""Plot observed minus nominal rates for five day-ahead price curve methods."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def _rows(
     result: PathRiskFigureResult,
     confidence_level: float,
 ) -> dict[PathRiskModel, RollingPathSummary]:
-    """指定水準の5方式をモデル名へ対応付ける"""
+    """Map the five methods at one level to model names."""
     return {
         row.model: row
         for row in result.rolling_backtest.summaries
@@ -57,7 +57,7 @@ def _rows(
 
 
 def _rate_gap(row: RollingPathSummary, *, coverage: bool) -> float:
-    """観測率から対応する名目率を引きパーセントポイントへ直す"""
+    """Subtract the nominal rate from the observed rate and convert to percentage points."""
     observed = row.mean_pointwise_interval_coverage_rate if coverage else row.exceedance_rate
     nominal = row.confidence_level if coverage else 1.0 - row.confidence_level
     return 100.0 * (observed - nominal)
@@ -70,7 +70,7 @@ def _draw_rate_gaps(
     coverage: bool,
     panel_label: str,
 ) -> None:
-    """95%と99%水準の観測率と名目率の差を共通のゼロ軸へ描く"""
+    """Show rate differences at 95% and 99% on a common zero axis."""
     positions = np.arange(len(_MODEL_ORDER))
     for offset, level, color, marker in (
         (-0.13, 0.95, PRIMARY, "o"),
@@ -112,14 +112,14 @@ def _draw_rate_gaps(
 
 
 def build_path_risk_backtest_figure(result_path: Path, output_path: Path) -> Path:
-    """5方式のローリング検証を観測率と名目率の差としてSVGへ描く"""
+    """Plot rolling observed minus nominal rates for five methods in SVG."""
     result = PathRiskFigureResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     gaps = [
         _rate_gap(row, coverage=coverage)
         for row in result.rolling_backtest.summaries
         for coverage in (False, True)
     ]
-    # 正負のずれを同じ面積で比較し、端の数値ラベルが切れない余白も確保する
+    # Give positive and negative deviations equal space and leave room for edge labels.
     limit = max(1.0, math.ceil(max(abs(value) for value in gaps) * 2.0) / 2.0 + 0.75)
     period_start, period_end = result.rolling_backtest.evaluation_period
 

@@ -1,4 +1,4 @@
-"""9エリア比較の対象範囲と参照設定を検査する"""
+"""Verify the scope and reference settings of the nine-area comparison."""
 
 from pathlib import Path
 
@@ -16,7 +16,7 @@ CONFIG = ROOT / "configs" / "area-comparison-v2.toml"
 
 
 def test_area_comparison_config_pins_nine_areas_and_references() -> None:
-    """実設定が同じ候補で比較する9エリアと参照設定を固定している"""
+    """Check that tracked settings pin nine areas with shared candidates and reference settings."""
     config = load_area_comparison_config(CONFIG)
 
     assert tuple(config.areas) == AREA_IDS
@@ -25,7 +25,7 @@ def test_area_comparison_config_pins_nine_areas_and_references() -> None:
 
 
 def test_area_comparison_rejects_missing_area() -> None:
-    """全国比較の名称で一部エリアだけを実行する設定を拒否する"""
+    """Reject a partial area selection for a national comparison."""
     config = load_area_comparison_config(CONFIG)
     values = config.model_dump(mode="python")
     values["areas"] = values["areas"][:-1]
@@ -35,7 +35,7 @@ def test_area_comparison_rejects_missing_area() -> None:
 
 
 def test_area_comparison_rejects_retired_area_scope() -> None:
-    """全エリア共通候補を崩す旧代表エリア指定を拒否する"""
+    """Reject legacy representative areas that break the shared candidate set."""
     values = {
         "analysis_id": "area-comparison-v1",
         "forecast_config": Path("forecast.toml"),

@@ -1,1 +1,1 @@
-"""翌日市場価格の特徴量構築、モデル比較、時間順評価を提供する"""
+"""Build features, compare models and evaluate day-ahead prices chronologically."""

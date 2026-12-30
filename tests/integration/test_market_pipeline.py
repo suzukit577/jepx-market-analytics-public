@@ -1,4 +1,4 @@
-"""固定した合成入力から市場DuckDBと集計結果を検査する"""
+"""Check market DuckDB and aggregates against pinned synthetic inputs."""
 
 import json
 from pathlib import Path
@@ -85,7 +85,7 @@ def test_market_pipeline_builds_consistent_database_and_exports(
     assert "JEPX/price_sensitivity/FY2023: virtualprice_2023.csv" in output_text
     assert "market_intervals: 17568" in output_text
 
-    # 状態確認は変更されたデータベースを黙って開かず、台帳との差をエラーにしなければならない
+    # Report a register mismatch before opening a modified database for inspection.
     with status.database.open("ab") as database:
         database.write(b"corrupt")
     with pytest.raises(ValueError, match="catalog hash"):

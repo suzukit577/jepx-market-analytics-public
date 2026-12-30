@@ -1,4 +1,4 @@
-"""実験台帳の索引作成、検索、run間比較をCLIへ登録する"""
+"""Register commands to index, search and compare experiments."""
 
 from __future__ import annotations
 
@@ -21,10 +21,10 @@ type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 def register_commands(commands: Subparsers) -> None:
-    """実験台帳の再構築、検索、比較と成果物整理を登録する"""
+    """Register index rebuild, search, comparison and artifact cleanup commands."""
     index = commands.add_parser(
         "index-experiments",
-        help="成果物runを検査し検索用DuckDBを再構築する",
+        help="Check runs and rebuild the DuckDB search index",
     )
     index.add_argument("artifact_root", type=Path)
     index.add_argument("database", type=Path)
@@ -32,7 +32,7 @@ def register_commands(commands: Subparsers) -> None:
 
     listing = commands.add_parser(
         "list-experiments",
-        help="実験台帳のrunを状態または種別で絞り込む",
+        help="Filter indexed runs by status or type",
     )
     listing.add_argument("database", type=Path)
     listing.add_argument("--status", choices=tuple(status.value for status in RunStatus))
@@ -41,7 +41,7 @@ def register_commands(commands: Subparsers) -> None:
 
     compare = commands.add_parser(
         "compare-experiments",
-        help="2つのrunで定義が一致する指標だけを比較する",
+        help="Compare metrics with matching definitions across two runs",
     )
     compare.add_argument("database", type=Path)
     compare.add_argument("left_run_id")
@@ -50,33 +50,33 @@ def register_commands(commands: Subparsers) -> None:
 
     prune = commands.add_parser(
         "prune-runs",
-        help="公開文書が参照せず各分析の最新でもない完了runを列挙する",
+        help="List older completed runs without public references, keeping the latest of each type",
     )
     prune.add_argument("artifact_root", type=Path, nargs="?", default=Path("artifacts"))
     prune.add_argument("--document-root", type=Path, default=Path("."))
     prune.add_argument(
         "--apply",
         action="store_true",
-        help="dry-run表示した候補を実際に削除する",
+        help="Delete the candidates listed by the dry run",
     )
     prune.set_defaults(handler=_prune)
 
 
 def _print_json(value: object) -> None:
-    """日付と列挙型を文字列化し、端末とパイプで再利用できるJSONを出力する"""
+    """Serialize dates and enums as strings for JSON output in terminals and pipes."""
     print(json.dumps(value, ensure_ascii=False, indent=2, default=str, allow_nan=False))
 
 
 def _index(args: argparse.Namespace) -> int:
-    """全runをhash検証し、台帳を1トランザクションで置換する"""
+    """Check hashes for every run and replace the index in one transaction."""
     summary = index_artifact_runs(args.artifact_root, args.database)
     _print_json(asdict(summary))
-    logger.info("実験台帳を更新しました: runs=%s, metrics=%s", summary.runs, summary.metrics)
+    logger.info("Updated experiment index: runs=%s, metrics=%s", summary.runs, summary.metrics)
     return 0
 
 
 def _list(args: argparse.Namespace) -> int:
-    """検索条件に合うrunを完了時刻の新しい順で出力する"""
+    """List matching runs by completion time, newest first."""
     status = RunStatus(args.status) if args.status is not None else None
     runs = list_registered_runs(args.database, status=status, run_type=args.run_type)
     _print_json([asdict(run) for run in runs])
@@ -84,7 +84,7 @@ def _list(args: argparse.Namespace) -> int:
 
 
 def _compare(args: argparse.Namespace) -> int:
-    """共通の出所、指標名、次元を持つ指標差を出力する"""
+    """Report differences for matching metric sources, names and dimensions."""
     comparisons = compare_registered_runs(
         args.database,
         args.left_run_id,
@@ -95,7 +95,7 @@ def _compare(args: argparse.Namespace) -> int:
 
 
 def _prune(args: argparse.Namespace) -> int:
-    """既定では削除候補だけを表示し、明示指定時だけ同じ計画を適用する"""
+    """Preview deletion candidates by default. Apply the same plan only on explicit request."""
     plan = plan_prune_runs(args.artifact_root, args.document_root)
     _print_json(
         {
@@ -108,5 +108,5 @@ def _prune(args: argparse.Namespace) -> int:
     )
     if args.apply:
         apply_prune_plan(args.artifact_root, plan)
-        logger.info("古い完了runを削除しました: runs=%s", len(plan.candidates))
+        logger.info("Deleted old completed runs: runs=%s", len(plan.candidates))
     return 0

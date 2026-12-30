@@ -1,4 +1,4 @@
-"""日次曲線PHを使う予測特徴と時間順評価による追加効果の比較を検査する"""
+"""Test daily PH features and incremental performance on chronological splits."""
 
 from datetime import date, timedelta
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.topology.forecast_inference import compare_topology_l
 def _inputs(
     day_count: int = 180,
 ) -> tuple[tuple[date, ...], np.ndarray, np.ndarray, np.ndarray]:
-    """暦と周期性を持つ小さい日次価格標本を作る"""
+    """Create a small daily price sample with calendar effects and periodicity."""
     dates = tuple(date(2025, 1, 1) + timedelta(days=index) for index in range(day_count))
     slots = np.arange(48, dtype=np.float64)
     prices = np.asarray(
@@ -38,7 +38,7 @@ def _inputs(
 
 
 def test_forecast_features_do_not_use_target_day_price() -> None:
-    """対象日の実績を変えても、その日の予測特徴は変わらない"""
+    """Keep forecast features unchanged when target-day observations change."""
     dates, prices, curve_statistics, summaries = _inputs()
     changed_prices = prices.copy()
     changed_prices[-1] += 100.0
@@ -73,7 +73,7 @@ def test_forecast_features_do_not_use_target_day_price() -> None:
 
 
 def test_ablation_uses_expanding_time_ordered_folds() -> None:
-    """各foldの学習末日が評価開始日より前にあり、特徴ありなしを同数返す"""
+    """End training before each evaluation and match sample counts across feature variants."""
     dates, prices, curve_statistics, summaries = _inputs()
     dataset = build_daily_forecast_dataset(dates, prices, curve_statistics, summaries)
 
@@ -95,7 +95,7 @@ def test_ablation_uses_expanding_time_ordered_folds() -> None:
 
 
 def test_incremental_ph_test_uses_paired_daily_losses_and_fold_boundaries() -> None:
-    """通常統計ありを対照にPH追加後の損失差を2タスクで区間推定する"""
+    """Estimate loss difference intervals for adding PH to conventional statistics on two tasks."""
     dates, prices, curve_statistics, summaries = _inputs()
     dataset = build_daily_forecast_dataset(dates, prices, curve_statistics, summaries)
     evaluation = evaluate_topology_ablation(dataset, split_count=3, spike_quantile=0.9)
@@ -121,7 +121,7 @@ def test_incremental_ph_test_uses_paired_daily_losses_and_fold_boundaries() -> N
 
 
 def test_forecast_windows_do_not_treat_missing_date_as_lag() -> None:
-    """欠損日の影響が28日履歴から外れるまで予測標本を作らない"""
+    """Skip predictions until a missing day leaves the 28-day history."""
     dates, prices, curve_statistics, summaries = _inputs(day_count=80)
     missing_date = dates[35]
     kept = np.asarray([current != missing_date for current in dates], dtype=np.bool_)

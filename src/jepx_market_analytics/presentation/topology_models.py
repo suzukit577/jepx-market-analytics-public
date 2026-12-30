@@ -1,4 +1,4 @@
-"""公開文書用TDA図が受け入れる固定結果の契約を定義する"""
+"""Define the pinned inputs for published TDA figures."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ from jepx_market_analytics.presentation.models import StrictModel
 
 
 class RegressionMetrics(StrictModel):
-    """日次最大価格回帰の誤差指標を表す"""
+    """Represent regression errors for daily maximum prices."""
 
     mae_yen_per_kwh: float = Field(ge=0)
     rmse_yen_per_kwh: float = Field(ge=0)
 
 
 class ClassificationMetrics(StrictModel):
-    """スパイク分類の識別指標と確率誤差を表す"""
+    """Store discrimination and probability errors for spike classification."""
 
     roc_auc: float = Field(ge=0, le=1)
     average_precision: float = Field(ge=0, le=1)
@@ -26,7 +26,7 @@ class ClassificationMetrics(StrictModel):
 
 
 class RegressionAblation(StrictModel):
-    """基本、通常統計、PH、および両特徴追加時の回帰結果を対応付ける"""
+    """Map regression results to base, conventional, PH and combined feature sets."""
 
     base: RegressionMetrics
     base_plus_curve_statistics: RegressionMetrics
@@ -35,7 +35,7 @@ class RegressionAblation(StrictModel):
 
 
 class ClassificationAblation(StrictModel):
-    """基本、通常統計、PH、および両特徴追加時の分類結果を対応付ける"""
+    """Map classification results to base, conventional, PH and combined feature sets."""
 
     base: ClassificationMetrics
     base_plus_curve_statistics: ClassificationMetrics
@@ -44,14 +44,17 @@ class ClassificationAblation(StrictModel):
 
 
 class ForecastAblation(StrictModel):
-    """回帰と分類のTDA特徴量の追加効果比較を保持する"""
+    """Compare the effect of TDA features on regression and classification."""
 
     daily_max_regression: RegressionAblation
     spike_classification: ClassificationAblation
 
 
 class ForecastLossComparison(StrictModel):
-    """通常統計へPHを加えた日次損失差のblock bootstrap結果を表す"""
+    """
+    Store block bootstrap results for daily loss differences from adding PH to conventional
+    statistics.
+    """
 
     task: Literal["daily_max_regression", "spike_classification"]
     loss_name: Literal["absolute_error", "brier_score"]
@@ -70,7 +73,7 @@ class ForecastLossComparison(StrictModel):
 
 
 class DailyCurveSummary(StrictModel):
-    """日次曲線PHの前処理と特徴量構成を表す"""
+    """Describe daily curve PH preprocessing and feature construction."""
 
     normalization: str
     distance: str
@@ -79,7 +82,7 @@ class DailyCurveSummary(StrictModel):
 
 
 class RegimeEventDiagnostic(StrictModel):
-    """固定イベント日の1次PH指標と直前平均を表す"""
+    """Store a fixed event day's H1 statistic and preceding mean."""
 
     event_date: date
     h1_max_persistence: float = Field(ge=0)
@@ -87,7 +90,7 @@ class RegimeEventDiagnostic(StrictModel):
 
 
 class RegimePoint(StrictModel):
-    """1次PH指標が大きい遅延埋め込み窓を表す"""
+    """Represent a delay embedding window with a high H1 statistic."""
 
     window_end: date
     point_count: int = Field(gt=0)
@@ -98,7 +101,7 @@ class RegimePoint(StrictModel):
 
 
 class RegimeSummary(StrictModel):
-    """遅延埋め込みによるレジーム指標の要約を表す"""
+    """Summarize regime indicators from delay embeddings."""
 
     normalization: str
     indicator_days: int = Field(gt=0)
@@ -107,7 +110,7 @@ class RegimeSummary(StrictModel):
 
 
 class MarketStructurePoint(StrictModel):
-    """月次エリア相関PHで最終結合距離が最大の月を表す"""
+    """Identify the month with the largest final merge distance in area correlation PH."""
 
     period_start: date
     observation_count: int = Field(gt=0)
@@ -121,7 +124,7 @@ class MarketStructurePoint(StrictModel):
 
 
 class MarketStructureSummary(StrictModel):
-    """月次エリア相関PHの対象期間と代表月を表す"""
+    """Store the period and representative month for area correlation PH."""
 
     preprocessing: str
     month_count: int = Field(gt=0)
@@ -130,7 +133,7 @@ class MarketStructureSummary(StrictModel):
 
 
 class TopologyFigureResult(StrictModel):
-    """公開したTDA固定結果を公開文書用図の入力として検査する"""
+    """Validate published TDA snapshots for documentation figures."""
 
     analysis_id: Literal["market-topology-v1"]
     database_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -146,7 +149,7 @@ class TopologyFigureResult(StrictModel):
 
     @model_validator(mode="after")
     def validate_delivery_period(self) -> Self:
-        """受渡期間の順序と完全日数の整合を確認する"""
+        """Check delivery date order and the number of complete days."""
         if self.delivery_period[0] > self.delivery_period[1]:
             raise ValueError("Topology delivery period is reversed.")
         if self.complete_day_count + len(self.skipped_dates) <= 0:

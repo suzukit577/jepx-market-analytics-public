@@ -1,4 +1,4 @@
-"""合成OCCTO入力から作る市場状態の保存契約を検査する"""
+"""Check market state storage using synthetic OCCTO records."""
 
 from pathlib import Path
 
@@ -6,7 +6,10 @@ import duckdb
 
 
 def assert_interconnector_market_state(database: Path) -> None:
-    """5分値、30分集計、市場状態の件数と利用率の意味を確認する"""
+    """
+    Check counts for five-minute records, half-hour aggregates and market states and verify
+    utilization semantics.
+    """
     query_counts = """
         SELECT
             (SELECT count(*) FROM silver.interconnector_flow_interval)

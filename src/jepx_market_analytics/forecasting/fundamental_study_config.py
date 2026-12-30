@@ -1,4 +1,4 @@
-"""ファンダメンタルズ増分価値の複数起点分析条件を検証する"""
+"""Validate multi-origin settings for incremental value analysis."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ SelectionMethod = Literal["manual", "optuna"]
 
 
 class LightgbmCandidate(ConfigSection):
-    """LightGBMの複雑度と正則化をまとめた1候補を表す"""
+    """Represent one LightGBM complexity and regularization candidate."""
 
     name: str = Field(min_length=1)
     n_estimators: PositiveInt
@@ -48,7 +48,7 @@ class LightgbmCandidate(ConfigSection):
 
 
 class MlpCandidate(ConfigSection):
-    """MLPの幅、学習率、weight decayをまとめた1候補を表す"""
+    """Represent one MLP width, learning rate and weight decay candidate."""
 
     name: str = Field(min_length=1)
     hidden_size: PositiveInt
@@ -57,7 +57,7 @@ class MlpCandidate(ConfigSection):
 
 
 class LightgbmSearchSpace(ConfigSection):
-    """LightGBMのOptuna探索範囲を公開設定として固定する"""
+    """Pin the LightGBM Optuna search space in public settings."""
 
     n_estimators_min: PositiveInt
     n_estimators_max: PositiveInt
@@ -76,7 +76,7 @@ class LightgbmSearchSpace(ConfigSection):
 
     @model_validator(mode="after")
     def validate_bounds(self) -> Self:
-        """探索前に上下限を検査し、暗黙の空探索を防ぐ"""
+        """Check search bounds before tuning to prevent an empty search."""
         pairs = (
             (self.n_estimators_min, self.n_estimators_max, "n_estimators"),
             (self.learning_rate_min, self.learning_rate_max, "learning_rate"),
@@ -98,7 +98,7 @@ class LightgbmSearchSpace(ConfigSection):
 
 
 class MlpSearchSpace(ConfigSection):
-    """MLPのOptuna探索範囲を固定し、architecture探索を幅に限定する"""
+    """Pin the MLP search space and limit architecture choices to width."""
 
     hidden_sizes: list[PositiveInt] = Field(min_length=2)
     learning_rate_min: PositiveFloat
@@ -108,7 +108,7 @@ class MlpSearchSpace(ConfigSection):
 
     @model_validator(mode="after")
     def validate_bounds(self) -> Self:
-        """候補幅の順序と連続値の上下限を再現可能にする"""
+        """Make width ordering and continuous bounds reproducible."""
         if self.hidden_sizes != sorted(set(self.hidden_sizes)):
             raise ValueError("hidden_sizes must be unique and sorted.")
         if self.learning_rate_min >= self.learning_rate_max:
@@ -119,7 +119,7 @@ class MlpSearchSpace(ConfigSection):
 
 
 class OptunaSearch(ConfigSection):
-    """時系列内側評価で使うOptunaの試行数と探索空間を表す"""
+    """Define Optuna trial counts and search spaces for inner chronological evaluation."""
 
     sampler_seed: PositiveInt
     startup_trials: PositiveInt
@@ -130,14 +130,14 @@ class OptunaSearch(ConfigSection):
 
     @model_validator(mode="after")
     def validate_trial_budget(self) -> Self:
-        """初期探索だけで試行を使い切らない予算を要求する"""
+        """Reserve trials beyond the initial exploration stage."""
         if self.startup_trials >= min(self.lightgbm_trials, self.mlp_trials):
             raise ValueError("startup_trials must be below each Optuna trial budget.")
         return self
 
 
 class FundamentalStudySelection(ConfigSection):
-    """外側学習期間内の時系列モデル選択条件を表す"""
+    """Specify chronological model selection within the outer training period."""
 
     inner_origin_count: PositiveInt
     inner_validation_days: PositiveInt
@@ -151,7 +151,7 @@ class FundamentalStudySelection(ConfigSection):
 
     @model_validator(mode="after")
     def validate_candidates(self) -> Self:
-        """探索順を再現できるよう候補名と数値を一意にする"""
+        """Require unique candidate names and values for reproducible search order."""
         if self.inner_origin_count < 2:
             raise ValueError("Fundamental study requires at least two inner origins.")
         if self.inner_step_days < self.inner_evaluation_days:
@@ -207,7 +207,7 @@ class FundamentalStudySelection(ConfigSection):
 
 
 class FundamentalStudyScope(ConfigSection):
-    """比較する特徴条件とモデルを表す"""
+    """Specify feature sets and models for comparison."""
 
     recipes: list[FeatureRecipeName] = Field(min_length=2)
     models: list[StudyModelName] = Field(min_length=2)
@@ -215,7 +215,9 @@ class FundamentalStudyScope(ConfigSection):
 
     @model_validator(mode="after")
     def validate_scope(self) -> Self:
-        """市場基準を必須とし、条件の重複で探索回数を水増ししない"""
+        """
+        Require the market baseline and prevent duplicate settings from inflating trial counts.
+        """
         if self.recipes[0] != "market" or len(self.recipes) != len(set(self.recipes)):
             raise ValueError("recipes must be unique and start with market.")
         if len(self.models) != len(set(self.models)):
@@ -230,7 +232,7 @@ class FundamentalStudyScope(ConfigSection):
 
 
 class FundamentalStudyInference(ConfigSection):
-    """日次損失差の移動ブロックbootstrap条件を表す"""
+    """Configure moving block bootstrap for daily loss differences."""
 
     confidence_level: Probability
     block_length_days: PositiveInt
@@ -239,7 +241,7 @@ class FundamentalStudyInference(ConfigSection):
 
     @model_validator(mode="after")
     def validate_inference(self) -> Self:
-        """両側区間と安定した再標本化回数を保証する"""
+        """Require two-sided intervals and enough resamples for stable estimation."""
         if self.confidence_level <= 0.5:
             raise ValueError("confidence_level must exceed 0.5.")
         if self.bootstrap_resamples < 1_000:
@@ -248,7 +250,7 @@ class FundamentalStudyInference(ConfigSection):
 
 
 class FundamentalStudyConfig(ConfigSection):
-    """ファンダメンタルズ増分価値分析の入力、分割、探索条件をまとめる"""
+    """Combine inputs, splits and search settings for fundamentals analysis."""
 
     analysis_id: str = Field(pattern=r"^fundamental-predictive-value(?:-optuna)?-v1$")
     database: ConfigPath
@@ -263,7 +265,7 @@ class FundamentalStudyConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_study(self) -> Self:
-        """外生系列を持つ複数起点分析として矛盾しない条件へ固定する"""
+        """Require consistent multi-origin settings with exogenous series."""
         if not self.features.include_fundamentals:
             raise ValueError("Fundamental study requires include_fundamentals=true.")
         if self.inference.block_length_days > self.window.evaluation_days:
@@ -284,7 +286,7 @@ def load_fundamental_study_config(
     *,
     verify_database: bool = True,
 ) -> FundamentalStudyConfig:
-    """TOMLを厳密に読み、相対パスと必要ならDuckDB版を検証する"""
+    """Parse TOML strictly and validate relative paths and the optional DuckDB version."""
     config_path, config = load_toml_model(
         path,
         FundamentalStudyConfig,

@@ -1,4 +1,4 @@
-"""静的分析ダッシュボードの生成コマンドを定義する"""
+"""Define commands for generating the static analysis dashboard."""
 
 from __future__ import annotations
 
@@ -14,12 +14,12 @@ logger = logging.getLogger(__name__)
 
 
 def register_commands(commands: Subparsers) -> None:
-    """固定結果から公開前確認用サイトを作るコマンドを登録する"""
+    """Register the preview site command for pinned results."""
     build = commands.add_parser(
         "build-dashboard",
-        help="固定した公開結果から静的ダッシュボードを生成する",
+        help="Generate the static dashboard from pinned public results",
     )
-    # 既定値をリポジトリ相対にそろえ、ローカルとActionsで同じ入力を使う
+    # Use repository-relative defaults to align local and Actions inputs.
     build.add_argument(
         "--result",
         type=Path,
@@ -45,7 +45,7 @@ def register_commands(commands: Subparsers) -> None:
 
     figure = commands.add_parser(
         "build-figures",
-        help="固定した公開結果から公開文書用の図を生成する",
+        help="Generate documentation figures from pinned public results",
     )
     figure.add_argument(
         "--dashboard-result",
@@ -97,7 +97,7 @@ def register_commands(commands: Subparsers) -> None:
 
 
 def _build(args: argparse.Namespace) -> int:
-    """検査済みの静的ファイルを指定先へ生成する"""
+    """Generate validated static files at the requested destination."""
     output = build_dashboard(
         args.result,
         args.eligibility,
@@ -105,12 +105,12 @@ def _build(args: argparse.Namespace) -> int:
         args.area_comparison,
         args.fundamental_value,
     )
-    logger.info("ダッシュボードを生成しました: path=%s", output)
+    logger.info("Generated dashboard: path=%s", output)
     return 0
 
 
 def _build_figures(args: argparse.Namespace) -> int:
-    """検査済みの市場、予測、リスク、TDA結果から公開文書用SVGを生成する"""
+    """Generate documentation SVGs from verified market, forecast, risk and TDA results."""
     outputs = build_publication_figures(
         args.dashboard_result,
         args.market_eda,
@@ -123,5 +123,5 @@ def _build_figures(args: argparse.Namespace) -> int:
         args.path_risk,
         args.output_dir,
     )
-    logger.info("公開文書用の図を生成しました: paths=%s", ", ".join(map(str, outputs)))
+    logger.info("Generated documentation figures: paths=%s", ", ".join(map(str, outputs)))
     return 0

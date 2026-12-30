@@ -1,4 +1,4 @@
-"""JEPX価格感応度CSVを30分単位の検査済みデータへ変換する"""
+"""Convert JEPX price sensitivity CSVs to validated half-hourly records."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ SOURCE_COLUMNS = (
 
 @dataclass(frozen=True)
 class PriceSensitivityInterval:
-    """1つの受渡コマについて基準価格と6つの仮想価格を表す"""
+    """Represent the base price and six hypothetical prices for one delivery slot."""
 
     delivery_start: datetime
     system_price_yen_per_kwh: float
@@ -43,12 +43,12 @@ class PriceSensitivityInterval:
 
 @dataclass(frozen=True)
 class PriceSensitivityTable:
-    """時系列順に並ぶJEPX価格感応度の30分値を保持する"""
+    """Store chronological half-hourly JEPX price sensitivities."""
 
     intervals: tuple[PriceSensitivityInterval, ...]
 
     def between(self, start: date, end: date) -> PriceSensitivityTable:
-        """両端を含む受渡日の範囲を返し、空の期間を拒否する"""
+        """Select inclusive delivery dates and reject empty periods."""
         selected = tuple(row for row in self.intervals if start <= row.delivery_start.date() <= end)
         if not selected:
             raise ValueError("Price-sensitivity period contains no intervals.")
@@ -56,7 +56,7 @@ class PriceSensitivityTable:
 
 
 def _price(value: str, fiscal_year: int, line: int, column: str) -> float:
-    """公式仕様の価格範囲に入る有限数だけを受理する"""
+    """Accept only finite prices within the official range."""
     try:
         number = float(value)
     except ValueError as exc:
@@ -72,7 +72,7 @@ def parse_price_sensitivity_csv(
     encoding: str = "cp932",
     source_end: date | None = None,
 ) -> PriceSensitivityTable:
-    """列構成、価格、順序、年度内の48コマを検査して読み込む"""
+    """Check columns, prices, order and fiscal-year coverage of 48 daily slots."""
     try:
         text = payload.decode(encoding, errors="strict")
     except UnicodeError as exc:
@@ -103,7 +103,7 @@ def parse_price_sensitivity_csv(
                 for column, value in zip(SOURCE_COLUMNS[2:], row[2:], strict=True)
             ]
             midnight = datetime.combine(day, time(), JST)
-            # 公表時刻は記録されていないため、当日中という公式説明の上限を仮定する
+            # Without publication timestamps, use the upper bound of the stated same-day window.
             intervals.append(
                 PriceSensitivityInterval(
                     delivery_start=midnight + timedelta(minutes=(code - 1) * 30),
@@ -127,7 +127,7 @@ def parse_price_sensitivity_csv(
 def load_price_sensitivity(
     config: PriceSensitivityDataConfig,
 ) -> tuple[PriceSensitivityTable, list[SourceRecord]]:
-    """取得済みの固定入力を変更せず、年度を連結して読み込む"""
+    """Concatenate fiscal years without changing pinned inputs."""
     intervals: list[PriceSensitivityInterval] = []
     records: list[SourceRecord] = []
     for year in config.fiscal_years:
@@ -135,9 +135,7 @@ def load_price_sensitivity(
         try:
             payload = (config.raw_dir / filename).read_bytes()
         except OSError as exc:
-            raise DataError(
-                f"{filename}を読めません。先に取得コマンドを実行してください。"
-            ) from exc
+            raise DataError(f"Cannot read {filename}. Run the download command first.") from exc
         snapshot, digest = verify_jepx_payload(payload, config, year, filename)
         end = config.source_end if year == config.fiscal_years[-1] else None
         annual = parse_price_sensitivity_csv(snapshot, year, config.encoding, end)

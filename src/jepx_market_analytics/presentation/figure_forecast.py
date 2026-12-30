@@ -1,4 +1,4 @@
-"""翌日価格予測のファンダメンタルズ追加比較を固定図へ変換する"""
+"""Plot the effect of adding fundamentals to day-ahead forecasts."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _model_ratios(
     result: DashboardResult,
     models: tuple[str, ...],
 ) -> tuple[list[str], list[float], list[float]]:
-    """基本特徴に対するファンダメンタルズ追加後のMAE比をそろえる"""
+    """Align MAE ratios for additional fundamentals relative to base features."""
     metrics: dict[str, float] = {
         row.model_name: row.mae_yen_per_kwh for row in result.forecast.metrics
     }
@@ -54,7 +54,7 @@ def _draw_ratios(
     panel_label: str,
     title: str,
 ) -> None:
-    """同一モデル内のMAE比を共通尺度で示す"""
+    """Show MAE ratios on a common scale within each model."""
     positions = np.arange(len(labels))
     ax.hlines(positions, 1, ratios, color=LIGHT_REFERENCE, linewidth=1.5, zorder=1)
     ax.scatter(
@@ -98,7 +98,7 @@ def _draw_ratios(
 
 
 def build_forecast_feature_figure(result_path: Path, output_path: Path) -> Path:
-    """市場履歴に対するファンダメンタルズ追加後のMAE比をSVGへ描く"""
+    """Plot MAE with fundamentals relative to market history in SVG."""
     result = DashboardResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     linear_and_tree = _model_ratios(result, ("ridge", "lightgbm"))
     neural_network = _model_ratios(result, ("mlp",))

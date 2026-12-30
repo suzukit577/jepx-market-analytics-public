@@ -1,4 +1,4 @@
-"""複数世代の成果物からrunを代表するmetadataを選ぶ"""
+"""Choose representative run metadata across artifact generations."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ GIT_COMMIT_PATTERN = re.compile(r"^[0-9a-fA-F]{7,64}$")
 
 
 def _metadata_value(documents: Sequence[Document], names: Sequence[str]) -> object | None:
-    """文書を渡された順に調べ、各文書で候補名の順に検索して最初に一致した値を返す"""
+    """Check documents in order and return the first value matching a candidate name."""
     for document in documents:
         flattened = flatten_document(document)
         for name in names:
@@ -30,7 +30,7 @@ def _metadata_value(documents: Sequence[Document], names: Sequence[str]) -> obje
 
 
 def metadata_text(documents: Sequence[Document], names: Sequence[str]) -> str | None:
-    """端末の絶対パスではない文字列metadataだけを返す"""
+    """Return string metadata excluding absolute machine paths."""
     value = _metadata_value(documents, names)
     if not isinstance(value, str) or is_absolute_local_path(value):
         return None
@@ -38,7 +38,7 @@ def metadata_text(documents: Sequence[Document], names: Sequence[str]) -> str | 
 
 
 def metadata_sha256(documents: Sequence[Document], names: Sequence[str]) -> str | None:
-    """文書の順、次に候補名の順で検索し、SHA-256 の形式に合う最初の値を返す"""
+    """Search documents then candidate names for the first valid SHA-256 digest."""
     for document in documents:
         flattened = flatten_document(document)
         for name in names:
@@ -53,13 +53,13 @@ def metadata_sha256(documents: Sequence[Document], names: Sequence[str]) -> str 
 
 
 def metadata_boolean(documents: Sequence[Document], names: Sequence[str]) -> bool | None:
-    """曖昧な文字列変換をせず、既存metadataの真偽値だけを返す"""
+    """Return only booleans already present in metadata without coercing strings."""
     value = _metadata_value(documents, names)
     return value if isinstance(value, bool) else None
 
 
 def metadata_integer(documents: Sequence[Document], names: Sequence[str]) -> int | None:
-    """seedとして意味が変わらない整数値だけを返す"""
+    """Return only integer values that preserve seed semantics."""
     value = _metadata_value(documents, names)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -68,7 +68,7 @@ def metadata_integer(documents: Sequence[Document], names: Sequence[str]) -> int
 
 
 def metadata_date(documents: Sequence[Document], names: Sequence[str]) -> date | None:
-    """評価または受渡期間をDATEへそろえ、不明な形式は推測しない"""
+    """Normalize evaluation or delivery dates to DATE and leave unknown formats unresolved."""
     value = _metadata_value(documents, names)
     if isinstance(value, datetime):
         return value.date()
@@ -83,7 +83,7 @@ def metadata_date(documents: Sequence[Document], names: Sequence[str]) -> date |
 
 
 def source_digest(environment: Document | None) -> str | None:
-    """全Python source hashを順序非依存の1つのcode digestへ集約する"""
+    """Combine Python source hashes into an order-independent code digest."""
     if environment is None:
         return None
     source_hashes = environment.get("package_source_sha256")
@@ -101,7 +101,7 @@ def source_digest(environment: Document | None) -> str | None:
         return None
     digest = hashlib.sha256()
     for name, source_sha256 in normalized:
-        # 区切りを入れ、ファイル名とhashの連結位置が異なる組合せの衝突を防ぐ
+        # Delimit filenames and hashes to distinguish concatenations with different boundaries.
         digest.update(name.encode("utf-8"))
         digest.update(b"\0")
         digest.update(source_sha256.encode("ascii"))
@@ -110,12 +110,12 @@ def source_digest(environment: Document | None) -> str | None:
 
 
 def valid_git_commit(value: str | None) -> str | None:
-    """既存metadataにあるGit commitだけを検証し、Git自体は呼び出さない"""
+    """Validate recorded commit IDs without invoking Git."""
     return value if value is not None and GIT_COMMIT_PATTERN.fullmatch(value) else None
 
 
 def run_type(run_id: str, manifest: Document | None) -> str:
-    """明示された分析・構築IDを優先し、旧manifestだけ名前から補う"""
+    """Prefer explicit analysis or build IDs. Infer IDs from names only for legacy manifests."""
     if manifest is not None:
         for field in ("analysis_id", "build_id", "experiment_id"):
             value = manifest.get(field)
@@ -126,6 +126,6 @@ def run_type(run_id: str, manifest: Document | None) -> str:
 
 
 def status_detail(defects: Sequence[str]) -> str | None:
-    """端末パスを含まない短い理由へ重複した検査結果をまとめる"""
+    """Deduplicate findings into short reasons free of machine paths."""
     unique = tuple(dict.fromkeys(defects))
     return "; ".join(unique[:20]) if unique else None

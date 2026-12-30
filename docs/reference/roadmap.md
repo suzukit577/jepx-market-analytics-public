@@ -8,7 +8,7 @@ Updated 2026-12-27
 
 ## Current status
 
-The [working instructions](../../AGENTS.md#python) are available in both languages. The Python comment and docstring migration still requires translating the source and tests and switching the language checks together.
+The [Python instructions](../../AGENTS.md#python) and their Japanese edition describe the same checks. Run `make validate-code-language` for docstrings and comments. The CLI integration tests cover English help and status messages.
 
 The code can retrieve all JEPX market series and bid curves cleared for public analysis, OCCTO supply and demand, generation, reserve margins and grid constraints across 10 areas, observations at 10 representative weather stations and forecasts with issue times, and Ministry of Finance fuel imports. The core and extended warehouses are separate. Contracts cover Raw, Bronze, Silver, Reference, Gold and analysis artifacts. Additional Raw files do not enter existing results implicitly. Only studies with a defined Silver contract for information timing can use them.
 

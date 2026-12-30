@@ -1,4 +1,4 @@
-"""日次曲線のcubical PH、正規化、diagram距離を検査する"""
+"""Test daily cubical PH, normalization and diagram distances."""
 
 from datetime import date
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.topology.distance import bottleneck_distance, find_si
 
 
 def test_single_and_double_peak_curves_have_expected_components() -> None:
-    """単峰と双峰の合成曲線が、山に対応する1個と2個の長寿命点を持つ"""
+    """Expect one and two persistent peak points on synthetic single- and double-peak curves."""
     single = daily_curve_topology(np.asarray([0.0, 1.0, 3.0, 1.0, 0.0]), "raw")
     double = daily_curve_topology(np.asarray([0.0, 3.0, 0.0, 3.0, 0.0]), "raw")
 
@@ -19,7 +19,7 @@ def test_single_and_double_peak_curves_have_expected_components() -> None:
 
 
 def test_long_lived_peak_survives_small_noise() -> None:
-    """小さい価格ノイズを加えても、主要な山の寿命が維持される"""
+    """Preserve the main peak lifetime under small price perturbations."""
     curve = np.asarray([0.0, 1.0, 3.0, 1.0, 0.0])
     noisy = curve + np.asarray([0.02, -0.03, 0.04, -0.01, 0.01])
 
@@ -31,7 +31,7 @@ def test_long_lived_peak_survives_small_noise() -> None:
 
 
 def test_zscore_removes_affine_price_level() -> None:
-    """形状検索の既定前処理では、正の尺度と水準の違いを除く"""
+    """Remove positive scale and level differences in default shape search preprocessing."""
     curve = np.asarray([1.0, 2.0, 5.0, 2.0, 1.0])
 
     np.testing.assert_allclose(
@@ -41,7 +41,7 @@ def test_zscore_removes_affine_price_level() -> None:
 
 
 def test_similar_days_excludes_query_and_orders_distance() -> None:
-    """類似日検索が照会日を除き、谷と山の合成距離で昇順に並べる"""
+    """Exclude the query day and sort by increasing combined valley and peak distance."""
     first = date(2026, 1, 1)
     second = date(2026, 1, 2)
     third = date(2026, 1, 3)

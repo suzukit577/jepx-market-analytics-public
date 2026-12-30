@@ -1,1 +1,1 @@
-"""静的ダッシュボードを構成するHTML、CSS、JavaScriptを保持する"""
+"""Store HTML, CSS and JavaScript for the static dashboard."""

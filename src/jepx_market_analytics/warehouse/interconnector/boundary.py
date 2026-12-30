@@ -1,4 +1,4 @@
-"""検査済みの連系線方向定義をDuckDBのReference層へ保存する"""
+"""Store validated interconnector directions in the DuckDB Reference layer."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.warehouse.interconnector.mapping_config import (
 
 
 def append_interconnector_boundaries(path: Path, config: InterconnectorMappingConfig) -> None:
-    """1行一境界と1行一境界側エリアの参照テーブルを作る"""
+    """Create reference tables by boundary and by area on each boundary side."""
     query_create_boundary = """
         CREATE TABLE reference.interconnector_boundary (
             interconnector_code VARCHAR PRIMARY KEY
@@ -81,7 +81,7 @@ def append_interconnector_boundaries(path: Path, config: InterconnectorMappingCo
     with duckdb.connect(str(path)) as connection:
         connection.execute(query_begin)
         try:
-            # 2つの表は同じ設定の別表現なので、常に一緒に公開する
+            # Publish both tables together because they represent the same configuration.
             connection.execute(query_create_boundary)
             connection.execute(query_create_area)
             connection.executemany(query_insert_boundary, boundary_rows)

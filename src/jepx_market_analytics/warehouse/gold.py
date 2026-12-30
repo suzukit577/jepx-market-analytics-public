@@ -1,4 +1,4 @@
-"""ローカル利用の停止情報と任意のエリア需給からGoldビューを作る"""
+"""Build Gold views from local outage data and optional area balances."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import duckdb
 
 
 def create_gold_views(path: Path, *, include_area_energy: bool = False) -> None:
-    """停止情報の改訂を解決し、設定時だけエリア需給の日次ビューも作る"""
+    """Resolve outage revisions and create daily area balance views only when configured."""
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
     query_rollback = "ROLLBACK;"
@@ -109,7 +109,7 @@ def create_gold_views(path: Path, *, include_area_energy: bool = False) -> None:
     connection = duckdb.connect(str(path))
     try:
         connection.execute(query_begin)
-        # ビューにすることで全ての改訂をSilverへ残し、Goldをいつでも再生成できるようにする
+        # Views keep all revisions in Silver and allow Gold to be rebuilt.
         connection.execute(query_latest_outage)
         connection.execute(query_daily_outage_start)
         if include_area_energy:

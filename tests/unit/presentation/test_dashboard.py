@@ -1,4 +1,4 @@
-"""公開用ダッシュボードの入力契約と生成物を検査する"""
+"""Validate public dashboard inputs and generated files."""
 
 import csv
 import hashlib
@@ -39,7 +39,7 @@ FORECAST_CONFIG = ROOT / "configs" / "forecast.toml"
 
 @pytest.mark.parametrize("model_name", ["catboost", "gru", "tcn", "transformer"])
 def test_presentation_contract_rejects_retired_forecast_models(model_name: str) -> None:
-    """公開表示へ現行候補から外したモデルを再混入させない"""
+    """Prevent removed candidate models from reappearing on the dashboard."""
     common = {
         "model_name": model_name,
         "mae_yen_per_kwh": 1.0,
@@ -323,7 +323,7 @@ def test_dashboard_build_is_self_contained_and_public_safe(tmp_path: Path) -> No
 
 
 def test_dashboard_refuses_to_replace_unowned_directory(tmp_path: Path) -> None:
-    """誤指定した既存directoryをダッシュボード出力で削除しない"""
+    """Protect an unrelated existing directory mistakenly chosen for dashboard output."""
     output = tmp_path / "documents"
     output.mkdir()
     protected = output / "report.md"
@@ -336,7 +336,7 @@ def test_dashboard_refuses_to_replace_unowned_directory(tmp_path: Path) -> None:
 
 
 def test_dashboard_interconnector_values_match_fixed_results() -> None:
-    """表示用の境界値と入力ファイルのハッシュが固定結果へ一致する"""
+    """Match display boundaries and input hashes to pinned results."""
     result = DashboardResult.model_validate_json(RESULT.read_text(encoding="utf-8"))
     provenance = result.provenance
     assert (
@@ -386,7 +386,7 @@ def test_dashboard_interconnector_values_match_fixed_results() -> None:
 
 
 def test_area_comparison_result_covers_nine_areas_and_pinned_configs() -> None:
-    """全国比較の公開結果が対象組合せと参照設定へ一致する"""
+    """Match the national comparison to required combinations and reference settings."""
     result = AreaComparisonResult.model_validate_json(AREA_COMPARISON.read_text(encoding="utf-8"))
 
     assert len(result.descriptions) == 9
@@ -404,7 +404,7 @@ def test_area_comparison_result_covers_nine_areas_and_pinned_configs() -> None:
 
 
 def test_cost_comparison_matches_archived_study(tmp_path: Path) -> None:
-    """共通日で評価した価格と購入費の比較を保存済みの集計と照合する"""
+    """Compare price and purchase costs on shared dates against saved aggregates."""
     methods = json.loads(RESULT.with_name("forecast-risk-v1.json").read_text())["methods"]
     site = build_dashboard(RESULT, ELIGIBILITY, tmp_path / "site", AREA_COMPARISON)
     html = (site / "index.html").read_text()

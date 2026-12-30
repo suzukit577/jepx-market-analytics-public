@@ -1,4 +1,4 @@
-"""実験指標の対応付けと差分規約を確認する"""
+"""Verify metric matching and difference conventions."""
 
 import pytest
 

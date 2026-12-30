@@ -1,4 +1,4 @@
-"""東京エリア需給を模した、実行ごとに変わらないテスト用ZIPを作る"""
+"""Create a deterministic ZIP mimicking Tokyo area supply and demand."""
 
 import csv
 import io
@@ -10,7 +10,7 @@ TOKENS = ("BGKEI", "JISEKI", "YOSOKU")
 
 
 def _daily_csv(day: date, token: str, *, bad_clock: bool = False) -> bytes:
-    """実データを含めず、公式CSVにある二通りのヘッダー表記を再現する"""
+    """Reproduce two official header formats without real records."""
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     if token == "JISEKI":
@@ -67,7 +67,7 @@ def _daily_csv(day: date, token: str, *, bad_clock: bool = False) -> bytes:
 def make_area_energy_zip(
     year_month: str = "202402", *, missing_member: bool = False, bad_clock: bool = False
 ) -> bytes:
-    """月内の全日について3系列が揃ったテスト用ZIPを返す"""
+    """Generate a ZIP with all three series for each day of the month."""
     year, month = int(year_month[:4]), int(year_month[4:])
     output = io.BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:

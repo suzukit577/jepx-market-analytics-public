@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流実績の月次ファイルを固定版として読み込む"""
+"""Load pinned monthly OCCTO interconnector flow files."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.data.interconnector_contracts import InterconnectorFl
 
 @dataclass(frozen=True)
 class InterconnectorSourceRecord:
-    """OCCTOの月次入力バイト列を取得時刻と行数へ対応付ける"""
+    """Associate monthly OCCTO bytes with retrieval times and row counts."""
 
     period: str
     filename: str
@@ -32,7 +32,7 @@ class InterconnectorSourceRecord:
 
 
 def month_bounds(month: str, config: InterconnectorDataConfig) -> tuple[date, date]:
-    """設定全体の両端で切った1つの暦月範囲を返す"""
+    """Clip a calendar month to the configured date range."""
     year, month_number = (int(part) for part in month.split("-", maxsplit=1))
     first = date(year, month_number, 1)
     last = date(year, month_number, monthrange(year, month_number)[1])
@@ -40,7 +40,7 @@ def month_bounds(month: str, config: InterconnectorDataConfig) -> tuple[date, da
 
 
 def _downloaded_at(path: Path) -> str | None:
-    """取得manifestが持つ時刻だけを読み、欠落時は推定しない"""
+    """Read retrieval times only from the manifest. Never infer missing times."""
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -54,16 +54,14 @@ def _downloaded_at(path: Path) -> str | None:
 def iter_interconnector_snapshots(
     config: InterconnectorDataConfig,
 ) -> Iterator[tuple[InterconnectorFlowTable, InterconnectorSourceRecord]]:
-    """固定した月次入力を一度に一ファイルだけ読み、ハッシュと形式を検査する"""
+    """Check hashes and formats one pinned monthly input at a time."""
     for month, expected_hash in sorted(config.expected_sha256.items()):
         filename = config.filename(month)
         path = config.raw_dir / filename
         try:
             payload = path.read_bytes()
         except OSError as exc:
-            raise DataError(
-                f"{filename}を読めません。先に取得コマンドを実行してください。"
-            ) from exc
+            raise DataError(f"Cannot read {filename}. Run the download command first.") from exc
         digest = verify_hash(payload, expected_hash, filename)
         start, end = month_bounds(month, config)
         table = parse_interconnector_csv(

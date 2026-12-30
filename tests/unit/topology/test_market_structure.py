@@ -1,4 +1,4 @@
-"""エリア相関距離のRips H0と欠損扱いを検査する"""
+"""Test Rips H0 and missing values for area correlation distances."""
 
 from datetime import date
 
@@ -8,7 +8,7 @@ from jepx_market_analytics.topology.market_structure import summarize_market_str
 
 
 def test_correlated_pair_merges_before_independent_area() -> None:
-    """よく連動する二エリアが先に結合し、独立系列が最も孤立する"""
+    """Merge two correlated areas first and identify the independent series as most isolated."""
     base = np.linspace(-1.0, 1.0, 200)
     rng = np.random.default_rng(577)
     prices = np.column_stack(
@@ -27,7 +27,9 @@ def test_correlated_pair_merges_before_independent_area() -> None:
 
 
 def test_constant_area_marks_period_invalid() -> None:
-    """相関が定義できない定数列を補完せず、期間全体を無効として残す"""
+    """
+    Mark the entire period invalid for undefined constant-column correlations without imputation.
+    """
     prices = np.column_stack((np.arange(20, dtype=np.float64), np.ones(20)))
 
     summary, edges = summarize_market_structure(date(2026, 1, 1), prices, ("moving", "constant"))

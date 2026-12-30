@@ -1,4 +1,4 @@
-"""固定したJEPX市場の記述分析仕様を読み込む"""
+"""Load the pinned JEPX descriptive analysis specification."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
 
 
 class MarketAnalysisSettings(ConfigSection):
-    """閉じた受渡期間とエリア価格分離の数値許容幅を表す"""
+    """Specify inclusive delivery dates and the numerical tolerance for price separation."""
 
     delivery_start: IsoDate
     delivery_end: IsoDate
@@ -52,14 +52,14 @@ class MarketAnalysisSettings(ConfigSection):
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
-        """両端を含む空でない分析期間を要求する"""
+        """Require a nonempty inclusive analysis period."""
         if self.delivery_start > self.delivery_end:
             raise ValueError("delivery_start must not follow delivery_end.")
         return self
 
 
 class WarehouseConfig(ConfigSection):
-    """固定した入力データと、市場分析結果の保存先を表す"""
+    """Specify pinned inputs and the market analysis destination."""
 
     build_id: Literal["warehouse-baseline-v1"]
     jepx_source_config: ConfigPath
@@ -78,7 +78,7 @@ class WarehouseConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_optional_area_energy(self) -> Self:
-        """ローカル入力の設定パスとハッシュを片方だけ指定する状態を拒否する"""
+        """Require the local configuration path and hash together."""
         configured = self.area_energy_source_config is not None
         hashed = self.area_energy_source_config_sha256 is not None
         if configured != hashed:
@@ -89,10 +89,10 @@ class WarehouseConfig(ConfigSection):
 
 
 def load_warehouse_config(path: Path) -> WarehouseConfig:
-    """TOMLを厳密に検査し、設定ファイルの場所を基準に相対パスを解決する"""
+    """Validate TOML strictly and resolve relative paths from the configuration location."""
     config_path, config = load_toml_model(path, WarehouseConfig, label="market")
     base = config_path.parent
-    # 設定ファイルを基準に解決し、コマンドを実行したディレクトリによる違いをなくす
+    # Resolve paths relative to the configuration regardless of the launch directory.
     config.jepx_source_config = (base / config.jepx_source_config).resolve()
     config.price_sensitivity_source_config = (
         base / config.price_sensitivity_source_config
@@ -107,7 +107,7 @@ def load_warehouse_config(path: Path) -> WarehouseConfig:
 
 
 def load_market_source(config: WarehouseConfig) -> JepxSourceConfig:
-    """JEPX入力設定を検証し、取得期間が分析期間を含むことを確認する"""
+    """Check JEPX input settings and acquisition coverage of the analysis period."""
     source_path = config.jepx_source_config
     actual_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
     if actual_hash != config.source_config_sha256:
@@ -125,7 +125,7 @@ def load_market_source(config: WarehouseConfig) -> JepxSourceConfig:
 def load_market_price_sensitivity_source(
     config: WarehouseConfig,
 ) -> PriceSensitivitySourceConfig:
-    """価格感応度設定のハッシュと、分析期間を含む固定範囲を確認する"""
+    """Check the sensitivity configuration hash and pinned coverage of the analysis period."""
     source_path = config.price_sensitivity_source_config
     actual_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
     if actual_hash != config.price_sensitivity_source_config_sha256:
@@ -141,7 +141,7 @@ def load_market_price_sensitivity_source(
 
 
 def load_market_area_energy_source(config: WarehouseConfig) -> AreaEnergySourceConfig:
-    """任意のローカル需給入力について、ハッシュと分析期間を確認する"""
+    """Validate the hash and period of optional local balance inputs."""
     source_path = config.area_energy_source_config
     expected_hash = config.area_energy_source_config_sha256
     if source_path is None or expected_hash is None:
@@ -161,7 +161,7 @@ def load_market_area_energy_source(config: WarehouseConfig) -> AreaEnergySourceC
 
 
 def load_market_interconnector_source(config: WarehouseConfig) -> InterconnectorSourceConfig:
-    """連系線入力設定のハッシュを照合し、分析期間との重なりを確認する"""
+    """Check the interconnector configuration hash and overlap with the analysis period."""
     source_path = config.interconnector_source_config
     actual_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
     if actual_hash != config.interconnector_source_config_sha256:
@@ -179,7 +179,7 @@ def load_market_interconnector_source(config: WarehouseConfig) -> Interconnector
 def load_market_interconnector_mapping(
     config: WarehouseConfig,
 ) -> InterconnectorMappingConfig:
-    """連系線方向設定のハッシュを照合して読み込む"""
+    """Check the interconnector direction configuration hash before loading it."""
     mapping_path = config.interconnector_mapping_config
     actual_hash = hashlib.sha256(mapping_path.read_bytes()).hexdigest()
     if actual_hash != config.interconnector_mapping_config_sha256:

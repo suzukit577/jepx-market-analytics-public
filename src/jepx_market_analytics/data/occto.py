@@ -1,4 +1,4 @@
-"""OCCTO公式の情報ダウンロード画面から月次CSVを取得する"""
+"""Fetch monthly CSVs from the official OCCTO download page."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ SCREEN_ENTRY_URL = f"{SCREEN_URL}?fwExtention.pathInfo=CF01S010C"
 MAX_DOWNLOAD_ROWS = 150_000
 REQUEST_TIMEOUT_SECONDS = 180
 
-# この名称はCSVの設備名ではなく、一括画面が選択内容の確認表示に使う区間名である
+# This section name appears in the bulk selection summary. Equipment names come from the CSV.
 AREA_SELECTIONS = {
     "01": "hkd",
     "02": "thk",
@@ -85,17 +85,17 @@ SELECTION_LABELS = {
 
 @dataclass(frozen=True)
 class OcctoDownload:
-    """公式画面から返されたCSVバイト列と監査対象ヘッダーを保持する"""
+    """Store CSV bytes and headers used for auditing."""
 
     payload: bytes
     response_headers: dict[str, str | None]
 
 
 class OcctoBulkClient:
-    """認証不要の公式画面が要求するセッションと画面トークンを管理する"""
+    """Manage the session and page token required by the public form."""
 
     def __init__(self, request_delay_seconds: float = 1.0) -> None:
-        """Cookieをメモリ内だけに保持する公開画面用openerを初期化する"""
+        """Initialize an opener with cookies held only in memory."""
         if request_delay_seconds < 1.0:
             raise ValueError("OCCTO bulk-download requests require at least one second delay.")
         self._opener = build_opener(HTTPCookieProcessor(CookieJar()))
@@ -105,14 +105,14 @@ class OcctoBulkClient:
 
     @staticmethod
     def _headers(accept: str, *, ajax: bool = False) -> dict[str, str]:
-        """取得者識別、参照元、期待形式とAjax識別子を組み立てる"""
+        """Assemble client identification, referrer, expected format and Ajax headers."""
         headers = {**public_data_headers(accept), "Referer": SOURCE_PAGE}
         if ajax:
             headers["sdReqType"] = "AJAX"
         return headers
 
     def _read(self, request: Request) -> tuple[bytes, dict[str, str | None]]:
-        """要求間隔を守り、一時的な通信失敗を再試行して本文とheaderを返す"""
+        """Space requests, retry transient network failures and return the body and headers."""
         for attempt in range(3):
             remaining = self._request_delay_seconds - (time.monotonic() - self._last_request_at)
             if remaining > 0.0:
@@ -142,7 +142,7 @@ class OcctoBulkClient:
         raise AssertionError("OCCTO retry loop terminated without a response or exception.")
 
     def open(self) -> None:
-        """公開メニューを経て一括画面を開き、選択肢とトークンを初期化する"""
+        """Open the bulk form via the public menu to initialize options and tokens."""
         login = Request(LOGIN_URL, headers=self._headers("text/html"), method="GET")
         self._read(login)
         screen = Request(
@@ -156,13 +156,13 @@ class OcctoBulkClient:
         self._ajax("reference", "initDisplay")
 
     def _require_state(self) -> OcctoFormState:
-        """画面を開く前の取得要求を明示的なエラーにする"""
+        """Reject requests made before opening the form."""
         if self._state is None:
             raise DataError("OCCTO bulk-download screen is not initialized.")
         return self._state
 
     def _ajax(self, action: str, sub_action: str) -> None:
-        """画面状態を送信し、サーバー検証後の状態へ更新する"""
+        """Submit form state and apply the server-validated response."""
         state = self._require_state()
         state.set_action(action, sub_action)
         request = Request(
@@ -178,7 +178,7 @@ class OcctoBulkClient:
         state.merge_json(payload)
 
     def _select(self, start: date, end: date, codes: tuple[str, ...]) -> None:
-        """潮流実績、閉じた日付範囲、対象連系線だけを送信対象にする"""
+        """Select only observed flows, an inclusive date range and target interconnectors."""
         state = self._require_state()
         selected = {"rklDataKnd": "11"}
         selected.update({f"rkl{int(code)}": code for code in codes})
@@ -193,7 +193,7 @@ class OcctoBulkClient:
         )
 
     def _select_area_demand(self, start: date, end: date, area_codes: tuple[str, ...]) -> None:
-        """需要実績、閉じた日付範囲、対象エリアだけを送信対象にする"""
+        """Select only observed demand, an inclusive date range and target areas."""
         self._select_area_data("12", start, end, area_codes)
 
     def _select_area_data(
@@ -203,7 +203,7 @@ class OcctoBulkClient:
         end: date,
         area_codes: tuple[str, ...],
     ) -> None:
-        """指定したエリア情報、閉じた日付範囲、対象エリアだけを送信対象にする"""
+        """Select only the requested area information, inclusive dates and target areas."""
         state = self._require_state()
         selected = {"areaDataKnd": data_kind}
         selected.update({AREA_SELECTIONS[code]: code for code in area_codes})
@@ -223,7 +223,9 @@ class OcctoBulkClient:
         end: date,
         codes: tuple[str, ...],
     ) -> None:
-        """指定した連系線情報、閉じた日付範囲、対象区間だけを送信対象にする"""
+        """
+        Select only the requested interconnector information, inclusive dates and target sections.
+        """
         state = self._require_state()
         selected = {"rklDataKnd": data_kind}
         selected.update({f"rkl{int(code)}": code for code in codes})
@@ -238,7 +240,7 @@ class OcctoBulkClient:
         )
 
     def _download_selected(self, select: Callable[[], None], label: str) -> OcctoDownload:
-        """選択内容を画面で検証してから同じセッションのCSVを取得する"""
+        """Validate selections on the form before downloading the CSV in the same session."""
         select()
         self._ajax("reference", "print")
         select()
@@ -268,7 +270,10 @@ class OcctoBulkClient:
         end: date,
         area_codes: tuple[str, ...],
     ) -> OcctoDownload:
-        """需給見通し、予備率、系統制約など指定したエリア情報をCSVで取得する"""
+        """
+        Fetch area data such as supply and demand forecasts, reserve margins and grid constraints as
+        CSV.
+        """
         if start > end:
             raise ValueError("OCCTO area-data dates must be ordered.")
         if data_kind not in AREA_DATA_KINDS:
@@ -288,7 +293,10 @@ class OcctoBulkClient:
         end: date,
         codes: tuple[str, ...],
     ) -> OcctoDownload:
-        """空容量計画や受付停止など指定した連系線情報をCSVで取得する"""
+        """
+        Fetch interconnector data such as available capacity plans and application suspensions as
+        CSV.
+        """
         if start > end:
             raise ValueError("OCCTO interconnector-data dates must be ordered.")
         if data_kind not in INTERCONNECTOR_DATA_KINDS:
@@ -306,7 +314,7 @@ class OcctoBulkClient:
     def download_area_demand(
         self, start: date, end: date, area_codes: tuple[str, ...]
     ) -> OcctoDownload:
-        """同じ暦月のエリア需要実績を1つの時間値CSVとして取得する"""
+        """Download one CSV of hourly area demand within a calendar month."""
         if start > end or (start.year, start.month) != (end.year, end.month):
             raise ValueError("OCCTO demand request must stay inside one calendar month.")
         unknown = set(area_codes) - AREA_SELECTIONS.keys()
@@ -323,7 +331,7 @@ class OcctoBulkClient:
         end: date,
         codes: tuple[str, ...],
     ) -> OcctoDownload:
-        """同じ暦月の潮流実績を、15万件上限内の1つのCSVとして取得する"""
+        """Download one monthly flow CSV within the 150,000-row limit."""
         if start > end or (start.year, start.month) != (end.year, end.month):
             raise ValueError("OCCTO bulk request must stay inside one calendar month.")
         unknown = set(codes) - SELECTION_LABELS.keys()

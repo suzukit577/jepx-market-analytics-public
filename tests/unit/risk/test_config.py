@@ -1,4 +1,4 @@
-"""リスク設定が入力、因子、線形エクスポージャー係数、期間を固定することを検証する"""
+"""Verify risk settings pin inputs, factors, linear exposures and periods."""
 
 from pathlib import Path
 
@@ -44,7 +44,7 @@ def test_rejects_changed_source_configuration(risk_config_path: Path) -> None:
 def test_rejects_backtest_time_blocks_other_than_six_hours(
     risk_backtest_config_path: Path,
 ) -> None:
-    """予測条件と診断区分が異なる時間幅になる設定を拒否する"""
+    """Reject inconsistent time bands in forecast conditions and diagnostics."""
     text = risk_backtest_config_path.read_text(encoding="utf-8")
     risk_backtest_config_path.write_text(
         text.replace("time_block_hours = 6", "time_block_hours = 4"),
@@ -57,7 +57,7 @@ def test_rejects_backtest_time_blocks_other_than_six_hours(
 def test_rejects_filtered_initialization_outside_estimation_window(
     risk_backtest_config_path: Path,
 ) -> None:
-    """EWMA初期化期間が推定窓全体を占める設定を拒否する"""
+    """Reject EWMA initialization spanning the entire estimation window."""
     text = risk_backtest_config_path.read_text(encoding="utf-8")
     risk_backtest_config_path.write_text(
         text.replace("initialization_days = 30", "initialization_days = 364"),

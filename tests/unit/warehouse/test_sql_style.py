@@ -1,4 +1,4 @@
-"""埋め込みSQLの変数、終端、列指定、動的補間を検査する"""
+"""Check embedded SQL names, termination, explicit columns and dynamic interpolation."""
 
 from __future__ import annotations
 
@@ -22,13 +22,13 @@ ORDER_BY_CLAUSE = re.compile(
 
 
 def test_sql_contract_discovers_repository_sources() -> None:
-    """誤った探索起点でSQL検査が空になる回帰を防ぐ"""
+    """Prevent an incorrect scan root from silently skipping all SQL checks."""
     assert ROOT.joinpath("pyproject.toml").is_file()
     assert any(path.is_relative_to(ROOT / "src") for path in SQL_FILES)
 
 
 def _query_assignments() -> Iterator[tuple[Path, ast.Assign | ast.AnnAssign, ast.expr | None]]:
-    """queryで始まる変数への代入を、ファイル位置と一緒に返す"""
+    """Return assignments to names starting with query and their file locations."""
     for path in sorted(SQL_FILES):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -38,13 +38,13 @@ def _query_assignments() -> Iterator[tuple[Path, ast.Assign | ast.AnnAssign, ast
             is_query_name = any(
                 isinstance(target, ast.Name) and target.id.startswith("query") for target in targets
             )
-            # query_count等の業務変数は対象外とし、静的なSQL文字列だけを検査する
+            # Check only static SQL strings and ignore unrelated variables such as query_count.
             if is_query_name and _sql_text(node.value) is not None:
                 yield path, node, node.value
 
 
 def _sql_text(node: ast.expr | None) -> str | None:
-    """静的文字列と、補間位置を除いたf-stringからSQL本文を取り出す"""
+    """Extract static SQL text and literal portions of f-strings."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.JoinedStr):
@@ -53,7 +53,7 @@ def _sql_text(node: ast.expr | None) -> str | None:
 
 
 def _unsafe_fstring_fields(node: ast.expr | None) -> list[str]:
-    """プレースホルダーと検査済みSQLリテラル以外のf-string補間を返す"""
+    """Find f-string expressions beyond placeholders and verified SQL literals."""
     if not isinstance(node, ast.JoinedStr):
         return []
     fields: list[str] = []
@@ -69,7 +69,7 @@ def _unsafe_fstring_fields(node: ast.expr | None) -> list[str]:
 
 
 def test_embedded_sql_uses_named_query_variables() -> None:
-    """executeへのSQL直書きを拒否し、実行するSQLの役割を変数名に残す"""
+    """Require named SQL variables that identify each query's role before execute."""
     problems: list[str] = []
     for path in sorted(SQL_FILES):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -85,7 +85,7 @@ def test_embedded_sql_uses_named_query_variables() -> None:
 
 
 def test_query_variables_contain_a_terminated_sql_string() -> None:
-    """query変数には、セミコロンで終わる1つのSQL文字列だけを許可する"""
+    """Allow only one semicolon-terminated SQL statement per query variable."""
     problems: list[str] = []
     for path, node, value in _query_assignments():
         sql = _sql_text(value)
@@ -95,7 +95,7 @@ def test_query_variables_contain_a_terminated_sql_string() -> None:
 
 
 def test_select_lists_columns_explicitly() -> None:
-    """入力列の追加で出力契約が変わらないよう、SELECTのワイルドカードを拒否する"""
+    """Reject SELECT wildcards to prevent new input columns from changing output contracts."""
     problems: list[str] = []
     for path, node, value in _query_assignments():
         sql = _sql_text(value)
@@ -105,7 +105,7 @@ def test_select_lists_columns_explicitly() -> None:
 
 
 def test_insert_lists_target_columns() -> None:
-    """テーブル定義の列順へ依存するINSERTを拒否する"""
+    """Reject INSERT statements that depend on table column order."""
     problems: list[str] = []
     for path, node, value in _query_assignments():
         sql = _sql_text(value)
@@ -115,7 +115,7 @@ def test_insert_lists_target_columns() -> None:
 
 
 def test_query_fstrings_only_expand_placeholders() -> None:
-    """値、未検証の識別子、未引用のファイル名をSQLへ直接埋め込むことを拒否する"""
+    """Reject direct interpolation of values, unchecked identifiers and unquoted filenames."""
     problems: list[str] = []
     for path, node, value in _query_assignments():
         fields = _unsafe_fstring_fields(value)
@@ -127,7 +127,7 @@ def test_query_fstrings_only_expand_placeholders() -> None:
 
 
 def test_order_by_lists_direction_for_every_key() -> None:
-    """暗黙の昇順と列集合依存のALLを拒否し、行順の契約を明示する"""
+    """Require explicit sort direction and reject column-dependent ALL ordering."""
     problems: list[str] = []
     for path, node, value in _query_assignments():
         sql = _sql_text(value)

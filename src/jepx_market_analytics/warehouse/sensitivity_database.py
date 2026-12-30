@@ -1,4 +1,4 @@
-"""検査済みのJEPX価格感応度を既存の市場DuckDBへ追加する"""
+"""Append verified JEPX sensitivity data to an existing market DuckDB."""
 
 from __future__ import annotations
 
@@ -15,17 +15,17 @@ from jepx_market_analytics.data.price_sensitivity import (
 
 
 def _snapshot_id(record: SourceRecord) -> str:
-    """データセット名を含む、端末パスに依存しない入力版IDを作る"""
+    """Include the dataset name in a path-independent input version ID."""
     return f"jepx:price_sensitivity:fy{record.fiscal_year}:{record.sha256[:16]}"
 
 
 def _fiscal_year(delivery: datetime) -> int:
-    """4月始まりのJEPX年度を受渡時刻から求める"""
+    """Derive the April-based JEPX fiscal year from delivery time."""
     return delivery.year if delivery.month >= 4 else delivery.year - 1
 
 
 def _interval_values(row: PriceSensitivityInterval, snapshot_id: str) -> tuple[object, ...]:
-    """価格感応度1行をSilverテーブルの列順へ変換する"""
+    """Map one sensitivity record to Silver column order."""
     slot = row.delivery_start.hour * 2 + row.delivery_start.minute // 30 + 1
     return (
         row.delivery_start,
@@ -50,7 +50,7 @@ def append_price_sensitivity(
     table: PriceSensitivityTable,
     records: list[SourceRecord],
 ) -> None:
-    """価格感応度の入力版と30分値を1つのトランザクションで追加する"""
+    """Add sensitivity input metadata and half-hour values in one transaction."""
     snapshot_ids = {record.fiscal_year: _snapshot_id(record) for record in records}
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"

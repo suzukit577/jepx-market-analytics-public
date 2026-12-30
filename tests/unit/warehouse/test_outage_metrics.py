@@ -1,4 +1,4 @@
-"""最新改訂選択と地域別停止要約を検査する"""
+"""Verify latest revision selection and regional outage summaries."""
 
 from datetime import UTC, date, datetime
 
@@ -11,7 +11,7 @@ from jepx_market_analytics.warehouse.outage_metrics import (
 
 
 def _snapshot(outage_csv: bytes) -> OutageSnapshot:
-    """合成バイト列に、最小限の入力識別情報を付ける"""
+    """Attach minimal input identification to synthetic bytes."""
     return OutageSnapshot(
         "outages.csv",
         "0" * 64,
@@ -24,7 +24,7 @@ def _snapshot(outage_csv: bytes) -> OutageSnapshot:
 def test_selects_latest_revision_without_removing_raw_rows(outage_csv: bytes) -> None:
     snapshot = _snapshot(outage_csv)
     latest = latest_outages(snapshot.events)
-    # 最新版の選択は分析用ビューで行い、取得版には改訂前後の両方を残す
+    # Select the latest data in analytical views and retain both revisions in the snapshot.
     assert len(snapshot.events) == 4
     assert len(latest) == 3
     tokyo = next(event for event in latest if event.area_id == "tokyo")

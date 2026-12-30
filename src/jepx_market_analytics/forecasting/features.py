@@ -1,4 +1,4 @@
-"""翌日48コマ価格を予測するためのカレンダー・遅行・位相特徴を作る"""
+"""Build calendar, lagged and topological features for the next 48 prices."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from jepx_market_analytics.forecasting.topology import (
 
 @dataclass(frozen=True)
 class ForecastDataset:
-    """モデル間で共有する日次48コマの特徴量、目的値、日付を保持する"""
+    """Share dates, features and targets for 48 daily slots across models."""
 
     dates: tuple[date, ...]
     base_features: NDArray[np.float64]
@@ -34,10 +34,10 @@ class ForecastDataset:
 
 
 def _calendar_features(current_date: date) -> tuple[NDArray[np.float64], tuple[str, ...]]:
-    """予測対象日前に確定している暦とコマだけから周期特徴を作る"""
+    """Build cyclic features from calendar and slot information known before delivery."""
     slots = np.arange(48, dtype=np.float64)
     daily_values = calendar_feature_values(current_date)
-    # 周期の端点を連続に表し、12月末や23:30を数値上の不連続点にしない
+    # Encode periodic boundaries continuously across year-end and the 23:30 slot.
     values = np.column_stack(
         (
             np.sin(2.0 * np.pi * slots / 48.0),
@@ -54,7 +54,7 @@ def _lag_features(
     index: int,
     lag_days: list[int],
 ) -> tuple[list[NDArray[np.float64]], list[str]]:
-    """公表済みの過去日だけから、同じコマの価格・量・価格差を取り出す"""
+    """Extract same-slot prices, volumes and spreads only for published past days."""
     values: list[NDArray[np.float64]] = []
     names: list[str] = []
     basis = market.area_basis
@@ -76,7 +76,10 @@ def _rolling_features(
     index: int,
     windows: list[int],
 ) -> tuple[list[NDArray[np.float64]], list[str]]:
-    """各コマの過去窓を集約し、直近水準と変動の情報を全標本のまま残す"""
+    """
+    Summarize recent levels and variation over past windows for each slot while retaining all
+    samples.
+    """
     values: list[NDArray[np.float64]] = []
     names: list[str] = []
     series = (
@@ -102,7 +105,7 @@ def _previous_day_summary(
     market: DailyMarketData,
     index: int,
 ) -> tuple[list[NDArray[np.float64]], list[str]]:
-    """表形式モデルにも前日48コマ全体の水準と振れ幅を伝える"""
+    """Include the previous day's level and range across all 48 slots for tabular models."""
     previous_price = market.target_price[index - 1]
     previous_basis = market.area_basis[index - 1]
     summaries = (
@@ -120,12 +123,12 @@ def _fundamental_features(
     index: int,
     settings: ForecastFeatures,
 ) -> tuple[list[NDArray[np.float64]], list[str]]:
-    """公表遅延に応じた需要・気象と発電量の過去同コマだけを取り出す"""
+    """Extract lagged demand, weather and generation for matching slots by publication delay."""
     values: list[NDArray[np.float64]] = []
     names: list[str] = []
     demand_weather_indices = range(4)
     generation_indices = range(4, len(fundamentals.series_names))
-    # 系列の公表遅延が異なるため、需要・気象と発電を同じlagで一括処理しない
+    # Apply distinct publication lags to demand and weather versus generation.
     for lag in settings.demand_weather_lag_days:
         for feature in demand_weather_indices:
             values.append(fundamentals.values[index - lag, :, feature][:, np.newaxis])
@@ -144,9 +147,10 @@ def build_forecast_dataset(
     *,
     include_topology: bool = True,
 ) -> ForecastDataset:
-    """全モデルで共有する特徴量を、各予測日の直前までの情報だけから構築する。
+    """Build shared features using only information available before each forecast date.
 
-    最長履歴を満たす日から全条件を同時に開始し、特徴量追加前後で評価標本を変えない
+    Start all variants after the longest lookback so extra features leave the evaluation
+    sample unchanged.
     """
     if settings.include_fundamentals:
         if fundamentals is None or fundamentals.dates != market.dates:
@@ -156,7 +160,7 @@ def build_forecast_dataset(
         if settings.include_fundamentals
         else [1]
     )
-    # 条件別に開始日を変えると追加特徴の効果と標本期間の差を分離できない
+    # Different start dates would confound feature effects with sample periods.
     history_days = max(
         max(settings.lag_days),
         max(settings.rolling_window_days),
@@ -174,7 +178,7 @@ def build_forecast_dataset(
         )
         topology = build_rolling_topology_features(states, settings.topology_lookback_days)
     else:
-        # 全国比較では位相特徴を使わないため、入力へ入らない計算で実行時間を増やさない
+        # Skip unused topological feature calculations in national comparisons.
         topology = np.empty((len(market.dates), 0), dtype=np.float64)
     daily_features: list[NDArray[np.float64]] = []
     daily_fundamentals: list[NDArray[np.float64]] = []
@@ -194,7 +198,7 @@ def build_forecast_dataset(
         if feature_names is None:
             feature_names = names
         elif feature_names != names:
-            # 列順は学習済み係数の意味そのものなので、日付ごとの偶発的な変化を停止させる
+            # Stop if column order changes across dates because it determines coefficient meanings.
             raise AssertionError("Forecast feature order changed between dates.")
         daily_features.append(values)
         if fundamentals is not None and settings.include_fundamentals:
@@ -213,7 +217,7 @@ def build_forecast_dataset(
         if daily_fundamentals
         else np.empty((len(targets), 48, 0), dtype=np.float64)
     )
-    # 外生系列の欠測は時間分割後に学習期間だけで採否を決めるため、ここでは保持する
+    # Keep missing exogenous values until the training split determines eligibility.
     if not np.isfinite(base).all() or not np.isfinite(selected_topology).all():
         raise ValueError("Forecast features contain a non-finite value.")
     if feature_names is None:

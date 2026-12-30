@@ -1,4 +1,4 @@
-"""複数起点の翌日価格予測に使う入力版、分割、推論条件を検証する"""
+"""Validate inputs, splits and inference settings for multi-origin day-ahead forecasts."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import DailyLoss, Train
 
 
 class RollingForecastWindow(ConfigSection):
-    """利用可能期間と各ローリング起点の日数を表す"""
+    """Specify available dates and day counts for rolling origins."""
 
     delivery_start: IsoDate
     delivery_end: IsoDate
@@ -36,7 +36,7 @@ class RollingForecastWindow(ConfigSection):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
-        """時間順と評価期間の非重複を設定読込時に保証する"""
+        """Check date order and disjoint evaluation periods at configuration load time."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("delivery_start must precede delivery_end.")
         if self.step_days < self.evaluation_days:
@@ -47,14 +47,14 @@ class RollingForecastWindow(ConfigSection):
 
 
 class RollingForecastStudy(ConfigSection):
-    """反復学習へ含める特徴条件を表す"""
+    """Specify feature sets for repeated training."""
 
     include_topology_variant: bool
     include_fundamental_variant: bool
 
 
 class RollingForecastInference(ConfigSection):
-    """基準モデルと日次損失差のblock bootstrap条件を表す"""
+    """Specify the reference model and block bootstrap settings for daily loss differences."""
 
     reference_model: Literal["naive_previous_day"]
     loss_name: DailyLoss
@@ -65,7 +65,7 @@ class RollingForecastInference(ConfigSection):
 
     @model_validator(mode="after")
     def validate_inference(self) -> Self:
-        """両側区間と十分な再標本化回数を保証する"""
+        """Require two-sided intervals and sufficient resampling."""
         if self.confidence_level <= 0.5:
             raise ValueError("confidence_level must exceed 0.5.")
         if self.bootstrap_resamples < 1_000:
@@ -74,7 +74,7 @@ class RollingForecastInference(ConfigSection):
 
 
 class RollingForecastConfig(ConfigSection):
-    """公開市場価格を使う複数起点予測検証の全実行条件をまとめる"""
+    """Configure multi-origin forecast validation on public market prices."""
 
     analysis_id: Literal["price-forecast-rolling-v1", "price-forecast-rolling-v2"]
     database: ConfigPath
@@ -88,11 +88,12 @@ class RollingForecastConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_study_scope(self) -> Self:
-        """公開市場価格だけの主比較へ未提供の外生特徴を混ぜない"""
+        """Exclude unavailable exogenous features from the main public price comparison."""
         if self.features.include_fundamentals or self.study.include_fundamental_variant:
             raise ValueError("Rolling public-market study cannot require fundamentals.")
         if self.inference.block_length_days > self.window.evaluation_days:
-            # 各fold内でブロックを作るため、長さ超過を重い反復学習の後まで持ち越さない
+            # Check block lengths before expensive refitting because blocks must fit within each
+            # fold.
             raise ValueError("Bootstrap block length must not exceed evaluation_days.")
         return self
 
@@ -102,7 +103,7 @@ def load_rolling_forecast_config(
     *,
     verify_database: bool = True,
 ) -> RollingForecastConfig:
-    """TOMLを厳密に読み、相対パスと必要ならDuckDBの版を検証する"""
+    """Parse TOML strictly and check relative paths and optionally the DuckDB version."""
     config_path, config = load_toml_model(path, RollingForecastConfig, label="rolling-forecast")
     base = config_path.parent
     config.database = (base / config.database).resolve()

@@ -1,4 +1,4 @@
-"""権利確認済みのエリア需給月次版を市場DuckDBへ追加する"""
+"""Add monthly area supply and demand snapshots cleared for use to the market DuckDB."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from jepx_market_analytics.data.area_energy import AreaEnergyInterval, AreaEnerg
 
 
 def area_energy_snapshot_id(snapshot: AreaEnergySnapshot) -> str:
-    """端末固有のパスを含めず、月次ZIPの内容から識別キーを作る"""
+    """Identify a monthly ZIP by contents independently of machine paths."""
     provider = snapshot.provider.lower().replace(" ", "-")
     return f"{provider}:area_energy:{snapshot.year_month}:{snapshot.sha256[:16]}"
 
@@ -18,7 +18,7 @@ def area_energy_snapshot_id(snapshot: AreaEnergySnapshot) -> str:
 def _interval_values(
     interval: AreaEnergyInterval, snapshot: AreaEnergySnapshot, snapshot_id: str
 ) -> tuple[object, ...]:
-    """1つの30分値を固定したテーブルの列順へ変換する"""
+    """Map one half-hour value to the fixed table column order."""
     return (
         snapshot_id,
         interval.source_file,
@@ -39,7 +39,7 @@ def _interval_values(
 
 
 def append_area_energy_snapshot(path: Path, snapshot: AreaEnergySnapshot) -> None:
-    """Bronzeの取得版とSilverの需給30分値を1つのトランザクションで追加する"""
+    """Insert Bronze snapshot records and Silver half-hourly balances in one transaction."""
     snapshot_id = area_energy_snapshot_id(snapshot)
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
@@ -110,7 +110,7 @@ def append_area_energy_snapshot(path: Path, snapshot: AreaEnergySnapshot) -> Non
     """
     connection = duckdb.connect(str(path))
     try:
-        # 入力台帳と全系列を同時に確定し、月の途中までしか入っていない状態を残さない
+        # Commit the input register and all series together to prevent partial months.
         connection.execute(query_begin)
         connection.execute(
             query_insert_snapshot,

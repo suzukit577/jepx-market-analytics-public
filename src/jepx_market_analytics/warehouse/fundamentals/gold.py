@@ -1,4 +1,4 @@
-"""公開市場とファンダメンタルズを分析粒度のGold viewへまとめる"""
+"""Combine public market data and fundamentals into analytical Gold views."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import duckdb
 
 
 def create_fundamentals_views(database: Path) -> None:
-    """燃種別発電と市場・需要・気象を30分粒度で再利用できるviewへまとめる"""
+    """Create a reusable half-hourly view of generation by fuel, markets, demand and weather."""
     query_generation = """
         CREATE VIEW gold.area_generation_mix_interval AS
         SELECT

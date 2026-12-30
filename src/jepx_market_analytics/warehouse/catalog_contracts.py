@@ -1,4 +1,4 @@
-"""データカタログで共有するrelation定義と観測profileを表す"""
+"""Define relation metadata and observed profiles for the data catalog."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class RelationSpec:
-    """公開ウェアハウス内のrelationが持つ責務と1行の粒度を表す"""
+    """Describe the role and row granularity of one public warehouse relation."""
 
     schema: str
     name: str
@@ -17,13 +17,13 @@ class RelationSpec:
 
     @property
     def qualified_name(self) -> str:
-        """MarkdownとSQL結果の照合に使うschema付き名称を返す"""
+        """Return the schema-qualified name used to match Markdown with SQL results."""
         return f"{self.schema}.{self.name}"
 
 
 @dataclass(frozen=True)
 class RelationProfile:
-    """1つのrelationについて件数、期間、列定義を保持する"""
+    """Store row count, coverage and column definitions for one relation."""
 
     spec: RelationSpec
     row_count: int

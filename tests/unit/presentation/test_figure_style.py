@@ -1,4 +1,4 @@
-"""公開図の共通表示規約とSVGアクセシビリティを検査する"""
+"""Test figure conventions and SVG accessibility."""
 
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.presentation.figure_style import (
 
 
 def test_save_svg_adds_standard_accessible_description(tmp_path: Path) -> None:
-    """Matplotlib SVGが題と説明を標準要素で参照できることを確認する"""
+    """Check that Matplotlib SVGs reference standard title and description elements."""
     with publication_style():
         fig, ax = plt.subplots()
         ax.plot((0, 1), (0, 1))
@@ -32,7 +32,7 @@ def test_save_svg_adds_standard_accessible_description(tmp_path: Path) -> None:
 
 
 def test_common_titles_identify_panels_without_asserting_results() -> None:
-    """図題とパネル識別子が共通helperで同じ階層になることを確認する"""
+    """Check that shared helpers establish consistent figure and panel title hierarchy."""
     with publication_style():
         fig, ax = plt.subplots()
         set_figure_title(fig, "予測誤差の比較", subtitle="同じ評価期間")
@@ -44,7 +44,7 @@ def test_common_titles_identify_panels_without_asserting_results() -> None:
 
 
 def test_publication_style_uses_a_japanese_gothic_font_stack() -> None:
-    """本文、軸、凡例が同じゴシック系書体へ解決されることを確認する"""
+    """Check that text, axes and legends resolve to the same sans-serif typeface."""
     with publication_style():
         assert plt.rcParams["font.family"] == ["sans-serif"]
         assert plt.rcParams["font.sans-serif"][:4] == [
@@ -57,7 +57,7 @@ def test_publication_style_uses_a_japanese_gothic_font_stack() -> None:
 
 
 def test_overview_uses_svg_desc_element(tmp_path: Path) -> None:
-    """概念図もMatplotlib図と同じ標準説明要素を使うことを確認する"""
+    """Require schematics to use the same standard descriptions as Matplotlib plots."""
     output = build_analysis_overview_figure(tmp_path / "overview.svg")
     payload = output.read_text(encoding="utf-8")
 

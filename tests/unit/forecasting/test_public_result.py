@@ -1,4 +1,4 @@
-"""公開した東京予測の機械可読結果が固定したモデル集合を保持することを検査する"""
+"""Verify the model set in published machine-readable Tokyo forecasts."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ AREA_COMPARISON = ROOT / "docs" / "results" / "area-comparison-v1.json"
 
 
 def test_market_forecast_public_result_covers_all_models() -> None:
-    """要約JSONとCSVが同じ8モデルを持ち、全国比較と入力版が一致する"""
+    """Match the eight models in JSON and CSV and the input version in the national comparison."""
     summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
     area_comparison = json.loads(AREA_COMPARISON.read_text(encoding="utf-8"))
     with METRICS.open(encoding="utf-8", newline="") as source:

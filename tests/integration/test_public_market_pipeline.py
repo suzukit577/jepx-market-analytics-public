@@ -1,4 +1,4 @@
-"""公開可能な合成入力だけで市場DuckDBを再構築できることを検証する"""
+"""Rebuild the market DuckDB from synthetic inputs cleared for publication."""
 
 import json
 from pathlib import Path
@@ -16,7 +16,7 @@ from jepx_market_analytics.warehouse.validation import inspect_market_warehouse
 def test_public_profile_excludes_local_only_sources(
     public_warehouse_config_path: Path,
 ) -> None:
-    """JEPXとOCCTOだけを台帳へ載せ、ローカル限定テーブルを作らない"""
+    """Register only JEPX and OCCTO without creating local-only tables."""
     output = build_public_market_warehouse(public_warehouse_config_path)
     manifest = json.loads((output / "input_manifest.json").read_text(encoding="utf-8"))
     assert manifest["providers"] == ["JEPX", "OCCTO"]
@@ -53,7 +53,7 @@ def test_public_profile_excludes_local_only_sources(
     assert validation["warehouse_contract_version"] == WAREHOUSE_CONTRACT_VERSION
     assert validation["passed"] is True
 
-    # table制約だけでは防げない系譜切れも、公開前contractで検出できなければならない
+    # Detect broken lineage beyond table constraints in prepublication checks.
     with duckdb.connect(str(output / "market.duckdb")) as connection:
         query_break_lineage = """
             UPDATE

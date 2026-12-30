@@ -1,4 +1,4 @@
-"""市場EDAの集計単位と30分表示契約を検査する"""
+"""Check market EDA aggregation units and half-hour display requirements."""
 
 from datetime import date
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.analytics.eda import _observed_day_rows, _seasonal_ro
 
 
 def test_seasonal_row_counts_all_half_hour_intervals() -> None:
-    """日数ではなく、区分に含まれる30分値を観測数として数える"""
+    """Count observations in each group at half-hour resolution."""
     values = np.arange(96, dtype=np.float64).reshape(2, 48)
 
     row = _seasonal_row("month", "01", values, spike_threshold=90.0)
@@ -19,7 +19,7 @@ def test_seasonal_row_counts_all_half_hour_intervals() -> None:
 
 
 def test_observed_day_rows_preserve_all_half_hour_values() -> None:
-    """集約せず、同じ日の実観測をコマ順に保存する"""
+    """Preserve one day's observations in slot order without aggregation."""
     target = np.arange(1, 49, dtype=np.float64)
     system = target + 0.5
 
@@ -31,7 +31,7 @@ def test_observed_day_rows_preserve_all_half_hour_values() -> None:
 
 
 def test_observed_day_rows_reject_incomplete_day() -> None:
-    """欠損日の一部だけを1日曲線として公開しない"""
+    """Reject incomplete days for public daily curves."""
     with pytest.raises(ValueError, match="exactly 48 intervals"):
         _observed_day_rows(
             date(2026, 10, 3),

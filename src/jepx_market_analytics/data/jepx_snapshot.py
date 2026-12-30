@@ -1,4 +1,4 @@
-"""年度途中で更新されるJEPX CSVから、固定した分析時点の入力を切り出す"""
+"""Extract the pinned analysis snapshot from a JEPX CSV updated during the fiscal year."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.data.contracts import verify_hash
 
 
 class AnnualJepxConfig(Protocol):
-    """追記型の年度CSVを固定するために必要な設定項目を表す"""
+    """Specify the settings required to pin an append-only fiscal-year CSV."""
 
     fiscal_years: list[int]
     source_end: date | None
@@ -17,7 +17,7 @@ class AnnualJepxConfig(Protocol):
 
 
 def _partial_source_end(config: AnnualJepxConfig, fiscal_year: int) -> date | None:
-    """最終年度が未完了の場合だけ、固定した受渡末日を返す"""
+    """Return the pinned final delivery date only for an incomplete final year."""
     fiscal_year_end = date(fiscal_year + 1, 3, 31)
     if (
         fiscal_year != config.fiscal_years[-1]
@@ -29,11 +29,11 @@ def _partial_source_end(config: AnnualJepxConfig, fiscal_year: int) -> date | No
 
 
 def select_fiscal_snapshot(payload: bytes, fiscal_year: int, source_end: date) -> bytes:
-    """追記型CSVから、ヘッダーと指定日までの48コマだけを元バイト列のまま返す"""
+    """Keep the original header and bytes for 48 slots per day through the cutoff."""
     start = date(fiscal_year, 4, 1)
     expected_rows = (source_end - start).days * 48 + 48
     lines = payload.splitlines(keepends=True)
-    # 値を再直列化すると表記変更を見逃すため、監査済み時点のバイト列をそのまま照合する
+    # Compare the original audited bytes because reserialization can obscure formatting changes.
     return b"".join(lines[: expected_rows + 1])
 
 
@@ -43,7 +43,7 @@ def verify_jepx_payload(
     fiscal_year: int,
     filename: str,
 ) -> tuple[bytes, str]:
-    """分析対象の固定スナップショットを選び、そのSHA-256を検証する"""
+    """Select the pinned analysis snapshot and check its SHA-256 digest."""
     source_end = _partial_source_end(config, fiscal_year)
     snapshot = (
         select_fiscal_snapshot(payload, fiscal_year, source_end)

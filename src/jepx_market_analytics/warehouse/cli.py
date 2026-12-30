@@ -1,4 +1,4 @@
-"""市場DuckDBの構築、設定検証、状態確認コマンドを定義する"""
+"""Define commands for building, validating and inspecting the market DuckDB."""
 
 from __future__ import annotations
 
@@ -36,40 +36,42 @@ type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 def register_commands(commands: Subparsers) -> None:
-    """市場データベースのサブコマンドと処理関数を登録する"""
-    validate = commands.add_parser("validate-market", help="全入力を含むDuckDB構築設定を検証する")
+    """Register market database subcommands and handlers."""
+    validate = commands.add_parser(
+        "validate-market", help="Validate DuckDB settings for all inputs"
+    )
     validate.add_argument("config", type=Path)
     validate.set_defaults(handler=_validate)
 
-    run = commands.add_parser("run-market", help="全入力を集計してDuckDBを構築する")
+    run = commands.add_parser("run-market", help="Aggregate all inputs and build DuckDB")
     run.add_argument("config", type=Path)
     run.set_defaults(handler=_run)
 
     validate_public = commands.add_parser(
-        "validate-public-market", help="JEPX・OCCTO公開入力だけの構築設定を検証する"
+        "validate-public-market", help="Check public build settings for JEPX and OCCTO only"
     )
     validate_public.add_argument("config", type=Path)
     validate_public.set_defaults(handler=_validate_public)
 
     run_public = commands.add_parser(
-        "run-public-market", help="JEPX・OCCTO公開入力だけでDuckDBを構築する"
+        "run-public-market", help="Build DuckDB using only public JEPX and OCCTO inputs"
     )
     run_public.add_argument("config", type=Path)
     run_public.set_defaults(handler=_run_public)
 
-    status = commands.add_parser("data-status", help="参照用DuckDBの整合性と件数を表示する")
+    status = commands.add_parser("data-status", help="Show working DuckDB integrity and row counts")
     status.add_argument(
         "config",
         nargs="?",
         type=Path,
         default=Path("configs/warehouse.toml"),
-        help="データと成果物の保存先を指定した市場分析設定",
+        help="Market settings specifying data and artifact locations",
     )
     status.set_defaults(handler=_status)
 
     catalog = commands.add_parser(
         "build-data-catalog",
-        help="公開DuckDBの構造と件数をGitHub向けMarkdownへ書き出す",
+        help="Export public DuckDB structure and counts as GitHub Markdown",
     )
     catalog.add_argument(
         "warehouse_dir",
@@ -87,7 +89,7 @@ def register_commands(commands: Subparsers) -> None:
 
     fundamentals_catalog = commands.add_parser(
         "build-fundamentals-data-catalog",
-        help="ファンダメンタルズ拡張DuckDBの構造と件数をMarkdownへ書き出す",
+        help="Export extended DuckDB structure and counts as Markdown",
     )
     fundamentals_catalog.add_argument(
         "database",
@@ -105,7 +107,7 @@ def register_commands(commands: Subparsers) -> None:
 
     preview = commands.add_parser(
         "preview-db",
-        help="公開DuckDBを読み取り専用で接続して公式UIを開く",
+        help="Attach public DuckDB read-only and launch the official UI",
     )
     preview.add_argument(
         "warehouse_dir",
@@ -121,14 +123,15 @@ def register_commands(commands: Subparsers) -> None:
     preview.set_defaults(handler=_preview)
 
     run_fundamentals = commands.add_parser(
-        "run-fundamentals", help="市場DBへ需要・発電・気象・燃料を加えたDuckDBを構築する"
+        "run-fundamentals",
+        help="Extend the market database with demand, generation, weather and fuel data",
     )
     run_fundamentals.add_argument("config", type=Path)
     run_fundamentals.set_defaults(handler=_run_fundamentals)
 
 
 def _validate(args: argparse.Namespace) -> int:
-    """ローカル限定データを含む全入力設定を検証する"""
+    """Validate every input configuration including local-only data."""
     config = load_warehouse_config(args.config)
     source = load_market_source(config)
     sensitivity = load_market_price_sensitivity_source(config)
@@ -137,7 +140,7 @@ def _validate(args: argparse.Namespace) -> int:
     if config.area_energy_source_config is not None:
         source_ids.append(load_market_area_energy_source(config).source_id)
     logger.info(
-        "設定を確認しました: build=%s, period=%s/%s, sources=%s",
+        "Validated settings: build=%s, period=%s/%s, sources=%s",
         config.build_id,
         config.analysis.delivery_start,
         config.analysis.delivery_end,
@@ -147,17 +150,17 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    """固定した全入力から市場DuckDBと記述統計を構築する"""
+    """Build the market DuckDB and descriptive statistics from all pinned inputs."""
     build_market_warehouse(args.config)
     return 0
 
 
 def _validate_public(args: argparse.Namespace) -> int:
-    """公開条件を確認済みの4つの入力設定と期間を検証する"""
+    """Validate the four input configurations cleared for publication and their periods."""
     config = load_public_warehouse_config(args.config)
     market, sensitivity, interconnector, mapping = load_public_sources(config)
     logger.info(
-        "設定を確認しました: build=%s, sources=%s/%s/%s, boundaries=%s",
+        "Validated settings: build=%s, sources=%s/%s/%s, boundaries=%s",
         config.build_id,
         market.source_id,
         sensitivity.source_id,
@@ -168,13 +171,13 @@ def _validate_public(args: argparse.Namespace) -> int:
 
 
 def _run_public(args: argparse.Namespace) -> int:
-    """JEPXとOCCTOだけから公開用市場DuckDBと記述統計を構築する"""
+    """Build the public market DuckDB and summary statistics from JEPX and OCCTO alone."""
     build_public_market_warehouse(args.config)
     return 0
 
 
 def _status(args: argparse.Namespace) -> int:
-    """日常参照用DuckDBのハッシュと層ごとの件数を確認する"""
+    """Check the working DuckDB hash and row counts by layer."""
     config = load_warehouse_config(args.config)
     status = load_market_warehouse_status(warehouse_dir_for(config.output.run_dir))
     print(format_market_warehouse_status(status))
@@ -182,26 +185,26 @@ def _status(args: argparse.Namespace) -> int:
 
 
 def _catalog(args: argparse.Namespace) -> int:
-    """検証済み公開DuckDBからGitHub向けのデータカタログを生成する"""
+    """Generate a GitHub catalog from the verified public DuckDB."""
     output = build_data_catalog(args.warehouse_dir, args.output)
-    logger.info("データカタログを保存しました: %s", output)
+    logger.info("Saved data catalog: %s", output)
     return 0
 
 
 def _fundamentals_catalog(args: argparse.Namespace) -> int:
-    """拡張DuckDBからGitHub向けデータカタログを生成する"""
+    """Generate a GitHub catalog from the extended DuckDB."""
     output = build_fundamentals_catalog(args.database, args.output)
-    logger.info("ファンダメンタルズ・データカタログを保存しました: %s", output)
+    logger.info("Saved fundamentals data catalog: %s", output)
     return 0
 
 
 def _preview(args: argparse.Namespace) -> int:
-    """書込み可能なUI用DBから公開DuckDBを読み取り専用で開く"""
+    """Open the public DuckDB read-only from a writable UI database."""
     start_market_preview(args.warehouse_dir, args.ui_catalog)
     return 0
 
 
 def _run_fundamentals(args: argparse.Namespace) -> int:
-    """Raw版からファンダメンタルズ拡張warehouseを構築する"""
+    """Build the extended fundamentals warehouse from raw snapshots."""
     build_fundamentals_warehouse(args.config)
     return 0

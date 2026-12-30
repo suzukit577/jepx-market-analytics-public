@@ -1,4 +1,4 @@
-"""時間順のVaRバックテスト設定を読み込み、入力期間を検査する"""
+"""Validate chronological VaR backtest settings and input coverage."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from jepx_market_analytics.risk.config import ExposureSettings, RiskMethods
 
 
 class BacktestWindow(ConfigSection):
-    """因子構築期間、固定長推定窓、評価期間を表す"""
+    """Define factor construction, fixed estimation and evaluation windows."""
 
     delivery_start: IsoDate
     delivery_end: IsoDate
@@ -37,14 +37,14 @@ class BacktestWindow(ConfigSection):
 
     @model_validator(mode="after")
     def validate_periods(self) -> Self:
-        """未来情報を使わず完全な推定窓を確保できる期間だけを受け付ける"""
+        """Require periods allowing full estimation windows without future information."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("delivery_start must precede delivery_end.")
         if self.lag_intervals % 48:
             raise ValueError("lag_intervals must be a multiple of the 48 daily intervals.")
         if self.evaluation_start > self.evaluation_end:
             raise ValueError("evaluation_start must not follow evaluation_end.")
-        # 差分で失われる先頭期間も考慮し、各評価日に完全な推定窓が残ることを確認する
+        # Allow for observations lost to differencing when checking each estimation window.
         first_change = self.delivery_start + timedelta(days=self.lag_intervals // 48)
         first_training = self.evaluation_start - timedelta(days=self.estimation_window_days)
         if first_training < first_change or self.evaluation_end > self.delivery_end:
@@ -53,20 +53,20 @@ class BacktestWindow(ConfigSection):
 
 
 class ConditionalHistoricalSettings(ConfigSection):
-    """季節・時間帯条件付きヒストリカル法の既知時点区分を表す"""
+    """Represent known season and time categories for conditional historical simulation."""
 
     time_block_hours: Literal[6]
 
 
 class FilteredHistoricalSettings(ConfigSection):
-    """EWMAフィルタード・ヒストリカル法の分散更新条件を表す"""
+    """Specify variance updates for EWMA filtered historical simulation."""
 
     half_life_days: PositiveFloat
     initialization_days: PositiveInt
 
 
 class BacktestMarketStateInput(ConfigSection):
-    """事後の市場状態診断に使う公開DuckDBを指定する"""
+    """Identify the public DuckDB for retrospective market state diagnostics."""
 
     database: ConfigPath
     database_fingerprint: Sha256
@@ -74,7 +74,7 @@ class BacktestMarketStateInput(ConfigSection):
 
     @model_validator(mode="after")
     def validate_codes(self) -> Self:
-        """二桁コードを重複なく指定し、対象境界を暗黙に選ばない"""
+        """Require explicit, unique two-digit boundary codes."""
         if len(set(self.interconnector_codes)) != len(self.interconnector_codes):
             raise ValueError("interconnector_codes must be unique.")
         if any(len(code) != 2 or not code.isdigit() for code in self.interconnector_codes):
@@ -83,7 +83,7 @@ class BacktestMarketStateInput(ConfigSection):
 
 
 class RiskBacktestConfig(ConfigSection):
-    """固定したJEPX入力とローリング検証条件をまとめる"""
+    """Combine pinned JEPX inputs with rolling evaluation settings."""
 
     analysis_id: Literal["risk-backtest-v1"]
     jepx_source_config: ConfigPath
@@ -99,7 +99,7 @@ class RiskBacktestConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_filtered_historical(self) -> Self:
-        """分散初期化期間を固定長推定窓の内側に収める"""
+        """Keep variance initialization within the fixed estimation window."""
         if self.filtered_historical.initialization_days >= self.window.estimation_window_days:
             raise ValueError(
                 "filtered_historical.initialization_days must be shorter "
@@ -113,10 +113,10 @@ def load_risk_backtest_config(
     *,
     verify_database: bool = True,
 ) -> RiskBacktestConfig:
-    """TOMLを厳密に検査し、必要なら市場状態DBの版も照合する"""
+    """Validate TOML strictly and optionally check the market state database version."""
     config_path, config = load_toml_model(path, RiskBacktestConfig, label="risk backtest")
     base = config_path.parent
-    # 設定とDBを一緒に移動できるよう、すべての相対パスを設定位置から解決する
+    # Resolve relative paths from the configuration so it can move with the database.
     config.jepx_source_config = (base / config.jepx_source_config).resolve()
     config.output.run_dir = (base / config.output.run_dir).resolve()
     if config.market_state is not None:
@@ -131,7 +131,7 @@ def load_risk_backtest_config(
 
 
 def load_risk_backtest_source(config: RiskBacktestConfig) -> JepxSourceConfig:
-    """JEPX設定のハッシュとバックテストに必要な固定期間を確認する"""
+    """Check the JEPX configuration hash and required backtest coverage."""
     source_path = config.jepx_source_config
     if hashlib.sha256(source_path.read_bytes()).hexdigest() != config.source_config_sha256:
         raise ConfigError(f"SHA-256 mismatch for source config {source_path.name}.")

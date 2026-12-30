@@ -54,6 +54,21 @@ Raw data, DuckDB files, run artifacts and the static site are generated locally 
 
 Public documents do not reference `artifacts/` directly. Store selected summaries in `docs/results/` and record the input version, configuration, run ID and artifact hashes in each report. This keeps detailed local files separate from the public artifacts available for review on GitHub.
 
+### Reading an experiment configuration
+
+Several published results and other configurations identify a TOML file by its SHA-256 digest. Even changing a comment changes that digest. Keep those files intact when reproducing an experiment. For a new variant, use a separate configuration and verify the files it references. Keep the original settings and hashes with earlier results.
+
+| Files under `configs/` | What the settings control |
+| --- | --- |
+| `sources/`, `warehouse.toml`, `public-market.toml` | Source versions and coverage. The local warehouse includes HJKS outages. The public build uses JEPX and OCCTO. |
+| `eda.toml`, `fundamentals*.toml` | Price distribution, seasonality, dependence and descriptive comparisons of Tokyo prices with market fundamentals. |
+| `forecast.toml`, `forecast-v2.toml`, `forecast-rolling*.toml`, `area-comparison*.toml` | Tokyo day-ahead forecasts, rank stability across disjoint periods and comparisons of nine areas using public market data. |
+| `forecast-fundamental*.toml` | Availability of lagged demand, weather and generation at bidding time. The Optuna study includes the manual candidates. |
+| `risk.toml`, `risk-backtest.toml` | Three tail risk estimates for a 1 MWh Tokyo purchase and rolling VaR with a 365-day window. The 30-day half-life is fixed before comparing results. |
+| `path-risk*.toml`, `forecast-risk-v1.toml` | Next-day costs across 48 slots, simulation counts for fixed and rolling windows, and the forecast-based comparison. |
+| `topology.toml` | Daily price curves, forecasting features, market regimes and cross-area structure. |
+| `forward/forecast-2026q4.toml` | Historical example only. Its calendar version postdates the first bidding deadline and cannot establish preregistration. |
+
 ## Package layout
 
 ```text
@@ -171,7 +186,7 @@ Line count is a weak signal of complexity. It does not determine acceptance. Few
 
 Split where responsibilities change independently, such as market data, warehouse, analytics, risk, presentation, external integration, persistence, standalone algorithms, dependencies, life cycles or tests. Keep equations near the data contracts needed to check times, units, information sets, objectives, constraints and evaluation periods. Avoid pass-through modules and single-use factories, interfaces or wrappers solely to shorten files. Review findings need evidence of coupling, cycles, testing difficulty, duplicated invariants or the impact of a change beyond line count.
 
-Document modules, classes and production functions. Use comments to explain decisions the code cannot show, such as time and unit conventions, safeguards against leakage and reasons for selecting formulas. See the [Python instructions](../../AGENTS.md#python) for the transition from Japanese to English.
+Document modules, classes and production functions. Use comments to explain decisions the code cannot show, such as time and unit conventions, safeguards against leakage and reasons for selecting formulas. See the [Python instructions](../../AGENTS.md#python) for documentation requirements and checks.
 
 ## Reviewing the module structure
 

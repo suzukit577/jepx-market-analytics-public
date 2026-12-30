@@ -1,4 +1,4 @@
-"""9エリア比較が参照する予測・リスク設定と対象エリアを検証する"""
+"""Validate forecast and risk settings and areas for the nine-area comparison."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ AreaId = Literal[
 
 
 class AreaComparisonConfig(ConfigSection):
-    """全国比較の参照設定と対象9エリアをまとめる"""
+    """Group reference configurations with the nine target areas."""
 
     analysis_id: Literal["area-comparison-v1", "area-comparison-v2"]
     forecast_config: ConfigPath
@@ -50,24 +50,25 @@ class AreaComparisonConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_areas(self) -> Self:
-        """全国9エリアの欠落と順序の入れ替わりを拒否する"""
-        # エリア順を固定し、表・図・成果物間で列の意味が入れ替わらないようにする
+        """Reject missing or reordered areas in the national comparison."""
+        # Fix area order to align columns across tables, figures and artifacts.
         if tuple(self.areas) != AREA_IDS:
             raise ValueError("areas must contain all JEPX areas in canonical order.")
         return self
 
 
 def _verify_reference(path: Path, expected_sha256: str) -> None:
-    """参照設定の内容が比較実行後に入れ替わることを防ぐ"""
+    """Guard against changes to referenced settings after the comparison."""
     if hashlib.sha256(path.read_bytes()).hexdigest() != expected_sha256:
         raise ConfigError(f"SHA-256 mismatch for referenced config {path.name}.")
 
 
 def load_area_comparison_config(path: Path) -> AreaComparisonConfig:
-    """TOMLを厳密に読み、参照設定と出力先を設定ファイル基準で解決する"""
+    """Parse TOML strictly and resolve references and output paths from the configuration file."""
     config_path, config = load_toml_model(path, AreaComparisonConfig, label="area comparison")
 
-    # 参照設定を設定ファイル基準で解決し、起動ディレクトリによる取り違えを防ぐ
+    # Resolve referenced settings relative to the configuration file independently of the working
+    # directory.
     base = config_path.parent
     config.forecast_config = (base / config.forecast_config).resolve()
     config.risk_backtest_config = (base / config.risk_backtest_config).resolve()
@@ -82,14 +83,14 @@ def load_area_comparison_inputs(
     *,
     verify_database: bool,
 ) -> tuple[ForecastConfig, RiskBacktestConfig]:
-    """参照する予測・リスク設定を読み、情報集合と入力版を検証する"""
+    """Load referenced forecast and risk settings and validate information sets and inputs."""
     forecast = load_forecast_config(config.forecast_config, verify_database=verify_database)
     risk = load_risk_backtest_config(
         config.risk_backtest_config,
         verify_database=verify_database,
     )
     load_risk_backtest_source(risk)
-    # 全エリアで揃わない入力を混ぜず、市場価格だけの共通条件で地域差を比較する
+    # Compare areas using market prices alone to keep coverage consistent.
     if forecast.features.include_fundamentals:
         raise ConfigError("Area comparison requires the market-only forecast configuration.")
     return forecast, risk

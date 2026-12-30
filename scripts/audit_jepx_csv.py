@@ -1,7 +1,7 @@
-"""Python標準libraryだけを使い、JEPX公式年度CSVをofflineで監査する。
+"""Audit official JEPX fiscal-year CSVs offline with the Python standard library.
 
-この調査utilityは価格分布の確認やモデル学習を行わず、構造とデータ品質を検査する。
-将来の学習pipelineとは分離して扱う
+This utility checks structure and data quality. Price distribution analysis and model training
+are outside its scope. Keep it separate from future training pipelines.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ EXPECTED_COLUMNS = (
 
 
 def audit_file(path: Path) -> dict[str, object]:
-    """価格を変更・解釈せず、公式の年度CSV一件を監査する"""
+    """Audit one official fiscal-year CSV without changing or interpreting prices."""
     match = re.fullmatch(r"spot_summary_(\d{4})\.csv", path.name)
     if match is None:
         raise ValueError("Use official filenames: spot_summary_<fiscal_year>.csv.")
@@ -70,7 +70,7 @@ def audit_file(path: Path) -> dict[str, object]:
             if not value.strip():
                 missing[column] += 1
             elif column not in EXPECTED_COLUMNS[:2]:
-                # Decimalで元文字列をfloat丸めせず、構文と有限性を検査する
+                # Check syntax and finiteness with Decimal to avoid rounding through float.
                 try:
                     if not Decimal(value).is_finite():
                         invalid_numeric[column] += 1
@@ -86,7 +86,7 @@ def audit_file(path: Path) -> dict[str, object]:
 
     first, last = date(year, 4, 1), date(year + 1, 3, 31)
     days = (last - first).days + 1
-    # 行数だけでは重複と欠落の相殺を検出できないため、年度内の全コマを比較する
+    # Compare every slot in the fiscal year since duplicates can offset missing rows.
     expected = {
         (first + timedelta(days=offset), slot) for offset in range(days) for slot in range(1, 49)
     }
@@ -135,7 +135,7 @@ def audit_file(path: Path) -> dict[str, object]:
 
 
 def main() -> int:
-    """監査結果を書き出すか表示し、プロセスの終了コードを返す"""
+    """Print or save the audit and return the process exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--output", type=Path, help="Save the quality report as JSON.")

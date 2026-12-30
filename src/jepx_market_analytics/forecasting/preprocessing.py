@@ -1,4 +1,4 @@
-"""予測モデル間で共有する学習期間基準の特徴量前処理を実装する"""
+"""Share training-based feature preprocessing across forecast models."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ _MINIMUM_SCALE = 1e-8
 
 @dataclass(frozen=True)
 class PreparedTabularInputs:
-    """同じ列選択を適用した学習・検証・評価入力と診断を保持する"""
+    """Store diagnostics and consistently selected training, validation and evaluation columns."""
 
     training: NDArray[np.float64]
     validation: NDArray[np.float64]
@@ -27,7 +27,7 @@ class PreparedTabularInputs:
 
 @dataclass(frozen=True)
 class FundamentalAvailability:
-    """学習期間だけで決めた外生特徴と期間別の除外日数を保持する"""
+    """Store exogenous columns selected on training data and exclusion counts in days per period."""
 
     selected_feature_names: tuple[str, ...]
     dropped_nonfinite_feature_names: tuple[str, ...]
@@ -43,7 +43,7 @@ def prepare_tabular_inputs(
     evaluation: NDArray[np.float64],
     feature_names: tuple[str, ...],
 ) -> PreparedTabularInputs:
-    """学習期間で有限かつ変動する列だけを全期間へ適用する"""
+    """Keep columns finite and variable in training across all periods."""
     if training.ndim != 2 or len(feature_names) != training.shape[1]:
         raise ValueError("Tabular feature names do not match the training matrix.")
     finite = np.all(np.isfinite(training), axis=0)
@@ -96,7 +96,9 @@ def restrict_fundamentals_to_training_information(
     NDArray[np.bool_],
     FundamentalAvailability,
 ]:
-    """学習期間で利用可能な外生列を選び、欠測日の比較標本を全方式でそろえる"""
+    """
+    Select available training features and align dates across methods when observations are missing.
+    """
     values = dataset.fundamental_features
     names = dataset.fundamental_feature_names
     if values.shape[2] == 0:

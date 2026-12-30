@@ -1,4 +1,4 @@
-"""OCCTO公開画面のフォーム状態を機密値を表示せずに更新する"""
+"""Update OCCTO form state without displaying sensitive values."""
 
 from __future__ import annotations
 
@@ -14,16 +14,16 @@ IGNORED_INPUT_TYPES = frozenset({"radio", "checkbox", "button", "submit", "reset
 
 
 class _FormParser(HTMLParser):
-    """ブラウザーが送る初期フォーム値と選択式項目名を抽出する"""
+    """Read initial browser form values and selectable field names."""
 
     def __init__(self) -> None:
-        """フォーム値と選択肢名を空の状態で初期化する"""
+        """Initialize empty form values and selection names."""
         super().__init__()
         self.values: dict[str, str] = {}
         self.choice_names: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        """未選択のradio・checkboxを送信値へ混ぜずに項目を記録する"""
+        """Record fields without submitting unselected radio buttons or checkboxes."""
         attributes = {key: value or "" for key, value in attrs}
         name = attributes.get("name")
         if not name:
@@ -31,7 +31,7 @@ class _FormParser(HTMLParser):
         if tag == "input":
             input_type = attributes.get("type", "").lower()
             if input_type in IGNORED_INPUT_TYPES:
-                # 未選択項目まで空値で送ると、サーバー側で選択済みとして解釈される場合がある
+                # The server may interpret an empty field as a selection.
                 self.choice_names.add(name)
                 if "checked" not in attributes:
                     return
@@ -42,14 +42,14 @@ class _FormParser(HTMLParser):
 
 @dataclass
 class OcctoFormState:
-    """トークンを含む画面状態と、選択時だけ送る項目名を保持する"""
+    """Store form state including tokens and the names sent only when selected."""
 
     values: dict[str, str]
     choice_names: frozenset[str]
 
     @classmethod
     def from_html(cls, payload: bytes) -> OcctoFormState:
-        """UTF-8の公開画面から初期フォーム状態を作る"""
+        """Build initial form state from the UTF-8 page."""
         try:
             text = payload.decode("utf-8", errors="strict")
         except UnicodeError as exc:
@@ -62,7 +62,7 @@ class OcctoFormState:
         return cls(parser.values, frozenset(parser.choice_names))
 
     def merge_json(self, payload: bytes) -> None:
-        """Ajax応答の業務項目と更新済みトークンを同じ状態へ反映する"""
+        """Apply updated data fields and tokens from the same Ajax response."""
         try:
             response: object = json.loads(payload.decode("utf-8", errors="strict"))
         except (UnicodeError, json.JSONDecodeError) as exc:
@@ -78,14 +78,14 @@ class OcctoFormState:
                 if isinstance(error, dict)
             ]
             raise DataError("OCCTO rejected the request: " + "; ".join(messages))
-        # Ajax応答は画面部品を深くネストするため、階層ではなくname/value契約で更新する
+        # Ajax components nest deeply. Update by field name and value independently of nesting.
         self._merge_fields(response)
         token = response.get("ajaxToken")
         if isinstance(token, str):
             self.values["ajaxToken"] = token
 
     def _merge_fields(self, value: Any) -> None:
-        """`name`と`value`を持つ画面項目だけを再帰的に取り込む"""
+        """Recursively collect only form fields with both name and value."""
         if isinstance(value, dict):
             name = value.get("name")
             if isinstance(name, str) and "value" in value:
@@ -98,17 +98,17 @@ class OcctoFormState:
                 self._merge_fields(child)
 
     def select(self, selected: dict[str, str]) -> None:
-        """未選択項目を除き、画面上で選んだradio・checkboxだけを加える"""
-        # 前回選択を残すと月や設備が意図せず複数指定になるため、選択項目だけ先に消す
+        """Add only selected radio buttons and checkboxes."""
+        # Clear previous selections first to avoid requesting extra months or facilities.
         for name in self.choice_names:
             self.values.pop(name, None)
         self.values.update(selected)
 
     def set_action(self, action: str, sub_action: str) -> None:
-        """公開画面が使う業務処理名をフォームへ設定する"""
+        """Set the action name used by the public form."""
         self.values["fwExtention.actionType"] = action
         self.values["fwExtention.actionSubType"] = sub_action
 
     def encode(self) -> bytes:
-        """フォームをapplication/x-www-form-urlencodedへ変換する"""
+        """Encode the form as application/x-www-form-urlencoded."""
         return urlencode(self.values).encode("ascii")

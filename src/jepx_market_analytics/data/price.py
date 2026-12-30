@@ -1,4 +1,4 @@
-"""JEPX公式CSVの元データを保ち、30分単位の価格系列を検査する"""
+"""Validate half-hourly JEPX prices while preserving the official CSV."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ SOURCE_COLUMNS = (
 
 @dataclass(frozen=True)
 class PriceSlot:
-    """受渡時刻と情報利用可能時刻を持つ1つのシステム価格観測を表す"""
+    """Represent a system price with delivery and information availability times."""
 
     delivery_start: datetime
     price_yen_per_kwh: float
@@ -42,7 +42,7 @@ class PriceSlot:
     availability_basis: str = "assumed_delivery_day_start"
 
     def __post_init__(self) -> None:
-        """タイムゾーンのない時刻、30分刻みでない受渡、無効な価格を拒否する"""
+        """Reject naive timestamps, off-grid deliveries and invalid prices."""
         timestamps = (self.delivery_start, self.available_at_assumed, self.available_at)
         if any(value is not None and value.utcoffset() is None for value in timestamps):
             raise DataError("Price timestamps must be timezone-aware.")
@@ -54,19 +54,19 @@ class PriceSlot:
 
     @property
     def effective_available_at(self) -> datetime:
-        """実測の公開時刻がある場合は、明示して保持した仮定より優先する"""
-        # 早い方の時刻を採用すると、実測された公表遅延を隠してしまう
+        """Prefer an observed publication time to the recorded assumption."""
+        # Taking the earlier time would conceal an observed publication delay.
         return self.available_at if self.available_at is not None else self.available_at_assumed
 
 
 @dataclass(frozen=True)
 class PriceTable:
-    """JSTの各受渡日を00:00から23:30までの48コマへ対応付ける"""
+    """Map each JST delivery day to 48 slots from 00:00 through 23:30."""
 
     days: dict[date, tuple[PriceSlot, ...]]
 
     def __post_init__(self) -> None:
-        """保持する全日について、順序も含めて正確な日本標準時の48コマを要求する"""
+        """Require exactly 48 correctly ordered JST slots for every retained day."""
         for day, slots in self.days.items():
             start = datetime.combine(day, time(), JST)
             expected = tuple(start + timedelta(minutes=30 * slot) for slot in range(48))
@@ -77,16 +77,18 @@ class PriceTable:
 def parse_annual_csv(
     payload: bytes, fiscal_year: int, encoding: str = "cp932", source_end: date | None = None
 ) -> PriceTable:
-    """列構成の変化、非有限値、年度内の30分刻みからの逸脱を拒否する"""
+    """
+    Reject changed columns, nonfinite values and departures from half-hourly fiscal-year coverage.
+    """
     try:
         text = payload.decode(encoding, errors="strict")
     except UnicodeError as exc:
         raise DataError(f"FY{fiscal_year}: cannot decode CSV as {encoding}.") from exc
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     days: dict[date, list[PriceSlot]] = {}
-    # JEPXのファイル名は暦年ではなく、4月1日から翌年3月31日までの年度を使う
+    # JEPX filenames use fiscal years from April 1 through March 31.
     start = date(fiscal_year, 4, 1)
-    # 未完了年度の末日は推測せず、固定値として明示させる
+    # Require an explicit cutoff for incomplete fiscal years.
     end = source_end + timedelta(days=1) if source_end is not None else date(fiscal_year + 1, 4, 1)
     if not start < end <= date(fiscal_year + 1, 4, 1):
         raise DataError("source_end must lie inside the supplied fiscal year.")
@@ -101,8 +103,8 @@ def parse_annual_csv(
                 raise DataError(f"FY{fiscal_year}, line {line}: wrong column count.")
             if index >= expected_rows:
                 raise DataError(f"FY{fiscal_year}: extra rows or duplicate slots.")
-            # 並べ替えや重複排除は欠落を隠し、同一コマの差分を変え得るため、
-            # 期待する48コマと入力順序を直接照合する
+            # Sorting or deduplicating can hide gaps and change same-slot differences.
+            # Compare the original order directly with the 48 expected slots.
             day = start + timedelta(days=index // 48)
             code = index % 48 + 1
             if row[0] != day.strftime("%Y/%m/%d") or row[1] != str(code):
@@ -110,7 +112,7 @@ def parse_annual_csv(
                     f"FY{fiscal_year}, line {line}: missing, duplicate, unordered or invalid slot; "
                     f"expected {day} code {code}."
                 )
-            # 現時点で分析に使わない列も検査し、提供形式の変更を見落とさないようにする
+            # Check unused columns too so provider format changes remain visible.
             for column, value in zip(SOURCE_COLUMNS[2:], row[2:], strict=True):
                 try:
                     number = float(value)
@@ -118,8 +120,8 @@ def parse_annual_csv(
                     raise DataError(f"FY{fiscal_year}, line {line}: invalid {column}.") from exc
                 if not math.isfinite(number):
                     raise DataError(f"FY{fiscal_year}, line {line}: non-finite {column}.")
-            # CSVに公表履歴がないため、00:00はモデリング上の仮定として別に保持し、
-            # 実測の公表時刻を表す`available_at`はNoneのままにする
+            # The CSV lacks publication history. Record midnight separately as a modeling assumption
+            # and leave the observed publication time in `available_at` unset.
             midnight = datetime.combine(day, time(), JST)
             days.setdefault(day, []).append(
                 PriceSlot(
@@ -137,7 +139,7 @@ def parse_annual_csv(
 
 
 def load_prices(config: JepxDataConfig) -> tuple[PriceTable, list[SourceRecord]]:
-    """元のバイト列を変更せず、取得済みの固定入力を読み込む"""
+    """Load pinned inputs without modifying the original bytes."""
     days: dict[date, tuple[PriceSlot, ...]] = {}
     records: list[SourceRecord] = []
     for year in config.fiscal_years:
@@ -146,7 +148,7 @@ def load_prices(config: JepxDataConfig) -> tuple[PriceTable, list[SourceRecord]]
             payload = (config.raw_dir / filename).read_bytes()
         except OSError as exc:
             raise DataError(f"Cannot read {filename}; run the download command first.") from exc
-        # 年度途中のファイルは追記後も同じ締切時点を再現し、締切以前の訂正は拒否する
+        # Reproduce the cutoff after appends and reject corrections at or before it.
         snapshot, digest = verify_jepx_payload(payload, config, year, filename)
         end = config.source_end if year == config.fiscal_years[-1] else None
         annual = parse_annual_csv(snapshot, year, config.encoding, end)

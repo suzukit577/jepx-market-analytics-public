@@ -1,4 +1,4 @@
-"""JSON要約とmetrics CSVから比較可能な有限数値を取り出す"""
+"""Extract comparable finite numbers from JSON summaries and metrics CSVs."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ METRIC_DIMENSIONS = frozenset(
 
 
 def _walk_numeric_metrics(value: object, prefix: str = "") -> list[tuple[str, float]]:
-    """要約objectから有限な数値だけをパス付きで取り出す"""
+    """Extract finite numeric values with their paths from a summary object."""
     if isinstance(value, bool) or value is None:
         return []
     if isinstance(value, (int, float)):
@@ -65,7 +65,7 @@ def summary_metric_records(
     source_artifact: str,
     document: Document,
 ) -> tuple[MetricRecord, ...]:
-    """JSON要約の数値葉を、名前が衝突しない1指標1行へ変換する"""
+    """Convert numeric JSON leaves to uniquely named metric rows."""
     return tuple(
         MetricRecord(run_id, source_artifact, 0, name, "{}", value)
         for name, value in _walk_numeric_metrics(document)
@@ -73,7 +73,9 @@ def summary_metric_records(
 
 
 def _finite_number(value: str) -> float | None:
-    """空欄と非数値を次元として残し、有限な数値だけを指標候補にする"""
+    """
+    Keep blanks and nonnumeric values as dimensions and consider only finite numbers as metrics.
+    """
     if not value.strip():
         return None
     try:
@@ -88,7 +90,7 @@ def csv_metric_records(
     source_artifact: str,
     path: Path,
 ) -> tuple[MetricRecord, ...]:
-    """metrics CSVの識別次元を保ったまま、数値列を比較可能な行へ変換する"""
+    """Convert numeric CSV columns to comparable rows with identifying dimensions intact."""
     reader = csv.DictReader(io.StringIO(read_bounded_text(path), newline=""))
     if (
         reader.fieldnames is None
@@ -118,7 +120,7 @@ def csv_metric_records(
             if row[field].strip() and not is_absolute_local_path(row[field])
         }
         if not dimensions:
-            # 次元列のない表でも行順を指標の意味へ含め、別行を誤って同一視しない
+            # Use row order to distinguish metrics in tables without dimension columns.
             dimensions["row_index"] = row_index
         dimensions_json = json.dumps(
             dimensions,

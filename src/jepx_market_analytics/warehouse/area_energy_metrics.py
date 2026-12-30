@@ -1,4 +1,4 @@
-"""東京エリア需給の月次取得版について記述統計と公表時刻を調べる"""
+"""Examine descriptive statistics and publication times for monthly Tokyo balance snapshots."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from jepx_market_analytics.data.contracts import JST
 
 @dataclass(frozen=True)
 class AreaEnergySummary:
-    """月次需給の被覆、実績規模、予測利用可能性を表す"""
+    """Summarize monthly coverage, observed quantities and forecast eligibility."""
 
     area_id: str
     delivery_start: datetime
@@ -28,13 +28,17 @@ class AreaEnergySummary:
 
 
 def summarize_area_energy(snapshot: AreaEnergySnapshot) -> AreaEnergySummary:
-    """実績を集計し、確認済みの公表時刻だけで前日9時時点の利用可否を判定する"""
+    """
+    Aggregate actuals and assess prior-day availability at 9 a.m. using confirmed publication times
+    only.
+    """
     rows = snapshot.intervals
     actual = tuple(row for row in rows if row.series == "actual")
     verified = tuple(row for row in rows if row.available_at is not None)
     eligible = 0
     for row in verified:
-        # 判定時点は受渡日前日9時とし、提供元の更新時刻から公表時刻を推測して補わない
+        # Evaluate at 9 a.m. the day before delivery. Never infer publication times from update
+        # timestamps.
         origin = row.delivery_start.astimezone(JST).replace(
             hour=9, minute=0, second=0, microsecond=0
         )

@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオの確率過程比較に用いる設定を検証する"""
+"""Validate comparison settings for stochastic day-ahead price curve models."""
 
 from __future__ import annotations
 
@@ -24,28 +24,28 @@ from jepx_market_analytics.risk.path_processes import PATH_PROCESS_NAMES, Proces
 
 
 class PathRiskWindow(ConfigSection):
-    """校正へ使う閉区間と、シミュレーション対象日の直前日を表す"""
+    """Specify the inclusive calibration interval and the day before simulation."""
 
     delivery_start: IsoDate
     calibration_end: IsoDate
 
     @model_validator(mode="after")
     def validate_order(self) -> Self:
-        """十分な履歴を取れるよう校正終了日を開始日より後に固定する"""
+        """Require calibration to end after its start to allow sufficient history."""
         if self.delivery_start >= self.calibration_end:
             raise ValueError("Path-risk dates must be strictly increasing.")
         return self
 
 
 class PathExposure(ConfigSection):
-    """公開市場価格だけで定義できる一様な購入量を表す"""
+    """Define a constant purchase quantity using public prices alone."""
 
     name: Literal["next_day_flat_purchase"]
     mwh_per_interval: PositiveFloat
 
 
 class PathBacktestWindow(ConfigSection):
-    """曲線生成モデルを再校正する日数、評価期間、シミュレーション数を表す"""
+    """Specify recalibration window length, evaluation period and simulation count."""
 
     calibration_window_days: PositiveInt
     evaluation_start: IsoDate
@@ -54,7 +54,7 @@ class PathBacktestWindow(ConfigSection):
 
     @model_validator(mode="after")
     def validate_evaluation(self) -> Self:
-        """複数日の評価と裾推定に必要な最小標本数を保証する"""
+        """Require enough samples for multiple evaluation days and tail estimation."""
         if self.evaluation_start >= self.evaluation_end:
             raise ValueError("Path backtest evaluation dates must be increasing.")
         if self.calibration_window_days < 30:
@@ -65,7 +65,7 @@ class PathBacktestWindow(ConfigSection):
 
 
 class PathMethods(ConfigSection):
-    """比較する過程、裾水準、価格境界、乱数条件を表す"""
+    """List processes, tail levels, price bounds and randomness settings."""
 
     processes: list[ProcessName] = Field(min_length=5, max_length=5)
     confidence_levels: list[Probability] = Field(min_length=1)
@@ -79,13 +79,13 @@ class PathMethods(ConfigSection):
 
     @model_validator(mode="after")
     def validate_methods(self) -> Self:
-        """同じ過程の重複と、解釈できない標本数・価格範囲を拒否する"""
+        """Reject duplicate processes, invalid sample sizes and inconsistent price bounds."""
         expected = set(PATH_PROCESS_NAMES)
         if set(self.processes) != expected:
             raise ValueError("Path-risk processes must contain the five supported models once.")
         if self.confidence_levels != sorted(set(self.confidence_levels)):
             raise ValueError("confidence_levels must be unique and sorted.")
-        # 99%水準のVaR・ESでも裾を複数経路で評価できる最低限の標本数とする
+        # Require multiple tail paths for VaR and ES even at 99% confidence.
         if self.simulations < 1_000:
             raise ValueError("Path-risk simulation requires at least 1000 paths.")
         if self.price_floor_yen_per_kwh >= self.price_cap_yen_per_kwh:
@@ -94,7 +94,7 @@ class PathMethods(ConfigSection):
 
 
 class PathRiskConfig(ConfigSection):
-    """固定した公開DuckDBと価格曲線シナリオ比較の全実行条件をまとめる"""
+    """Combine the pinned public DuckDB with scenario comparison settings."""
 
     analysis_id: Literal["path-risk-v3"]
     database: ConfigPath
@@ -108,7 +108,7 @@ class PathRiskConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_backtest_window(self) -> Self:
-        """評価日より前の校正履歴が入力期間内に収まることを確認する"""
+        """Check that the input period covers pre-evaluation calibration history."""
         first_calibration_date = self.backtest.evaluation_start - timedelta(
             days=self.backtest.calibration_window_days
         )
@@ -124,10 +124,11 @@ class PathRiskConfig(ConfigSection):
 
 
 def load_path_risk_config(path: Path, *, verify_database: bool = True) -> PathRiskConfig:
-    """TOMLを厳密に検査し、相対パスと公開DuckDBの版を解決する"""
+    """Validate TOML strictly and resolve relative paths and the public DuckDB version."""
     config_path, config = load_toml_model(path, PathRiskConfig, label="path-risk")
     base = config_path.parent
-    # 固定結果が別の同名DBを参照しないよう、パス解決後に内容ハッシュも照合する
+    # Match content hashes after resolving paths to avoid accepting another database with the same
+    # name.
     config.database = (base / config.database).resolve()
     config.output.run_dir = (base / config.output.run_dir).resolve()
     if verify_database:

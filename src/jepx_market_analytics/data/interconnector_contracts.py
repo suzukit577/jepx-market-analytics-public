@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流実績の列、名称、検査済み行を定義する"""
+"""Define columns, names and validated OCCTO flow records."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ SOURCE_NAME_TO_CODE = {
 
 @dataclass(frozen=True)
 class InterconnectorFlowInterval:
-    """1つの連系線について5分間隔の容量と潮流を表す"""
+    """Represent five-minute capacity and flow for one interconnector."""
 
     interconnector_code: str
     interconnector_name: str
@@ -67,14 +67,14 @@ class InterconnectorFlowInterval:
 
     @property
     def market_interval_start(self) -> datetime:
-        """6つの5分値をJEPXの30分受渡コマへ対応付ける"""
+        """Map six five-minute readings to one JEPX half-hour delivery slot."""
         offset = ((self.interval_index - 1) // 6) * 30
         return datetime.combine(self.interval_start.date(), time(), JST) + timedelta(minutes=offset)
 
 
 @dataclass(frozen=True)
 class InterconnectorFlowTable:
-    """1つの取得ファイルに含まれる検査済み5分値を保持する"""
+    """Store validated five-minute observations from one file."""
 
     intervals: tuple[InterconnectorFlowInterval, ...]
     source_rows: int

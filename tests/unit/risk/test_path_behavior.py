@@ -1,4 +1,4 @@
-"""価格曲線シナリオの点別分位帯と公開用集約契約を検査する"""
+"""Check pointwise scenario bands and public aggregation contracts."""
 
 from dataclasses import replace
 from datetime import date, timedelta
@@ -19,13 +19,13 @@ from jepx_market_analytics.risk.path_processes import PATH_PROCESS_NAMES
 
 
 def _paths() -> np.ndarray:
-    """固定抽出500曲線と境界率を同時に検査できる入力を作る"""
+    """Build inputs covering both the 500 sampled curves and boundary hit rates."""
     levels = np.linspace(0.01, 1_000.0, 500)
     return np.vstack(tuple(np.full(48, level) for level in levels))
 
 
 def _model_rows() -> tuple[PathBehaviorRow, ...]:
-    """5方式48コマを持つ最小の完全な分位帯を作る"""
+    """Create minimal complete quantile bands for five methods across 48 slots."""
     paths = _paths()
     return tuple(
         row
@@ -40,7 +40,7 @@ def _model_rows() -> tuple[PathBehaviorRow, ...]:
 
 
 def _model_sample_paths() -> tuple[PathBehaviorSamplePath, ...]:
-    """5方式それぞれに生成順序から固定抽出した500曲線を作る"""
+    """Create 500 paths per method selected by generation order for all five methods."""
     paths = _paths()
     return tuple(
         sample
@@ -55,7 +55,7 @@ def _model_sample_paths() -> tuple[PathBehaviorSamplePath, ...]:
 
 
 def _summary() -> PathBehaviorSummary:
-    """モデル順、日付、価格境界がそろった成果物を返す"""
+    """Return artifacts with aligned model order, dates and price bounds."""
     conditioning_date = date(2026, 10, 3)
     return PathBehaviorSummary(
         conditioning_date=conditioning_date,
@@ -76,7 +76,7 @@ def _summary() -> PathBehaviorSummary:
 
 
 def test_summarizes_quantiles_and_boundary_hit_rates_without_raw_paths() -> None:
-    """48コマの分位点と上下限到達率だけを順序付き行へ縮約する"""
+    """Reduce 48 slots to ordered quantiles and lower and upper hit rates."""
     rows = _model_rows()
 
     assert len(rows) == len(PATH_PROCESS_NAMES) * 48
@@ -96,7 +96,9 @@ def test_summarizes_quantiles_and_boundary_hit_rates_without_raw_paths() -> None
 
 
 def test_summary_records_common_condition_and_model_seeds() -> None:
-    """5方式を比較する共通起点と方式別seedをJSON互換辞書へ残す"""
+    """
+    Retain the shared origin and method seeds for five methods in JSON-compatible dictionaries.
+    """
     summary = _summary()
     result = summary.to_dict()
 
@@ -123,7 +125,7 @@ def test_summary_records_common_condition_and_model_seeds() -> None:
 
 
 def test_selects_500_paths_by_result_independent_equal_spacing() -> None:
-    """10万経路から両端を含む固定等間隔の生成番号だけを選ぶ"""
+    """Select fixed evenly spaced generation indices including both ends among 100,000 paths."""
     selected = equally_spaced_path_indices(100_000)
 
     assert len(selected) == 500
@@ -133,7 +135,7 @@ def test_selects_500_paths_by_result_independent_equal_spacing() -> None:
 
 
 def test_sample_paths_retain_selected_generator_rows() -> None:
-    """経路の価格順位ではなく固定した生成番号の48コマを保持する"""
+    """Retain all 48 prices by fixed generation index independently of path price ranks."""
     paths = np.linspace(0.01, 1_000.0, 727 * 48).reshape(727, 48)
 
     summary = summarize_price_path_behavior(
@@ -153,14 +155,14 @@ def test_sample_paths_retain_selected_generator_rows() -> None:
 
 
 def test_summary_rejects_missing_model_slots() -> None:
-    """欠落したコマを完全な5方式比較として保存しない"""
+    """Reject a five-method comparison with missing slots."""
     summary = _summary()
     with pytest.raises(ValueError, match="five models and 48 unique slots"):
         replace(summary, rows=summary.rows[1:])
 
 
 def test_summary_rejects_missing_fixed_sample_path() -> None:
-    """1本でも欠けた固定抽出経路を完全な5方式比較として保存しない"""
+    """Reject a five-method comparison if even one sampled path is missing."""
     summary = _summary()
     with pytest.raises(ValueError, match="every process and selected path index"):
         replace(summary, sample_paths=summary.sample_paths[1:])
@@ -176,7 +178,7 @@ def test_summary_rejects_missing_fixed_sample_path() -> None:
     ],
 )
 def test_rejects_unusable_or_out_of_bounds_paths(paths: np.ndarray) -> None:
-    """不完全、非有限、設定境界外の経路を分位帯へ混入させない"""
+    """Exclude incomplete, nonfinite or out-of-bounds paths from quantile bands."""
     with pytest.raises(ValueError):
         summarize_price_path_behavior(
             paths,

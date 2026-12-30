@@ -1,4 +1,4 @@
-"""点予測と費用分布の時間境界、予測の保存と再検証を検査する"""
+"""Verify time boundaries, storage and replay for point and cost forecasts."""
 
 import json
 from datetime import date, datetime, timedelta
@@ -28,7 +28,7 @@ SPEC = read_study(CONFIG)
 
 
 def _prices() -> Array:
-    """固定期間より長い合成価格の行列を作る"""
+    """Generate a synthetic price matrix longer than the pinned period."""
     return np.random.default_rng(577).uniform(8, 13, (1461, 48))
 
 
@@ -129,7 +129,7 @@ def test_missing_or_modified_day_rejected_before_scoring(
 def test_complete_archive_replays_all_90_days_once(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """全対象日の予測を再現し、採点後の再実行では取得も保存もしない"""
+    """Reproduce all forecasts and ensure post-scoring reruns neither download nor save data."""
     data = _prices()
     archive = tmp_path / "days"
     lock = tmp_path / "registration.json"

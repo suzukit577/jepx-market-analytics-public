@@ -1,4 +1,4 @@
-"""複数起点予測の固定設定と公開市場分析の境界を検査する"""
+"""Verify pinned multi-origin settings and public market analysis boundaries."""
 
 from pathlib import Path
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.forecasting.rolling_config import (
 
 
 def test_loads_pinned_rolling_forecast_study_without_local_database() -> None:
-    """Git管理外のDuckDBを読まずに分割と推論条件を検証できる"""
+    """Check splits and inference settings without reading the untracked DuckDB."""
     config = load_rolling_forecast_config(
         Path("configs/forecast-rolling-v2.toml"),
         verify_database=False,
@@ -27,7 +27,7 @@ def test_loads_pinned_rolling_forecast_study_without_local_database() -> None:
 
 
 def test_rejects_overlapping_rolling_evaluation_periods() -> None:
-    """同じ実績日を複数起点で数える設定を受理しない"""
+    """Reject repeated use of the same observed date across origins."""
     config = load_rolling_forecast_config(
         Path("configs/forecast-rolling-v2.toml"),
         verify_database=False,
@@ -40,7 +40,7 @@ def test_rejects_overlapping_rolling_evaluation_periods() -> None:
 
 
 def test_rejects_bootstrap_block_longer_than_each_evaluation_fold() -> None:
-    """fold内で作れないblock長を反復学習の開始前に拒否する"""
+    """Reject blocks longer than a fold before training starts."""
     config = load_rolling_forecast_config(
         Path("configs/forecast-rolling-v2.toml"),
         verify_database=False,

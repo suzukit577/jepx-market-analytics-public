@@ -1,4 +1,4 @@
-"""指定された Markdown の市場・ファンダメンタルズの表から、表示用の行を抽出する"""
+"""Extract display rows from market and fundamentals tables in the selected Markdown file."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ _SECTION_HEADINGS = {
 
 @dataclass(frozen=True)
 class EligibilityRow:
-    """1つのデータ候補について公開利用の判断を保持する"""
+    """Record the public use decision for one candidate dataset."""
 
     category: str
     dataset: str
@@ -33,19 +33,19 @@ class EligibilityRow:
 
 
 def _cells(line: str) -> tuple[str, ...]:
-    """Markdown表の1行を前後の空白を除いたセルへ分解する"""
+    """Split a Markdown row into trimmed cells."""
     return tuple(cell.strip() for cell in line.strip().strip("|").split("|"))
 
 
 def _rows_after_heading(text: str, category: str, heading: str) -> list[EligibilityRow]:
-    """指定した見出しの最初の利用可否表を読み取る"""
+    """Read the first usage table under the requested heading."""
     lines = text.splitlines()
     try:
         start = lines.index(heading)
     except ValueError as exc:
         raise ValueError(f"Missing eligibility section: {heading}") from exc
 
-    # 別セクションの似た表を誤読しないよう、見出し以降だけを探索する
+    # Search below the specified heading to avoid matching similar tables elsewhere.
     header_index = next(
         (
             index
@@ -71,7 +71,7 @@ def _rows_after_heading(text: str, category: str, heading: str) -> list[Eligibil
 
 
 def load_eligibility(path: Path) -> list[dict[str, str]]:
-    """利用可否文書の市場・ファンダメンタルズ表をJSON向けに返す"""
+    """Return the market and fundamentals usage tables for JSON output."""
     text = path.read_text(encoding="utf-8")
     rows = [
         row

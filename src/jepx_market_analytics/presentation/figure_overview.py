@@ -1,4 +1,4 @@
-"""公開データから分析結果までの流れを公開文書用の固定図へ変換する"""
+"""Illustrate the workflow from public data to analysis results."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def _text(
     anchor: str | None = None,
     weight: int | None = None,
 ) -> str:
-    """概念図の文字列をエスケープしてSVG要素へ変換する"""
+    """Escape diagram text and convert it to SVG elements."""
     attributes = [f'x="{x}"', f'y="{y}"', f'font-size="{size}"']
     if class_name:
         attributes.append(f'class="{class_name}"')
@@ -30,7 +30,7 @@ def _text(
 
 
 def _start_svg(*, title: str, description: str, styles: str) -> list[str]:
-    """概念図専用のアクセシブルなSVG文書を開始する"""
+    """Start an accessible SVG document for a schematic."""
     font = (
         "text{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',"
         "'Yu Gothic','Noto Sans CJK JP','Helvetica Neue',Arial,sans-serif;"
@@ -51,17 +51,19 @@ def _start_svg(*, title: str, description: str, styles: str) -> list[str]:
 
 
 def _box(x: int, y: int, width: int, height: int, class_name: str = "box") -> str:
-    """分析フローのまとまりを表す枠を作る"""
+    """Draw a box grouping analysis steps."""
     return f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="2" class="{class_name}"/>'
 
 
 def _arrow(x1: int, y1: int, x2: int, y2: int) -> str:
-    """処理の向きだけを示す矢印を作る"""
+    """Draw an arrow indicating processing direction."""
     return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" class="arrow"/>'
 
 
 def build_analysis_overview_figure(output_path: Path) -> Path:
-    """取得、整形、記述統計、各分析の関係を1枚の自己完結SVGにする"""
+    """
+    Connect acquisition, preparation, descriptive statistics and analyses in one self-contained SVG.
+    """
     lines = _start_svg(
         title="公開データから固定分析結果までの処理",
         description=(

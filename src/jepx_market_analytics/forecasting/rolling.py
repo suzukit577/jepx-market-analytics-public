@@ -1,4 +1,4 @@
-"""複数の時間順起点で同じ予測モデル集合を反復学習する"""
+"""Refit the same forecast models at successive chronological origins."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _origin_metrics(
     quantile_levels: tuple[float, ...],
     spike_threshold: float,
 ) -> tuple[RollingOriginMetrics, ...]:
-    """同じ起点の全モデルを共通の実績値とスパイク閾値で評価する"""
+    """Score all models at an origin against common observations and a shared spike threshold."""
     rows: list[RollingOriginMetrics] = []
     for forecast in forecasts:
         metrics: ForecastMetrics = evaluate_forecast(
@@ -40,7 +40,7 @@ def _origin_metrics(
             quantile_levels,
             spike_threshold,
         )
-        # CSVへそのまま保存できる平坦な契約にし、pipeline側へ指標の複製を持ち込まない
+        # Use flat CSV-ready records to avoid duplicating metrics in the pipeline.
         rows.append(
             RollingOriginMetrics(
                 origin_index=split.origin_index,
@@ -75,7 +75,7 @@ def fit_rolling_origin_comparison(
     include_topology_variant: bool = True,
     include_fundamental_variant: bool = True,
 ) -> RollingForecastComparison:
-    """各起点の過去情報だけを使い、同じモデル集合を反復評価する"""
+    """Reevaluate the same models with only the past available at each origin."""
     splits = build_rolling_origin_splits(dataset, plan)
     quantile_levels = tuple(models.quantiles)
     origin_results: list[RollingOriginEvaluation] = []
@@ -115,7 +115,7 @@ def fit_rolling_origin_comparison(
         elif model_names != expected_model_names:
             raise ValueError("Rolling-origin model names or ordering changed between origins.")
 
-        # スパイクの定義も起点ごとの学習標本で固定し、将来の価格水準を参照しない
+        # Define spikes from each origin's training data without consulting future prices.
         spike_threshold = float(np.quantile(training_targets, 0.99))
         frozen_forecasts = tuple(forecasts)
         origin_results.append(

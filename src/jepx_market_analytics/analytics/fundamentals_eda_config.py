@@ -1,4 +1,4 @@
-"""市場ファンダメンタルズEDAの固定DuckDBと対象期間を検証する"""
+"""Validate the pinned DuckDB and analysis period for fundamentals EDA."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from jepx_market_analytics.core.config import (
 
 
 class FundamentalsEdaConfig(ConfigSection):
-    """公開データだけで市場要因を記述するEDA条件をまとめる"""
+    """Define how to explore market fundamentals using only public data."""
 
     analysis_id: Literal["fundamentals-eda-v1"]
     database: ConfigPath
@@ -31,7 +31,7 @@ class FundamentalsEdaConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
-        """日次集計を比較できる正の長さの期間だけを受け付ける"""
+        """Require a positive time span for comparisons of daily aggregates."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("delivery_start must precede delivery_end.")
         return self
@@ -40,7 +40,7 @@ class FundamentalsEdaConfig(ConfigSection):
 def load_fundamentals_eda_config(
     path: Path, *, verify_database: bool = True
 ) -> FundamentalsEdaConfig:
-    """TOMLを厳密に読み、相対パスとDuckDBの固定版を検証する"""
+    """Parse TOML strictly and validate relative paths and the pinned DuckDB version."""
     config_path, config = load_toml_model(path, FundamentalsEdaConfig, label="fundamentals EDA")
 
     base = config_path.parent

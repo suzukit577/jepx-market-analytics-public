@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオのローリング検証における時間境界と数理契約を確認する"""
+"""Verify date boundaries and mathematical assumptions in rolling scenario validation."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -25,7 +25,9 @@ from jepx_market_analytics.risk.path_processes import PATH_PROCESS_NAMES
 
 
 def _history(day_count: int = 38) -> tuple[tuple[date, ...], np.ndarray]:
-    """日内季節性、緩やかな状態変化、限定的なスパイクを持つ完全日を作る"""
+    """
+    Generate complete days with intraday seasonality, gradual state changes and occasional spikes.
+    """
     dates = tuple(date(2025, 1, 1) + timedelta(days=offset) for offset in range(day_count))
     slots = np.arange(48, dtype=np.float64)
     curves = []
@@ -44,7 +46,7 @@ def _history(day_count: int = 38) -> tuple[tuple[date, ...], np.ndarray]:
 
 
 def _settings() -> PathBacktestSettings:
-    """単体検証を短時間で行える最小の共通条件を返す"""
+    """Return minimal common settings for short unit tests."""
     return PathBacktestSettings(
         calibration_window_days=30,
         confidence_levels=(0.95, 0.99),
@@ -60,7 +62,7 @@ def _settings() -> PathBacktestSettings:
 
 
 def test_returns_model_and_origin_results_with_tail_risk_and_path_coverage() -> None:
-    """5方式と各評価起点について損失指標、超過、48コマ被覆を返す"""
+    """Return losses, exceedances and 48-slot coverage for five methods at each origin."""
     dates, prices = _history()
     result = backtest_price_paths(
         dates,
@@ -90,7 +92,9 @@ def test_returns_model_and_origin_results_with_tail_risk_and_path_coverage() -> 
 
 
 def test_calibration_excludes_evaluation_day_and_future_prices() -> None:
-    """評価日以降の価格を変えても同じ評価日の校正値と分布予測は変わらない"""
+    """
+    Changes on or after the evaluation day leave its calibration and predictive distribution intact.
+    """
     dates, prices = _history()
     evaluation_date = dates[32]
     baseline = backtest_price_paths(
@@ -132,7 +136,7 @@ def test_calibration_excludes_evaluation_day_and_future_prices() -> None:
 
 
 def test_repeated_and_subset_runs_use_identical_origin_seeds() -> None:
-    """評価範囲を切り出しても同じ日付とモデルの乱数列を再現する"""
+    """Reproduce random streams for a date and model across evaluation subsets."""
     dates, prices = _history()
     full = backtest_price_paths(
         dates,
@@ -180,7 +184,7 @@ def test_rejects_incomplete_daily_history(
     prices_transform: Callable[[np.ndarray], np.ndarray],
     message: str,
 ) -> None:
-    """47コマ日と欠測日を固定長の完全な校正窓として扱わない"""
+    """Reject missing days and 47-slot days in fixed calibration windows."""
     dates, prices = _history()
     transformed_dates = dates_transform(dates)
     transformed_prices = prices_transform(prices)
@@ -190,7 +194,7 @@ def test_rejects_incomplete_daily_history(
 
 @pytest.mark.parametrize("invalid_price", [0.0, 1_000.01])
 def test_rejects_observed_prices_outside_configured_bounds(invalid_price: float) -> None:
-    """実現値とシミュレーション値で異なる価格範囲を暗黙に比較しない"""
+    """Prevent comparisons across inconsistent observed and simulated price ranges."""
     dates, prices = _history()
     prices[0, 0] = invalid_price
     with pytest.raises(ValueError, match="configured price bounds"):
@@ -198,7 +202,7 @@ def test_rejects_observed_prices_outside_configured_bounds(invalid_price: float)
 
 
 def test_purchase_loss_uses_same_quantity_and_reference_for_every_path() -> None:
-    """直前日基準の累積購入損失が円換算と一様数量を1度だけ適用する"""
+    """Apply yen conversion and uniform volume once to cumulative losses against the prior day."""
     reference = np.full(48, 10.0)
     paths = np.vstack((np.full(48, 11.0), np.full(48, 9.5)))
     quantity = 2.0
@@ -211,14 +215,14 @@ def test_purchase_loss_uses_same_quantity_and_reference_for_every_path() -> None
 
 
 def test_settings_reject_noncanonical_process_order() -> None:
-    """モデル順によってseed対応が変わる設定を受理しない"""
+    """Reject seed mappings dependent on model order."""
     settings = _settings()
     with pytest.raises(ValueError, match="canonical five-model order"):
         replace(settings, processes=tuple(reversed(PATH_PROCESS_NAMES)))
 
 
 def test_summarizes_daily_cumulative_loss_by_model_and_confidence() -> None:
-    """日次累積損失列を使って超過、検定、被覆、ES残差を方式別に集計する"""
+    """Summarize daily loss exceedances, tests, coverage and ES residuals by method."""
     dates, prices = _history()
     backtest = backtest_price_paths(
         dates,
@@ -266,7 +270,9 @@ def test_summarizes_daily_cumulative_loss_by_model_and_confidence() -> None:
 
 
 def test_summary_requires_two_origins_for_coverage_tests() -> None:
-    """二項尤度と遷移を定義できない単一評価日を期間集計として受理しない"""
+    """
+    Reject one-day summaries where binomial likelihood and transitions cannot be assessed together.
+    """
     dates, prices = _history()
     backtest = backtest_price_paths(
         dates,

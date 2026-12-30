@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""応答終了前に、同じセッションへ一度だけ自己レビューを要求する"""
+"""Request one self-review in the current session before responding."""
 
 import json
 import sys
@@ -25,7 +25,7 @@ REVIEW = (
 
 
 def main() -> int:
-    """内容を保存せず、Stop の継続判断だけを返す"""
+    """Return only the Stop decision without saving the content."""
     try:
         event = json.load(sys.stdin)
     except (ValueError, UnicodeError):

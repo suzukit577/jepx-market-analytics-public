@@ -1,4 +1,4 @@
-"""単体テストと統合テストで共有する小さなHJKS形式CSVを作る"""
+"""Build a small HJKS CSV shared by unit and integration tests."""
 
 import csv
 import io
@@ -7,7 +7,7 @@ from jepx_market_analytics.data.outage import OUTAGE_COLUMNS
 
 
 def make_outage_csv() -> bytes:
-    """新しい改訂1件を含む3つの停止情報を返す"""
+    """Return records for three outages including a subsequent revision."""
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(OUTAGE_COLUMNS)
@@ -27,7 +27,7 @@ def make_outage_csv() -> bytes:
         "2023/05/02",
         "定期点検",
     ]
-    # 先頭2行で、形式変換後も残すべき同じ停止情報の改訂を表現する
+    # Use the first two rows for revisions of one outage that conversion must retain.
     writer.writerow([*base, "2023/04/01 10:00", ""])
     writer.writerow([*base, "2023/04/02 10:00", ""])
     writer.writerow(

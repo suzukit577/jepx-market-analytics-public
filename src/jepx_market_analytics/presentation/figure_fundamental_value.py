@@ -1,4 +1,4 @@
-"""公開ファンダメンタルズの増分予測価値を区間図へ変換する"""
+"""Plot interval estimates of the incremental predictive value of public fundamentals."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ _RECIPE_LABELS = {
 
 
 def _comparison_color(row: FundamentalPairedComparison) -> str:
-    """区間が示す改善、悪化、未確定を共通の役割色へ変換する"""
+    """Color intervals by improvement, deterioration or inconclusive evidence."""
     if row.inference_result == "improvement_supported":
         return PRIMARY
     if row.inference_result == "degradation_supported":
@@ -67,7 +67,7 @@ def _draw_model_panel(
     model_name: FundamentalModelName,
     panel_label: str,
 ) -> None:
-    """1モデルについて市場履歴基準との差と95%区間を描く"""
+    """Show one model's differences from the market history baseline with 95% intervals."""
     indexed = {
         row.candidate_recipe: row
         for row in result.paired_feature_comparisons
@@ -101,7 +101,7 @@ def _draw_model_panel(
 
 
 def build_fundamental_value_figure(result_path: Path, output_path: Path) -> Path:
-    """特徴群とモデルを横断した増分予測価値をSVGへ描く"""
+    """Plot incremental predictive value across feature groups and models in SVG."""
     result = FundamentalValueFigureResult.model_validate_json(
         result_path.read_text(encoding="utf-8")
     )

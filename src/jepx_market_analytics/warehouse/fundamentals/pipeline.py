@@ -1,4 +1,4 @@
-"""検査済み市場DBへ公開ファンダメンタルズを加え、独立版として公開する"""
+"""Add public fundamentals to a verified market database and publish a separate version."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from jepx_market_analytics.warehouse.validation import inspect_market_warehouse
 
 
 def build_fundamentals_warehouse(config_path: Path) -> Path:
-    """市場DBのcopyへ四データを追加し、全検査合格後だけ参照版を更新する"""
+    """Add four datasets to a copy and update the working version only after all checks pass."""
     started_at = datetime.now(UTC)
     config = load_fundamentals_config(config_path)
     run = begin_artifact_run(

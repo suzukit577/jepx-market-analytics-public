@@ -1,4 +1,4 @@
-"""実験台帳テストで使う、小さな完了runを構築する"""
+"""Build a small completed run for experiment index tests."""
 
 from __future__ import annotations
 
@@ -22,7 +22,10 @@ def create_complete_run(
     score: float = 1.0,
     reverse_source_order: bool = False,
 ) -> Path:
-    """設定、環境、JSON要約、CSV指標、未知形式を持つ完了runを作る"""
+    """
+    Create a completed run with settings, environment, JSON summary, CSV metrics and an unknown
+    format.
+    """
     run_directory = artifact_root / run_id
     run_directory.mkdir(parents=True)
     database_path = PurePosixPath("/", "Users", "example", "private", "market.duckdb")

@@ -1,4 +1,4 @@
-"""日次価格曲線を位相特徴と比較するための通常統計量を計算する"""
+"""Compute conventional daily curve statistics for comparison with topology."""
 
 from __future__ import annotations
 
@@ -18,16 +18,17 @@ CURVE_STATISTIC_NAMES = (
 
 
 def _safe_correlation(left: NDArray[np.float64], right: NDArray[np.float64]) -> float:
-    """定数系列では未定義値を作らず、形状情報がないことを0で表す"""
+    """Use zero for a constant series to represent absent shape information."""
     if np.isclose(np.std(left), 0.0) or np.isclose(np.std(right), 0.0):
         return 0.0
     return float(np.corrcoef(left, right)[0, 1])
 
 
 def summarize_curve_statistics(curve: NDArray[np.float64]) -> NDArray[np.float64]:
-    """水準・傾き・周期性を表す通常統計量へ1日の曲線を要約する
+    """Summarize a daily curve by level, slope and periodicity.
 
-    PHの追加価値を分散や周期性の代理変数と区別するため、同じ正規化済み曲線から計算する
+    Use the same normalized curve to distinguish incremental PH value from variance or
+    periodicity effects.
     """
     values = np.asarray(curve, dtype=np.float64)
     if values.ndim != 1 or len(values) != 48:
@@ -40,7 +41,7 @@ def summarize_curve_statistics(curve: NDArray[np.float64]) -> NDArray[np.float64
     if len(nonzero_ramps) < 2:
         reversal_rate = 0.0
     else:
-        # 平坦区間を除き、符号が反転した割合で曲線の細かな凸凹を測る
+        # Measure local roughness by the proportion of sign changes excluding flat segments.
         reversal_rate = float(np.mean(np.sign(nonzero_ramps[1:]) != np.sign(nonzero_ramps[:-1])))
 
     centered = values - np.mean(values)
@@ -58,7 +59,7 @@ def summarize_curve_statistics(curve: NDArray[np.float64]) -> NDArray[np.float64
         spectral_entropy = (
             float(-np.sum(positive * np.log(positive)) / denominator) if denominator > 0.0 else 0.0
         )
-        # 48コマの第1・第2高調波は、1日1周期と2周期の形状を直接表す
+        # The first two harmonics over 48 slots capture one and two cycles per day.
         first_harmonic_ratio = float(proportions[0])
         second_harmonic_ratio = float(proportions[1])
 

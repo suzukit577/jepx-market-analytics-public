@@ -1,4 +1,4 @@
-"""公開用DuckDBの構造と件数をGitHubで読めるデータカタログへ変換する"""
+"""Convert public DuckDB schemas and counts to a GitHub-readable catalog."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.warehouse.publisher import load_market_catalog
 
 
 def _relation_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
-    """公開カタログに載せる全relationの件数を1つの静的SQLで取得する"""
+    """Count all public catalog relations with one static SQL statement."""
     query_counts = """
         SELECT
             (SELECT count(*) FROM bronze.source_snapshot) AS bronze_source_snapshot
@@ -57,7 +57,7 @@ def _relation_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
     row = connection.execute(query_counts).fetchone()
     if row is None:
         raise ValueError("Public warehouse returned no relation counts.")
-    # SQL の列を MARKET_RELATIONS の順に対応付け、列数が一致しない場合は例外にする
+    # Align SQL columns with MARKET_RELATIONS and reject mismatched counts.
     return {
         spec.qualified_name: int(value) for spec, value in zip(MARKET_RELATIONS, row, strict=True)
     }
@@ -66,7 +66,7 @@ def _relation_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
 def _warehouse_periods(
     connection: duckdb.DuckDBPyConnection,
 ) -> tuple[tuple[str, str], tuple[str, str]]:
-    """市場明細と連系線明細の対象期間をそれぞれ返す"""
+    """Return separate periods for market and interconnector records."""
     query_periods = """
         SELECT
             (SELECT min(delivery_date) FROM silver.market_interval) AS market_start
@@ -92,8 +92,8 @@ def _period_for(
     market_period: tuple[str, str],
     interconnector_period: tuple[str, str],
 ) -> tuple[str, str] | None:
-    """relationの入力系統に対応する対象期間を返す"""
-    # Referenceは期間を持たず、Goldでも連系線系統だけは別の入力期間を使う
+    """Select the period corresponding to the relation's input source."""
+    # Reference data have no date range. Gold uses a separate period for interconnectors only.
     if spec.schema in {"silver", "gold"} and "interconnector" in spec.name:
         return interconnector_period
     if spec.name in {
@@ -113,7 +113,9 @@ def _columns(
     schema: str,
     relation: str,
 ) -> tuple[tuple[str, str], ...]:
-    """information_schemaから列順とDuckDB型を読み、実装とのずれを残さない"""
+    """
+    Read column order and DuckDB types directly from information_schema to match the implementation.
+    """
     query_columns = """
         SELECT
             column_name
@@ -134,8 +136,8 @@ def _columns(
 
 
 def load_relation_profiles(database: Path) -> tuple[RelationProfile, ...]:
-    """読み取り専用接続からGitHub表示に必要なメタデータだけを取得する"""
-    # カタログ生成が検証済みDBを変更しないことを接続モードでも保証する
+    """Retrieve only GitHub display metadata through a read-only connection."""
+    # Use a read-only connection to protect the verified database during catalog generation.
     with duckdb.connect(str(database), read_only=True) as connection:
         counts = _relation_counts(connection)
         market_period, interconnector_period = _warehouse_periods(connection)
@@ -161,8 +163,8 @@ def render_data_catalog(
     warehouse_contract_version: int,
     profiles: tuple[RelationProfile, ...],
 ) -> str:
-    """元データを転載せず、構造・粒度・範囲を確認できるMarkdownを作る"""
-    # 元データを公開せず、構造・件数・期間だけで再構築結果を確認可能にする
+    """Document structure, granularity and coverage in Markdown without reproducing source data."""
+    # Enable rebuild checks from structure, counts and periods without publishing raw data.
     lines = [
         "# 公開ウェアハウス・データカタログ",
         "",
@@ -234,7 +236,7 @@ def render_data_catalog(
 
 
 def build_data_catalog(warehouse_dir: Path, output: Path) -> Path:
-    """検証済みの日常参照用DuckDBから追跡可能なMarkdownカタログを生成する"""
+    """Generate a traceable Markdown catalog from the verified working DuckDB."""
     catalog = load_market_catalog(warehouse_dir)
     profiles = load_relation_profiles(catalog.database)
     text = render_data_catalog(

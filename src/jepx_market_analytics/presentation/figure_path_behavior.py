@@ -1,4 +1,6 @@
-"""翌日価格曲線シナリオの固定抽出曲線と点別分位帯を共通尺度の図へ変換する"""
+"""
+Show fixed sample paths and pointwise quantile bands for day-ahead scenarios on a common scale.
+"""
 
 from __future__ import annotations
 
@@ -47,13 +49,13 @@ def _model_rows(
     result: PathRiskFigureResult,
     model: PathRiskModel,
 ) -> tuple[PathBehaviorPoint, ...]:
-    """指定した過程の48コマを描画順へ並べる"""
+    """Order the requested process's 48 slots for plotting."""
     selected = (row for row in result.path_behavior.rows if row.model == model)
     return tuple(sorted(selected, key=lambda row: row.slot))
 
 
 def _with_initial(initial: float, values: Iterable[float]) -> np.ndarray:
-    """共通初期価格と48受渡コマを描画用の49点へ変換する"""
+    """Combine the shared initial price and 48 delivery slots into 49 points."""
     return np.asarray((initial, *values), dtype=float)
 
 
@@ -61,7 +63,7 @@ def _model_sample_paths(
     result: PathRiskFigureResult,
     model: PathRiskModel,
 ) -> tuple[PathBehaviorSamplePath, ...]:
-    """指定した過程の固定抽出シナリオ曲線を生成順序で並べる"""
+    """Order the sampled scenarios for one process by generation sequence."""
     selected = (path for path in result.path_behavior.sample_paths if path.model == model)
     return tuple(sorted(selected, key=lambda path: path.path_index))
 
@@ -74,7 +76,7 @@ def _draw_process(
     panel_label: str,
     title: str,
 ) -> None:
-    """1過程の中央値と2つの点別分位帯を共通初期価格から描く"""
+    """Draw a median and two pointwise quantile bands from the common starting price."""
     rows = _model_rows(result, model)
     initial = result.path_behavior.initial_price_yen_per_kwh
     slots = np.arange(49)
@@ -102,7 +104,7 @@ def _draw_process(
         linewidth=0,
         zorder=0.7,
     )
-    # 500本の経路群だけを画像化し、分位帯・中央値・文字は拡大可能なベクトルで保つ
+    # Rasterize only the 500 paths. Keep quantile bands, medians and labels as scalable vectors.
     sample_segments = tuple(
         np.column_stack((slots, _with_initial(initial, sample.prices_yen_per_kwh)))
         for sample in _model_sample_paths(result, model)
@@ -137,7 +139,7 @@ def _draw_process(
 
 
 def _legend_entries() -> tuple[tuple[object, ...], tuple[str, ...]]:
-    """低い透明度の曲線群も凡例では判読できる代理要素を返す"""
+    """Provide legible legend proxies for faint curves."""
     handles: tuple[object, ...] = (
         Line2D((0, 1), (0, 0), color=_SAMPLE_PATH_COLOR, alpha=0.70, linewidth=0.8),
         Patch(facecolor=_OUTER_BAND_COLOR, edgecolor="none", alpha=0.82),
@@ -156,7 +158,7 @@ def _legend_entries() -> tuple[tuple[object, ...], tuple[str, ...]]:
 
 
 def build_path_behavior_figure(result_path: Path, output_path: Path) -> Path:
-    """共通の初期価格から得た5方式の曲線例と点別分位帯をSVGへ描く"""
+    """Plot sample paths and pointwise bands from a shared initial price for five methods in SVG."""
     result = PathRiskFigureResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     behavior = result.path_behavior
     lower = min(

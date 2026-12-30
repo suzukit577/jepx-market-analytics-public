@@ -1,4 +1,4 @@
-"""PH特徴の比較対象とする日次曲線統計量を検査する"""
+"""Test daily statistics used as the baseline for PH features."""
 
 import numpy as np
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.topology.curve_statistics import (
 
 
 def test_curve_statistics_identify_daily_harmonics() -> None:
-    """1日1周期の合成波では第1高調波が主要な電力を持つ"""
+    """Check that the first harmonic dominates a synthetic wave with one cycle per day."""
     slots = np.arange(48, dtype=np.float64)
     curve = np.sin(2.0 * np.pi * slots / 48.0)
 
@@ -22,13 +22,13 @@ def test_curve_statistics_identify_daily_harmonics() -> None:
 
 
 def test_curve_statistics_keep_constant_curve_finite() -> None:
-    """形状情報のない定数曲線でも比較モデルへ有限値だけを渡す"""
+    """Keep comparison inputs finite for a constant curve with no shape information."""
     summary = summarize_curve_statistics(np.full(48, 7.0, dtype=np.float64))
 
     np.testing.assert_allclose(summary, np.zeros(len(CURVE_STATISTIC_NAMES)))
 
 
 def test_curve_statistics_reject_incomplete_day() -> None:
-    """48コマ未満の曲線を日次形状として比較しない"""
+    """Reject incomplete curves with fewer than 48 slots."""
     with np.testing.assert_raises_regex(ValueError, "48-slot"):
         summarize_curve_statistics(np.ones(47, dtype=np.float64))

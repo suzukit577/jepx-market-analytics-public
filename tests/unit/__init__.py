@@ -1,3 +1,3 @@
-"""個別のモジュールと入出力条件に焦点を当てた単体テスト"""
+"""Test individual modules and input and output conditions."""
 
-# このファイルでパッケージとして扱い、ヘルパーを完全修飾名で確実に読み込めるようにする
+# Mark this directory as a package so fully qualified helper imports resolve.

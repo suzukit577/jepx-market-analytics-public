@@ -1,4 +1,4 @@
-"""翌日48コマ価格曲線の予測分布をスコアとコマ間相関で診断する"""
+"""Diagnose the joint day-ahead price distribution using scores and correlations across 48 slots."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def mean_pointwise_crps(
     simulated_paths: FloatMatrix,
     realized_path: NDArray[np.float64],
 ) -> float:
-    """経験分布のCRPSを48コマで平均し、周辺分布の精度を測る"""
+    """Average empirical CRPS over 48 slots to measure marginal accuracy."""
     simulations = len(simulated_paths)
     ordered = np.sort(simulated_paths, axis=0)
     weights = 2.0 * np.arange(1, simulations + 1, dtype=np.float64) - simulations - 1.0
@@ -25,10 +25,10 @@ def energy_score(
     simulated_paths: FloatMatrix,
     realized_path: NDArray[np.float64],
 ) -> float:
-    """48コマ共同分布のEnergy Scoreを決定的な対標本近似で求める"""
+    """Estimate the joint 48-slot energy score with deterministic pairs."""
     scale = np.sqrt(simulated_paths.shape[1])
     distance_to_realized = np.linalg.norm(simulated_paths - realized_path, axis=1) / scale
-    # 独立な全組合せは二乗個必要なため、固定した循環対で第2項を近似する
+    # Approximate the second term with fixed cyclic pairs to avoid quadratic pair enumeration.
     paired_distance = (
         np.linalg.norm(simulated_paths - np.roll(simulated_paths, 1, axis=0), axis=1) / scale
     )
@@ -39,7 +39,7 @@ def variogram_score(
     simulated_paths: FloatMatrix,
     realized_path: NDArray[np.float64],
 ) -> float:
-    """次数0.5のvariogram scoreを全コマ対の等重み平均で求める"""
+    """Average the order-0.5 variogram score equally across slot pairs."""
     left, right = np.triu_indices(simulated_paths.shape[1], k=1)
     observed = np.sqrt(np.abs(realized_path[left] - realized_path[right]))
     predicted = np.mean(
@@ -49,10 +49,10 @@ def variogram_score(
 
 
 def mean_offdiagonal_correlation(paths: FloatMatrix) -> tuple[float | None, int]:
-    """シナリオ間で変動するコマ対の相関を平均し、有効対数を返す"""
+    """Average correlations over varying slot pairs and return the valid pair count."""
     centered = paths - np.mean(paths, axis=0)
     sums_of_squares = np.sum(centered**2, axis=0)
-    # 一定値のコマとの相関は未定義であり、0相関として平均へ混ぜない
+    # Exclude undefined correlations involving constant slots from the mean.
     valid = np.ptp(paths, axis=0) > 0.0
     indices = np.flatnonzero(valid)
     if len(indices) < 2:
@@ -64,7 +64,9 @@ def mean_offdiagonal_correlation(paths: FloatMatrix) -> tuple[float | None, int]
 
 
 def empirical_energy_score(paths: FloatMatrix, actual: NDArray[np.float64]) -> float:
-    """日付順の誤差標本に隣接対近似を使わず、全組合せで共同分布を評価する"""
+    """
+    Evaluate chronological error samples with all pairs to avoid an adjacent-pair approximation.
+    """
     scale = np.sqrt(paths.shape[1])
     norms = np.sum(paths**2, axis=1)
     squared = norms[:, None] + norms[None, :] - 2 * (paths @ paths.T)

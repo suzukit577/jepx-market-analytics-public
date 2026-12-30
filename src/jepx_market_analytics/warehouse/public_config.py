@@ -1,4 +1,4 @@
-"""JEPXとOCCTOだけで再構築できる公開ウェアハウス設定を読む"""
+"""Load public warehouse settings reproducible from JEPX and OCCTO alone."""
 
 from __future__ import annotations
 
@@ -31,14 +31,14 @@ from jepx_market_analytics.warehouse.interconnector.mapping_config import (
 
 
 class PublicWarehouseOutput(ConfigSection):
-    """実行成果物と日常参照用DuckDBを別々の場所へ保存する"""
+    """Keep run artifacts and the working DuckDB in separate locations."""
 
     run_dir: ConfigPath
     warehouse_dir: ConfigPath
 
 
 class PublicWarehouseConfig(ConfigSection):
-    """公開条件を確認済みの入力、分析期間、保存先をまとめる"""
+    """Combine inputs cleared for publication, analysis dates and destinations."""
 
     build_id: Literal["public-market-v1"]
     jepx_source_config: ConfigPath
@@ -54,9 +54,9 @@ class PublicWarehouseConfig(ConfigSection):
 
 
 def load_public_warehouse_config(path: Path) -> PublicWarehouseConfig:
-    """TOMLを厳密に検査し、全ての相対パスを設定ファイル基準で解決する"""
+    """Validate TOML strictly and resolve all paths relative to the configuration file."""
     config_path, config = load_toml_model(path, PublicWarehouseConfig, label="public market")
-    # 実行ディレクトリに左右されないよう、相対パスの基準を設定ファイルへ固定する
+    # Resolve relative paths from the configuration file independently of the working directory.
     base = config_path.parent
     for field in (
         "jepx_source_config",
@@ -71,7 +71,7 @@ def load_public_warehouse_config(path: Path) -> PublicWarehouseConfig:
 
 
 def _check_hash(path: Path, expected: str) -> None:
-    """設定ファイルが分析条件に固定した版と一致することを確認する"""
+    """Check the configuration against the version pinned in analysis settings."""
     if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
         raise ConfigError(f"SHA-256 mismatch for source config {path.name}.")
 
@@ -84,8 +84,8 @@ def load_public_sources(
     InterconnectorSourceConfig,
     InterconnectorMappingConfig,
 ]:
-    """4つの公開入力設定をハッシュ照合し、分析期間との関係を検査する"""
-    # 設定を解釈する前に版を照合し、同名ファイルの差し替えを見逃さない
+    """Verify four public configuration hashes and their analysis period coverage."""
+    # Verify the version before parsing to detect same-name replacements.
     _check_hash(config.jepx_source_config, config.source_config_sha256)
     _check_hash(
         config.price_sensitivity_source_config,
@@ -109,7 +109,7 @@ def load_public_sources(
         or end > sensitivity.data.source_end
     ):
         raise ConfigError("Public market period lies outside the price-sensitivity snapshot.")
-    # 連系線は市場期間全体を覆わなくてもよいが、交差しない入力は分析に寄与しない
+    # Interconnector coverage can be partial but must overlap the market period.
     if interconnector.data.start_date > end or interconnector.data.end_date < start:
         raise ConfigError("Interconnector source does not overlap the public market period.")
     return market, sensitivity, interconnector, mapping

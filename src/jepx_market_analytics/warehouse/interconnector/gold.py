@@ -1,4 +1,4 @@
-"""OCCTOの5分値をJEPXの30分受渡コマへ集約する"""
+"""Aggregate five-minute OCCTO readings into JEPX half-hour delivery slots."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import duckdb
 
 
 def create_interconnector_views(path: Path) -> None:
-    """計画潮流による利用率と実潮流の診断値を分けて集約する"""
+    """Summarize scheduled utilization separately from actual flow diagnostics."""
     query = """
         CREATE VIEW gold.interconnector_market_interval AS
         WITH selected_direction AS (
@@ -99,5 +99,6 @@ def create_interconnector_views(path: Path) -> None:
         ;
     """
     with duckdb.connect(str(path)) as connection:
-        # 空容量はマージン控除後の残量なので、計画潮流との和から市場利用可能容量を戻す
+        # Add residual capacity after margins to scheduled flow to recover capacity available to the
+        # market.
         connection.execute(query)

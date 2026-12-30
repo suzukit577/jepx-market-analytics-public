@@ -1,4 +1,4 @@
-"""翌日価格の点予測と分位点予測を共通指標で評価する"""
+"""Evaluate day-ahead point and quantile forecasts on common metrics."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.forecasting.contracts import ModelForecast
 
 @dataclass(frozen=True)
 class ForecastMetrics:
-    """1つのモデルについて評価期間全体の精度と校正を保持する"""
+    """Store accuracy and calibration for one model across the evaluation period."""
 
     model_name: str
     uses_topology: bool
@@ -31,7 +31,7 @@ def _pinball(
     predicted: NDArray[np.float64],
     level: float,
 ) -> float:
-    """1つの分位点についてpinball lossの標本平均を返す"""
+    """Return mean pinball loss for one quantile."""
     error = actual - predicted
     return float(np.mean(np.maximum(level * error, (level - 1.0) * error)))
 
@@ -42,7 +42,7 @@ def evaluate_forecast(
     quantile_levels: tuple[float, ...],
     spike_threshold_yen_per_kwh: float,
 ) -> ForecastMetrics:
-    """同じ評価標本で点精度、スパイク精度、分位点校正を計算する"""
+    """Score point accuracy, spikes and quantile calibration on the same sample."""
     if forecast.point.shape != actual.shape:
         raise ValueError("Forecast and actual arrays must have the same shape.")
     error = forecast.point - actual
@@ -61,7 +61,8 @@ def evaluate_forecast(
         ]
         pinball = float(np.mean(losses))
         crossing = float(np.mean(np.any(np.diff(forecast.quantiles, axis=2) < 0.0, axis=2)))
-        # 区間評価では上下端の逆転だけを補正し、交差率は別指標としてモデルへ帰属させる
+        # Correct reversed bounds only for interval scoring. Report crossings separately for each
+        # model.
         ordered = np.sort(forecast.quantiles, axis=2)
         lower = ordered[:, :, 0]
         upper = ordered[:, :, -1]

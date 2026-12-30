@@ -1,4 +1,4 @@
-"""自己レビューhookの終了制御と入出力の境界を確認する"""
+"""Test self-review hook exit behavior and input and output boundaries."""
 
 import json
 import subprocess

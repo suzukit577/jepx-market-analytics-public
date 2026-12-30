@@ -1,4 +1,4 @@
-"""価格感応度と連系線市場状態を公開文書用の固定図へ変換する"""
+"""Plot price sensitivity and interconnector conditions for publication."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from jepx_market_analytics.presentation.models import DashboardResult
 
 
 def build_price_sensitivity_figure(result_path: Path, output_path: Path) -> Path:
-    """追加売買量に対する仮想価格応答をSVGへ描く"""
+    """Show hypothetical price responses to additional purchase and sale volumes in SVG."""
     result = PriceSensitivityOverview.model_validate_json(result_path.read_text(encoding="utf-8"))
     quantities = np.asarray((500, 1_000, 5_000))
     sell = np.asarray(
@@ -123,7 +123,7 @@ def _market_state_panel(
     title: str,
     percent: bool = False,
 ) -> None:
-    """混雑・非混雑の2状態を、単位の異なる指標ごとに独立表示する"""
+    """Separate metrics with different units when comparing congested and uncongested states."""
     display = [value * 100 for value in values] if percent else list(values)
     positions = (0, 1)
     ax.plot(positions, display, color=LIGHT_REFERENCE, linewidth=DATA_LINE_WIDTH, zorder=1)
@@ -168,7 +168,7 @@ def _market_state_panel(
 
 
 def build_interconnector_state_figure(result_path: Path, output_path: Path) -> Path:
-    """混雑時と非混雑時の価格分離・価格差・価格応答をSVGへ描く"""
+    """Plot area separation, spreads and price responses with and without congestion in SVG."""
     result = DashboardResult.model_validate_json(result_path.read_text(encoding="utf-8"))
     market_state = result.interconnector
     with publication_style():

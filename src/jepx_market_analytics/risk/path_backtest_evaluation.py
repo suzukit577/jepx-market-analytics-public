@@ -1,4 +1,4 @@
-"""価格曲線シナリオのローリング検証をモデルと信頼水準ごとに集計する"""
+"""Aggregate rolling scenario results by model and confidence level."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from jepx_market_analytics.risk.path_processes import PATH_PROCESS_NAMES, Proces
 def summarize_path_backtest(
     backtest: RollingPathBacktest,
 ) -> tuple[PathModelBacktestSummary, ...]:
-    """モデルと信頼水準ごとに日次累積損失の超過、被覆、ES残差を集計する"""
+    """Summarize cumulative daily loss exceedances, coverage and ES residuals by model and level."""
     grouped: dict[
         tuple[ProcessName, float],
         list[tuple[PathOriginBacktest, PathTailBacktestEstimate]],
@@ -50,7 +50,8 @@ def summarize_path_backtest(
             crps_values = np.asarray([origin.mean_pointwise_crps_yen_per_kwh for origin, _ in rows])
             energy_scores = np.asarray([origin.energy_score_yen_per_kwh for origin, _ in rows])
             exceedance_mask = realized > forecast_var
-            # ES残差はVaR超過日だけで測り、超過頻度とは別の尾部損失診断として残す
+            # Measure ES residuals only on VaR exceedance days as a separate tail severity
+            # diagnostic.
             mean_es_residual = (
                 float(np.mean(realized[exceedance_mask] - forecast_es[exceedance_mask]))
                 if np.any(exceedance_mask)
@@ -80,7 +81,9 @@ def summarize_path_backtest(
 
 
 def summarize_path_periods(backtest: RollingPathBacktest) -> tuple[PathPeriodDiagnostic, ...]:
-    """同じ日次結果を全期間・四半期・季節へ分け、記述統計だけを集計する"""
+    """
+    Compute descriptive statistics for the same daily results overall, by quarter and by season.
+    """
     grouped: dict[
         tuple[str, str, ProcessName, float],
         list[tuple[PathOriginBacktest, PathTailBacktestEstimate]],
@@ -106,7 +109,7 @@ def summarize_path_periods(backtest: RollingPathBacktest) -> tuple[PathPeriodDia
             if origin.mean_offdiagonal_correlation is not None
         ]
         exceedances = sum(estimate.is_var_exceedance for _, estimate in rows)
-        # 季節抽出で離れた日を連続日として扱わず、少数標本の期間にも検定を付けない
+        # Seasonal slicing breaks date continuity. Avoid tests on small subsets.
         summaries.append(
             PathPeriodDiagnostic(
                 period_kind=period_kind,

@@ -1,3 +1,3 @@
-"""JEPX市場分析のテストパッケージ"""
+"""Test the JEPX market analysis package."""
 
-# 明示的なパッケージにし、テスト用ヘルパーのインポートを静的解析でも解決できるようにする
+# Use an explicit package so static analysis resolves test helper imports.

@@ -1,4 +1,4 @@
-"""複数の市場分析で共有する基本統計量を計算する"""
+"""Calculate descriptive statistics shared across market analyses."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 
 def pearson_autocorrelation(values: NDArray[np.float64], lag: int) -> float:
-    """有限な1次元系列について、指定lagのPearson自己相関を返す"""
+    """Return Pearson autocorrelation at the requested lag for a finite one-dimensional series."""
     if values.ndim != 1 or not np.isfinite(values).all():
         raise ValueError("Autocorrelation requires a finite one-dimensional series.")
     if lag <= 0 or lag >= len(values):

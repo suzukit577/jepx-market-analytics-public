@@ -1,4 +1,4 @@
-"""固定結果と利用可否台帳から配布可能な静的サイトを構築する"""
+"""Build a distributable static site from pinned results and the data usage register."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _ASSETS = (*_LEGACY_ASSETS, "language.js")
 
 
 def _validate_replaceable_output(output_dir: Path) -> None:
-    """自身が生成したdirectoryか既知の旧版出力だけを置換対象として受理する"""
+    """Allow replacement only of directories generated here or recognized legacy output."""
     if not output_dir.exists():
         return
     if not output_dir.is_dir():
@@ -41,7 +41,7 @@ def _validate_replaceable_output(output_dir: Path) -> None:
 
 
 def _load_result(path: Path) -> DashboardResult:
-    """固定結果JSONを厳格なデータ契約で検査して読み込む"""
+    """Load pinned JSON results under a strict data contract."""
     return DashboardResult.model_validate_json(path.read_text(encoding="utf-8"))
 
 
@@ -51,7 +51,7 @@ def _render_index(
     area_comparison: AreaComparisonResult,
     fundamental_value: FundamentalValueFigureResult,
 ) -> str:
-    """検査済みデータをHTMLへ埋め込み、単体で開けるページを作る"""
+    """Embed validated data in a standalone HTML page."""
     payload = result.model_dump(mode="json")
     payload["eligibility"] = load_eligibility(eligibility_path)
     payload["area_comparison"] = area_comparison.model_dump(mode="json")
@@ -76,7 +76,7 @@ def build_dashboard(
     area_comparison_path: Path = Path("docs/results/area-comparison-v1.json"),
     fundamental_value_path: Path = Path("docs/results/fundamental-predictive-value-v1.json"),
 ) -> Path:
-    """入力検査後にHTML、CSS、JavaScriptを1つのディレクトリへ出力する"""
+    """Write HTML, CSS and JavaScript to one directory after validating inputs."""
     result = apply_path_risk_v3(
         _load_result(result_path), result_path.with_name("path-risk-v3.json")
     )
@@ -99,11 +99,11 @@ def build_dashboard(
                 template_root.joinpath(asset).read_text(encoding="utf-8"),
                 encoding="utf-8",
             )
-        # CDNへ接続せず、private repositoryの成果物でも同じ対話操作を使えるようにする
+        # Bundle interactions locally so private builds work without a CDN.
         (staging / _PLOTLY_ASSET).write_text(get_plotlyjs(), encoding="utf-8")
         (staging / _OUTPUT_MARKER).write_text("jepx-market-dashboard-v1\n", encoding="utf-8")
         if output_dir.exists():
-            # 検査と全ファイルの生成後にだけ置き換え、不完全な公開物を残さない
+            # Replace output only after all checks and file generation succeed.
             _validate_replaceable_output(output_dir)
             shutil.rmtree(output_dir)
         shutil.copytree(staging, output_dir)

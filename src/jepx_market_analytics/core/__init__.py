@@ -1,1 +1,1 @@
-"""全ドメインから参照できる設定・成果物の基盤を提供する"""
+"""Provide shared configuration and artifact utilities."""

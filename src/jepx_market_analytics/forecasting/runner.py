@@ -1,4 +1,4 @@
-"""同一分割上で表形式モデルとMLPの特徴量追加比較を実行する"""
+"""Compare added features for tabular models and MLPs on identical splits."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class _FeatureVariant:
-    """1つの特徴条件に対応する入力、モデル名接尾辞、位相利用有無を保持する"""
+    """Store inputs, model name suffix and topology flag for one feature set."""
 
     suffix: str
     inputs: PreparedTabularInputs
@@ -45,7 +45,7 @@ def _feature_variants(
     include_topology_variant: bool,
     include_fundamental_variant: bool,
 ) -> tuple[_FeatureVariant, ...]:
-    """各特徴条件を一度だけ前処理し、全モデルへ同じ列集合を渡す"""
+    """Preprocess each feature set once to give every model the same columns."""
     variants: list[_FeatureVariant] = []
     for suffix, uses_topology, uses_fundamentals in (
         ("", False, False),
@@ -95,7 +95,7 @@ def _feature_variants(
 
 
 def _diagnostics(inputs: PreparedTabularInputs) -> dict[str, tuple[str, ...]]:
-    """各推定器へ同じ特徴量診断を渡す"""
+    """Pass common feature diagnostics to each estimator."""
     return {
         "input_feature_names": inputs.input_feature_names,
         "dropped_nonfinite_feature_names": inputs.dropped_nonfinite_feature_names,
@@ -114,7 +114,7 @@ def fit_model_comparison(
     include_topology_variant: bool = True,
     include_fundamental_variant: bool = True,
 ) -> list[ModelForecast]:
-    """指定した特徴量条件でRidge、LightGBM、MLPを同じ時間順分割により比較する"""
+    """Compare Ridge, LightGBM and MLP on the same chronological split and requested features."""
     _, training_targets = tabular_arrays(dataset, training_mask)
     _, validation_targets = tabular_arrays(dataset, validation_mask)
     quantiles = tuple(models.quantiles)
@@ -130,7 +130,7 @@ def fit_model_comparison(
     for variant in variants:
         inputs = variant.inputs
         ridge_name = "ridge" + variant.suffix
-        logger.info("予測モデルを学習します: %s", ridge_name)
+        logger.info("Training forecast model: %s", ridge_name)
         forecasts.append(
             fit_ridge(
                 ridge_name,
@@ -145,7 +145,7 @@ def fit_model_comparison(
             )
         )
         lightgbm_name = "lightgbm" + variant.suffix
-        logger.info("予測モデルを学習します: %s", lightgbm_name)
+        logger.info("Training forecast model: %s", lightgbm_name)
         forecasts.append(
             fit_lightgbm(
                 lightgbm_name,
@@ -168,7 +168,7 @@ def fit_model_comparison(
             continue
         inputs = variant.inputs
         mlp_name = "mlp" + variant.suffix
-        logger.info("予測モデルを学習します: %s", mlp_name)
+        logger.info("Training forecast model: %s", mlp_name)
         forecasts.append(
             fit_mlp_ensemble(
                 inputs.training,

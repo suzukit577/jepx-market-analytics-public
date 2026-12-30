@@ -1,4 +1,4 @@
-"""東京エリア需給の月次ZIPを検証し、30分値へ正規化する"""
+"""Validate the monthly Tokyo supply and demand ZIP and normalize half-hourly values."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ INTERVAL_COLUMNS = (
 
 @dataclass(frozen=True)
 class AreaEnergyInterval:
-    """1つの公表ファイルに含まれる東京エリアの30分電力量を表す"""
+    """Represent half-hourly energy in one Tokyo area release."""
 
     source_file: str
     series: AreaEnergySeries
@@ -54,7 +54,7 @@ class AreaEnergyInterval:
 
 @dataclass(frozen=True)
 class AreaEnergySnapshot:
-    """ハッシュと取得時刻で識別した月次ZIPと、変換後の全行を表す"""
+    """Pair the monthly ZIP hash and retrieval time with every converted row."""
 
     filename: str
     sha256: str
@@ -68,14 +68,14 @@ class AreaEnergySnapshot:
 
 
 def _column_name(value: str) -> str:
-    """空白などの表記差だけを除き、提供元の列名変更は検出できる形で残す"""
-    # 単位は配布時期により括弧表記が変わる一方、項目名の変更は契約違反として検出したい
+    """Normalize minor spacing differences while preserving detectable column name changes."""
+    # Allow changing parentheses around units but detect changes to field names.
     without_units = re.sub(r"(?:\([^)]*\)|\[[^]]*\])", "", value)
     return without_units.replace("_", "＿")
 
 
 def _timestamp(day: str, clock: str, filename: str) -> datetime:
-    """提供元の秒単位更新日時を、タイムゾーン付きの日本標準時へ変換する"""
+    """Convert source timestamps at second precision to timezone-aware JST."""
     try:
         return datetime.strptime(f"{day} {clock}", "%Y%m%d %H:%M:%S").replace(tzinfo=JST)
     except ValueError as exc:
@@ -83,7 +83,7 @@ def _timestamp(day: str, clock: str, filename: str) -> datetime:
 
 
 def _energy_mwh(value: str, filename: str, line: int) -> float:
-    """30分kWhを有限で非負のMWhへ変換する"""
+    """Convert half-hour kWh to finite nonnegative MWh."""
     try:
         result = float(value) / 1_000.0
     except ValueError as exc:
@@ -94,12 +94,15 @@ def _energy_mwh(value: str, filename: str, line: int) -> float:
 
 
 def _clock_minutes(value: str, *, interval_end: bool) -> int:
-    """区切りの異なる時刻を分へ変換し、日末表記だけを終端で許す"""
+    """
+    Parse times with different separators into minutes and allow end-of-day notation only for
+    endpoints.
+    """
     compact = value.replace(":", "")
     if not compact.isdigit() or len(compact) not in {3, 4}:
         return -1
     hour, minute = int(compact[:-2]), int(compact[-2:])
-    # 24:00は翌日の00:00と同じだが、開始時刻に現れると受渡日の所属が曖昧になる
+    # Allow 24:00 only as an endpoint to avoid an ambiguous delivery date.
     if hour == 24 and minute == 0 and interval_end:
         return 24 * 60
     if hour not in range(24) or minute not in {0, 30}:
@@ -108,12 +111,12 @@ def _clock_minutes(value: str, *, interval_end: bool) -> int:
 
 
 def _parse_csv(payload: bytes, filename: str, series: AreaEnergySeries) -> list[AreaEnergyInterval]:
-    """1つの日次CSVについて、管理項目、列構成、48コマを検査する"""
+    """Check metadata, columns and all 48 slots in one daily CSV."""
     try:
         rows = list(csv.reader(io.StringIO(payload.decode("cp932", errors="strict")), strict=True))
     except (UnicodeError, csv.Error) as exc:
         raise DataError(f"{filename}: not valid CP932 CSV.") from exc
-    # 管理2行、列名1行、48コマという固定形を要求し、欠落行を後段で補完しない
+    # Require two metadata rows, one header and 48 slots. Never fill missing rows downstream.
     if len(rows) != 51 or tuple(map(_column_name, rows[0])) != METADATA_COLUMNS:
         raise DataError(f"{filename}: unexpected metadata or row count.")
     if len(rows[1]) != 3 or tuple(map(_column_name, rows[2])) != INTERVAL_COLUMNS:
@@ -155,7 +158,7 @@ def _parse_csv(payload: bytes, filename: str, series: AreaEnergySeries) -> list[
 
 
 def parse_area_energy_archive(payload: bytes, year_month: str) -> tuple[AreaEnergyInterval, ...]:
-    """月内の各日・3系列が揃う安全なZIPだけを正規化する"""
+    """Normalize only safe ZIPs containing all three series for every day of the month."""
     year, month = int(year_month[:4]), int(year_month[4:])
     expected = {
         f"AREA_{token}_{year_month}{day:02d}.csv"
@@ -165,7 +168,7 @@ def parse_area_energy_archive(payload: bytes, year_month: str) -> tuple[AreaEner
     try:
         with ZipFile(io.BytesIO(payload)) as archive:
             names = archive.namelist()
-            # 完全一致を要求すると、欠落系列だけでなく階層名や想定外ファイルも同時に拒否できる
+            # An exact match rejects missing series, nested paths and unexpected files.
             if len(names) != len(set(names)) or set(names) != expected:
                 raise DataError("Area-energy ZIP must contain exactly three daily series.")
             intervals = []
@@ -180,7 +183,7 @@ def parse_area_energy_archive(payload: bytes, year_month: str) -> tuple[AreaEner
 
 
 def load_area_energy_snapshot(config: AreaEnergySourceConfig) -> AreaEnergySnapshot:
-    """固定したZIPと取得記録を照合し、月次データの一版を返す"""
+    """Verify the pinned ZIP against its retrieval record and return one monthly snapshot."""
     try:
         payload = config.raw_file.read_bytes()
         manifest = json.loads(config.raw_file.with_suffix(".download.json").read_text("utf-8"))
@@ -190,7 +193,7 @@ def load_area_energy_snapshot(config: AreaEnergySourceConfig) -> AreaEnergySnaps
     if downloaded_at.utcoffset() is None:
         raise DataError("Area-energy acquisition time must include a UTC offset.")
     digest = verify_hash(payload, config.expected_sha256, config.raw_file.name)
-    # Raw本体と取得記録を別々に差し替えた状態を、同一スナップショットとして受理しない
+    # Reject mismatched raw data and retrieval records.
     if manifest.get("filename") != config.raw_file.name or manifest.get("sha256") != digest:
         raise DataError("Area-energy download manifest differs from the pinned archive.")
     intervals = parse_area_energy_archive(payload, config.year_month)

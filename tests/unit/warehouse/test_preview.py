@@ -1,4 +1,4 @@
-"""DuckDBプレビューが分析DBを読み取り専用で接続することを検査する"""
+"""Verify that DuckDB preview attaches the analysis database read-only."""
 
 from pathlib import Path
 
@@ -9,14 +9,14 @@ from jepx_market_analytics.warehouse.preview import _sql_string_literal, attach_
 
 
 def test_sql_literal_escapes_single_quote_and_rejects_nul() -> None:
-    """ATTACH用の引用処理が文字列境界を壊す入力を無害化する"""
+    """Check ATTACH quoting keeps embedded quotes within the string literal."""
     assert _sql_string_literal("a'b") == "'a''b'"
     with pytest.raises(ValueError, match="NUL"):
         _sql_string_literal("a\x00b")
 
 
 def test_market_database_is_attached_read_only(tmp_path: Path) -> None:
-    """UI側から市場DBを参照できてもテーブルは追加できない"""
+    """Allow market reads through the UI but prevent table creation."""
     database = tmp_path / "market.duckdb"
     query_schema = "CREATE SCHEMA bronze;"
     query_table = "CREATE TABLE bronze.source_snapshot (snapshot_id VARCHAR);"

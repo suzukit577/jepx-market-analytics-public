@@ -1,4 +1,4 @@
-"""JEPXの受渡エリア識別子を定義する"""
+"""Define JEPX delivery area identifiers."""
 
 from __future__ import annotations
 
@@ -13,4 +13,4 @@ AREA_IDS = (
     "shikoku",
     "kyushu",
 )
-"""北から南へ並べたJEPXの9受渡エリア。"""
+"""The nine JEPX delivery areas in north-to-south order."""

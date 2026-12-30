@@ -1,4 +1,4 @@
-"""市場実績と価格感応度を比較するGoldビューを作る"""
+"""Create Gold views comparing observed prices and sensitivity."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import duckdb
 
 
 def create_price_sensitivity_views(path: Path) -> None:
-    """現在の市場価格と元ファイル内基準価格を両方残して結合する"""
+    """Join current prices to sensitivity data retaining the original reference price."""
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
     query_rollback = "ROLLBACK;"
@@ -72,7 +72,7 @@ def create_price_sensitivity_views(path: Path) -> None:
     """
     connection = duckdb.connect(str(path))
     try:
-        # 両方のビューを同時に公開し、片方だけ作られた状態を残さない
+        # Publish both views together to avoid partial updates.
         connection.execute(query_begin)
         connection.execute(query_interval_view)
         connection.execute(query_daily_view)

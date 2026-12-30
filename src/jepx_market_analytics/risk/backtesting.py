@@ -1,4 +1,4 @@
-"""VaR予測の超過頻度と連続性を二項尤度で検証する"""
+"""Test VaR exceedance frequency and clustering using binomial likelihoods."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from jepx_market_analytics.risk.measures import validate_confidence_level, valid
 
 @dataclass(frozen=True)
 class KupiecTestResult:
-    """VaR超過率とKupiec無条件カバレッジ検定の結果を保持する"""
+    """Store the exceedance rate and Kupiec unconditional coverage test."""
 
     observations: int
     exceedances: int
@@ -25,7 +25,7 @@ class KupiecTestResult:
 
 @dataclass(frozen=True)
 class ChristoffersenTestResult:
-    """VaR超過の独立性と条件付きカバレッジ検定の結果を保持する"""
+    """Store independence and conditional coverage tests for VaR exceedances."""
 
     no_exceedance_to_no_exceedance: int
     no_exceedance_to_exceedance: int
@@ -38,7 +38,7 @@ class ChristoffersenTestResult:
 
 
 def _log_bernoulli_likelihood(successes: int, total: int, probability: float) -> float:
-    """境界確率でも未定義な対数を評価せず二項対数尤度を返す"""
+    """Evaluate the binomial log likelihood without undefined logs at boundary probabilities."""
     failures = total - successes
     result = 0.0
     if successes:
@@ -53,7 +53,7 @@ def kupiec_coverage_test(
     forecast_var: ArrayLike,
     confidence_level: float,
 ) -> KupiecTestResult:
-    """実現損失がVaRを超えた比率の無条件カバレッジを検定する"""
+    """Test unconditional coverage of realized losses against VaR."""
     losses = validated_losses(realized_losses)
     thresholds = validated_losses(forecast_var)
     validate_confidence_level(confidence_level)
@@ -71,7 +71,7 @@ def kupiec_coverage_test(
             exceedances, observations, observed_rate
         )
     likelihood_ratio = max(0.0, 2.0 * (alternative_log_likelihood - null_log_likelihood))
-    # 自由度1のカイ二乗分布の生存関数はerfcで依存追加なしに厳密計算できる
+    # Use erfc for the exact chi-square survival function with one degree of freedom.
     p_value = math.erfc(math.sqrt(likelihood_ratio / 2.0))
     return KupiecTestResult(
         observations=observations,
@@ -88,7 +88,7 @@ def christoffersen_coverage_test(
     forecast_var: ArrayLike,
     confidence_level: float,
 ) -> ChristoffersenTestResult:
-    """VaR超過列の1次マルコフ独立性と条件付きカバレッジを検定する"""
+    """Test first-order Markov independence and conditional coverage of VaR exceedances."""
     losses = validated_losses(realized_losses)
     thresholds = validated_losses(forecast_var)
     validate_confidence_level(confidence_level)
@@ -113,7 +113,7 @@ def christoffersen_coverage_test(
     independence_p_value = math.erfc(math.sqrt(independence_lr / 2.0))
     unconditional = kupiec_coverage_test(losses, thresholds, confidence_level)
     conditional_lr = unconditional.likelihood_ratio + independence_lr
-    # 自由度2のカイ二乗分布では生存関数がexp(-x/2)となる
+    # With two degrees of freedom the chi-square survival function is exp(-x/2).
     conditional_p_value = math.exp(-conditional_lr / 2.0)
     return ChristoffersenTestResult(
         no_exceedance_to_no_exceedance=n00,

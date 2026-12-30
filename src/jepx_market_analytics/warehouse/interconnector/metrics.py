@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流の取得範囲と欠測を月次入力台帳から集計する"""
+"""Summarize OCCTO flow coverage and missingness from monthly records."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from jepx_market_analytics.data.interconnector_source import InterconnectorSourc
 
 @dataclass(frozen=True)
 class InterconnectorSourceSummary:
-    """月次CSVの総行数、利用可能行、欠測グリッドを表す"""
+    """Store monthly CSV row counts, usable rows and missing grid points."""
 
     first_period: str
     last_period: str
@@ -24,7 +24,7 @@ class InterconnectorSourceSummary:
 def summarize_interconnector_sources(
     records: list[InterconnectorSourceRecord],
 ) -> InterconnectorSourceSummary:
-    """並び替え済みの入力台帳を、公開結果に使う品質指標へ集約する"""
+    """Aggregate ordered input records into quality metrics for public results."""
     if not records:
         raise ValueError("Interconnector source records must not be empty.")
     periods = [record.period for record in records]

@@ -1,4 +1,4 @@
-"""需要、気象、発電、燃料輸入と東京エリア価格の記述的な関係を測る"""
+"""Describe how Tokyo prices relate to demand, weather, generation and fuel imports."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class CorrelationRow:
-    """価格と1つの説明変数の同時点Pearson相関を表す"""
+    """Represent contemporaneous Pearson correlation between price and one explanatory variable."""
 
     frequency: str
     price_measure: str
@@ -37,7 +37,7 @@ class CorrelationRow:
 
 @dataclass(frozen=True)
 class MonthlyFuelRow:
-    """月次東京価格と全国燃料輸入単価proxyを同じ行に保持する"""
+    """Pair monthly Tokyo prices with national fuel import unit cost proxies."""
 
     month_start: date
     mean_tokyo_price_yen_per_kwh: float
@@ -50,11 +50,11 @@ class MonthlyFuelRow:
 def _correlation(
     values: NDArray[np.float64], target_index: int, factor_index: int
 ) -> tuple[int, float | None, str]:
-    """2列が有限な観測だけを使い、計算不能な系列も欠落状況として残す"""
+    """Use pairs of finite observations and record series with insufficient data."""
     selected = values[:, (target_index, factor_index)]
     finite = np.all(np.isfinite(selected), axis=1)
     paired_observations = selected[finite]
-    # 欠測を0補完すると「観測なし」と実績ゼロを混同するため、完全な組だけを母数にする
+    # Count complete pairs only. Imputing zero would conflate missing values with observed zeros.
     if len(paired_observations) < 3:
         return len(paired_observations), None, "insufficient_observations"
     if np.std(paired_observations[:, 0]) == 0.0 or np.std(paired_observations[:, 1]) == 0.0:
@@ -66,7 +66,10 @@ def _correlation(
 def _daily_rows(
     connection: duckdb.DuckDBPyConnection, area: str, start: date, end: date
 ) -> tuple[list[CorrelationRow], int]:
-    """日次Gold viewから価格と市場要因の同時点相関を計算する"""
+    """
+    Calculate contemporaneous correlations between prices and market drivers from the daily Gold
+    view.
+    """
     query = """
         SELECT
             mean_price_yen_per_kwh
@@ -119,7 +122,7 @@ def _daily_rows(
 def _fuel_rows(
     connection: duckdb.DuckDBPyConnection, start: date, end: date
 ) -> tuple[list[MonthlyFuelRow], list[CorrelationRow]]:
-    """月次燃料proxyを保存し、利用可能月だけで価格との相関を測る"""
+    """Save monthly fuel proxies and correlate them with prices only in available months."""
     query = """
         SELECT
             month_start
@@ -151,7 +154,7 @@ def _fuel_rows(
 
 
 def run_fundamentals_eda(config_path: Path) -> Path:
-    """固定DuckDBから同時点相関に限定した市場要因EDAを生成する"""
+    """Use the pinned DuckDB to examine contemporaneous correlations among market drivers."""
     started_at = datetime.now(UTC)
     config = load_fundamentals_eda_config(config_path)
     with duckdb.connect(str(config.database), read_only=True) as connection:
@@ -185,5 +188,5 @@ def run_fundamentals_eda(config_path: Path) -> Path:
         },
     )
     run.complete({"analysis_id": config.analysis_id, **provenance})
-    logger.info("ファンダメンタルズEDAを保存しました: run_id=%s", run_id)
+    logger.info("Saved fundamentals EDA results: run_id=%s", run_id)
     return output

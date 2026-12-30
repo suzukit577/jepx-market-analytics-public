@@ -1,4 +1,4 @@
-"""翌日価格曲線シナリオのローリング検証で共有する型付き契約を定義する"""
+"""Define shared types for rolling evaluation of day-ahead price scenarios."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from jepx_market_analytics.risk.path_processes import (
 
 @dataclass(frozen=True)
 class PathBacktestSettings:
-    """5過程を同じ条件で検証するための推定窓、乱数、購入条件を表す"""
+    """Specify a common window, randomness and purchase terms for five processes."""
 
     calibration_window_days: int
     confidence_levels: tuple[float, ...]
@@ -34,7 +34,7 @@ class PathBacktestSettings:
     processes: tuple[ProcessName, ...] = PATH_PROCESS_NAMES
 
     def __post_init__(self) -> None:
-        """推定可能性と方式間の比較可能性を損なう設定を拒否する"""
+        """Reject settings that prevent estimation or comparison across methods."""
         if self.calibration_window_days < 30:
             raise ValueError("calibration_window_days must be at least 30.")
         if self.processes != PATH_PROCESS_NAMES:
@@ -69,7 +69,7 @@ class PathBacktestSettings:
 
 @dataclass(frozen=True)
 class PathTailBacktestEstimate:
-    """1つのモデル、評価起点、信頼水準に対する裾損失と経路被覆を表す"""
+    """Represent tail loss and path coverage for one model, origin and level."""
 
     confidence_level: float
     mean_loss_yen: float
@@ -84,7 +84,7 @@ class PathTailBacktestEstimate:
 
 @dataclass(frozen=True)
 class PathOriginBacktest:
-    """1つのモデルと評価日について、校正条件と実現損失を対応付ける"""
+    """Pair calibration settings with observed loss for one model and day."""
 
     delivery_date: date
     model: ProcessName
@@ -110,14 +110,14 @@ class PathOriginBacktest:
 
 @dataclass(frozen=True)
 class RollingPathBacktest:
-    """全評価日と5過程の結果を日付、モデルの順で保持する"""
+    """Store all five processes across evaluation days ordered by date and model."""
 
     origins: tuple[PathOriginBacktest, ...]
 
 
 @dataclass(frozen=True)
 class PathModelBacktestSummary:
-    """モデルと信頼水準ごとに日次累積損失の検証結果を要約する"""
+    """Summarize daily cumulative loss validation by model and level."""
 
     model: ProcessName
     confidence_level: float
@@ -136,7 +136,9 @@ class PathModelBacktestSummary:
 
 @dataclass(frozen=True)
 class PathPeriodDiagnostic:
-    """全期間・四半期・季節の記述的診断を、検定や方式選択と分けて保持する"""
+    """
+    Keep full-period, quarterly and seasonal descriptions separate from tests and method selection.
+    """
 
     period_kind: str
     period: str

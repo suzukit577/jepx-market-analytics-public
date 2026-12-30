@@ -1,4 +1,4 @@
-"""日次状態による価格曲線シナリオの校正、形状、再現性を検査する"""
+"""Test calibration, shape and reproducibility of daily price scenarios."""
 
 from collections.abc import Callable
 from typing import TypedDict
@@ -16,7 +16,7 @@ from jepx_market_analytics.risk.path_processes import (
 
 
 class SimulationArguments(TypedDict):
-    """全価格曲線モデルへ共通に渡すシミュレーション条件を表す"""
+    """Specify common simulation settings for all price curve models."""
 
     simulations: int
     random_seed: int
@@ -25,7 +25,7 @@ class SimulationArguments(TypedDict):
 
 
 def _prices() -> np.ndarray:
-    """日内季節性と小さい日方向の残差を持つ正のテスト価格を作る"""
+    """Create positive prices with intraday seasonality and small daily residuals."""
     slots = np.arange(48, dtype=np.float64)
     seasonal = 12.0 + 2.0 * np.sin(2.0 * np.pi * slots / 48.0)
     days = [seasonal + 0.3 * np.sin(day / 5.0 + slots / 8.0) for day in range(90)]
@@ -34,7 +34,7 @@ def _prices() -> np.ndarray:
 
 @pytest.mark.parametrize("model", PATH_PROCESS_NAMES)
 def test_each_process_returns_reproducible_bounded_daily_paths(model: ProcessName) -> None:
-    """5方式が同じseedで同じ価格境界内の48コマ曲線を返す"""
+    """Reproduce bounded 48-slot curves from fixed seeds for all five methods."""
     prices = _prices()
     calibration = calibrate_process(prices, model)
     arguments: SimulationArguments = dict(
@@ -61,7 +61,7 @@ def test_daily_bootstrap_preserves_observed_cross_slot_change(
     model: ProcessName,
     transform: Callable[[np.ndarray], np.ndarray],
 ) -> None:
-    """乗法版と加法版が48コマを分解せず観測済み日次変化を再標本化する"""
+    """Resample all 48 changes together in multiplicative and additive models."""
     prices = _prices()
     calibration = calibrate_process(prices, model)
     paths = simulate_price_paths(
@@ -79,7 +79,7 @@ def test_daily_bootstrap_preserves_observed_cross_slot_change(
 
 
 def test_daily_ou_calibration_recovers_known_day_direction_coefficient() -> None:
-    """各コマの日方向AR(1)から既知の平均回帰係数を回復する"""
+    """Recover a known mean reversion coefficient from each slot's daily AR(1)."""
     generator = np.random.default_rng(577)
     phi = 0.82
     residuals = np.zeros((800, 48), dtype=np.float64)
@@ -98,7 +98,7 @@ def test_daily_ou_calibration_recovers_known_day_direction_coefficient() -> None
 
 
 def test_daily_ou_does_not_accumulate_variance_across_delivery_slots() -> None:
-    """受渡コマを時系列stepとみなさず、後半コマだけ分散を累積させない"""
+    """Avoid accumulating variance in later slots by treating delivery slots jointly."""
     generator = np.random.default_rng(17)
     common = generator.normal(0.0, 0.2, size=(120, 1))
     prices = 12.0 + np.repeat(common, 48, axis=1)
@@ -118,7 +118,7 @@ def test_daily_ou_does_not_accumulate_variance_across_delivery_slots() -> None:
 
 
 def test_daily_ou_preserves_cross_slot_innovation_dependence() -> None:
-    """共通する日次shockを48個の独立shockへ分解しない"""
+    """Retain a common daily shock across all 48 slots."""
     generator = np.random.default_rng(29)
     common = generator.normal(0.0, 0.2, size=(180, 1))
     idiosyncratic = generator.normal(0.0, 0.01, size=(180, 48))
@@ -146,7 +146,10 @@ def test_daily_ou_preserves_cross_slot_innovation_dependence() -> None:
 
 
 def test_factor_gaussian_uses_requested_daily_factor_count() -> None:
-    """因子正規モデルが48次元変化の指定rankと対角残差を保持する"""
+    """
+    Check the Gaussian factor model preserves the requested rank and diagonal residuals for 48
+    dimensions.
+    """
     calibration = calibrate_process(_prices(), "factor_gaussian", factor_count=4)
 
     assert calibration.parameters["factor_count"] == 4.0

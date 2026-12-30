@@ -1,4 +1,4 @@
-"""連系線の計画容量利用率とJEPXエリア価格差を同じ粒度へ結ぶ"""
+"""Align scheduled interconnector utilization and JEPX area spreads at the same granularity."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def create_interconnector_market_state(
     basis_tolerance_yen_per_kwh: float,
     congestion_threshold: float,
 ) -> None:
-    """方向をそろえた価格差・混雑・価格感応度の30分ビューを作る"""
+    """Create half-hour views with consistent directions for spreads, congestion and sensitivity."""
     query_begin = "BEGIN TRANSACTION;"
     query_commit = "COMMIT;"
     query_rollback = "ROLLBACK;"
@@ -178,7 +178,7 @@ def create_interconnector_market_state(
     """
     with duckdb.connect(str(path)) as connection:
         try:
-            # 設定値と2つのビューを一緒に作り、閾値だけ異なる状態を残さない
+            # Create settings and both views together to keep thresholds consistent.
             connection.execute(query_begin)
             connection.execute(query_create_parameter)
             connection.execute(

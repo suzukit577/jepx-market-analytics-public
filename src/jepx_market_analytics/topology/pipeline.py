@@ -1,4 +1,4 @@
-"""固定公開DuckDBから4用途のTDA計算を実行する"""
+"""Run four TDA analyses from the pinned public DuckDB."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def _build_daily_curves(
     list[DailyCurveFeatureRow],
     list[DailyCurveStatisticRow],
 ]:
-    """全日の日次曲線PHを計算し、diagram点と予測用要約を同時に作る"""
+    """Compute daily PH diagrams and predictive summaries together for all dates."""
     diagrams: dict[date, DailyCurveTopology] = {}
     curve_statistics: list[np.ndarray] = []
     summaries: list[np.ndarray] = []
@@ -99,7 +99,9 @@ def _build_daily_curves(
 
 
 def run_topology_analysis(config_path: Path) -> Path:
-    """用途1から4を別々に計算し、同じ入力版を持つTDA成果物へ保存する"""
+    """
+    Compute applications one through four separately and save them with the same input version.
+    """
     started_at = datetime.now(UTC)
     config = load_topology_config(config_path)
     market = load_topology_market_data(
@@ -166,5 +168,5 @@ def run_topology_analysis(config_path: Path) -> Path:
         area_merges=tuple(merge_rows),
     )
     output = write_topology_artifact(config_path, config, market, result, started_at)
-    logger.info("TDA分析結果を保存しました: path=%s", output)
+    logger.info("Saved TDA results: path=%s", output)
     return output

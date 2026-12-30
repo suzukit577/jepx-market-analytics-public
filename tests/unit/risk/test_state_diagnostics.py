@@ -1,4 +1,4 @@
-"""公開DuckDBの連系線状態とVaR超過の事後対応を検証する"""
+"""Test retrospective alignment of VaR exceedances with public DuckDB interconnector states."""
 
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -14,7 +14,7 @@ from jepx_market_analytics.risk.state_diagnostics import (
 
 
 def test_summarizes_exceedances_by_interconnector_congestion(tmp_path: Path) -> None:
-    """分析可能な境界を30分ごとにまとめ、混雑別の超過率を返す"""
+    """Group available boundaries by half-hour and report exceedance rates by congestion."""
     database = tmp_path / "market.duckdb"
     start = datetime(2025, 4, 1, tzinfo=JST)
     query_create_schema = "CREATE SCHEMA gold;"

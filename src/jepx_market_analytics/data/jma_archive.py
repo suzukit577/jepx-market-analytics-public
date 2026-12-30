@@ -1,4 +1,4 @@
-"""分析目的に必要な気象庁観測と予報を公式配布元から固定する"""
+"""Pin required JMA observations and forecasts from official sources."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ JMA_FORECAST_ROOT = "https://www.jma.go.jp/bosai/forecast/data/forecast"
 
 @dataclass(frozen=True)
 class JmaForecastArea:
-    """電力エリアを代表する気象庁府県予報区域を保持する"""
+    """Store representative JMA prefectural forecast zones by power area."""
 
     area_id: str
     office_code: str
@@ -47,7 +47,7 @@ JMA_FORECAST_AREAS = (
 
 @dataclass(frozen=True)
 class JmaObservationStation:
-    """電力エリアを代表する気象官署の地点番号を保持する"""
+    """Store representative weather station IDs by power area."""
 
     area_id: str
     station_id: str
@@ -69,7 +69,7 @@ JMA_OBSERVATION_STATIONS = (
 
 
 def _validate_jma_forecast(payload: bytes) -> tuple[datetime, int]:
-    """気象庁予報JSONを検査し、最新発表時刻と系列数を返す"""
+    """Validate JMA forecast JSON and return the latest issue time and series count."""
     try:
         document: object = json.loads(payload.decode("utf-8", errors="strict"))
         if not isinstance(document, list) or not document:
@@ -91,7 +91,7 @@ def _validate_jma_forecast(payload: bytes) -> tuple[datetime, int]:
 
 
 def acquire_jma_forecasts(config: JmaForecastArchiveConfig) -> int:
-    """10電力エリアの代表府県について発表時刻付き予報JSONを保存する"""
+    """Save forecasts with issue times for representative prefectures in ten power areas."""
     completed = 0
     for area in JMA_FORECAST_AREAS:
         url = f"{JMA_FORECAST_ROOT}/{area.office_code}.json"
@@ -126,12 +126,12 @@ def acquire_jma_forecasts(config: JmaForecastArchiveConfig) -> int:
             },
         )
         completed += 1
-        logger.info("気象庁予報を保存しました: area=%s, issued_at=%s", area.area_id, issued_at)
+        logger.info("Saved JMA forecast: area=%s, issued_at=%s", area.area_id, issued_at)
     return completed
 
 
 def acquire_jma_observations(config: JmaObservationArchiveConfig) -> int:
-    """10電力エリアの代表気象官署について時間観測を暦年単位で保存する"""
+    """Save hourly readings by calendar year for representative stations in ten power areas."""
     completed = 0
     for station in JMA_OBSERVATION_STATIONS:
         for year in range(config.start_date.year, config.end_date.year + 1):
@@ -178,7 +178,7 @@ def acquire_jma_observations(config: JmaObservationArchiveConfig) -> int:
             )
             completed += 1
             logger.info(
-                "気象庁観測を保存しました: station=%s, year=%d, rows=%d",
+                "Saved JMA observations: station=%s, year=%d, rows=%d",
                 station.station_name,
                 year,
                 len(records),

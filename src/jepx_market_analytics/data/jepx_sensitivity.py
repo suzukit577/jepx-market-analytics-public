@@ -1,4 +1,4 @@
-"""JEPX公式フォームから価格感応度CSVの固定版を取得する"""
+"""Download a pinned price sensitivity CSV from the official JEPX form."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ DOWNLOAD_URL = "https://www.jepx.jp/_download.php"
 
 
 def download_price_sensitivity(config: PriceSensitivityDataConfig) -> list[SourceRecord]:
-    """未取得の年度CSVだけを公式フォームから取得して版を記録する"""
+    """Fetch missing fiscal-year CSVs from the official form and record their versions."""
     config.raw_dir.mkdir(parents=True, exist_ok=True)
     for year in config.fiscal_years:
         filename = config.file_template.format(fiscal_year=year)
@@ -50,7 +50,7 @@ def download_price_sensitivity(config: PriceSensitivityDataConfig) -> list[Sourc
         end = config.source_end if year == config.fiscal_years[-1] else None
         table = parse_price_sensitivity_csv(snapshot, year, config.encoding, end)
         record = SourceRecord(year, filename, digest, len(snapshot), len(table.intervals))
-        # 応答検証が終わるまで保存せず、空本文や別形式を元データ領域へ残さない
+        # Validate the response before saving to keep empty or malformed inputs out of raw storage.
         write_exclusive_bytes(target, payload)
         manifest = {
             **asdict(record),

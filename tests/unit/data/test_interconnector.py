@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流実績の時刻、完全性、設定契約を検査する"""
+"""Test timestamps, completeness and configuration for OCCTO interconnector flows."""
 
 import csv
 import hashlib
@@ -15,12 +15,12 @@ from tests.interconnector_helpers import make_interconnector_csv
 
 
 def _rows(payload: bytes) -> list[list[str]]:
-    """破損条件を作るため、合成CSVを行列へ戻す"""
+    """Convert the synthetic CSV back to a matrix to introduce defects."""
     return list(csv.reader(io.StringIO(payload.decode("cp932"))))
 
 
 def _payload(rows: list[list[str]]) -> bytes:
-    """変更した行列を元と同じ文字コードのCSVへ戻す"""
+    """Encode the modified matrix with the original CSV encoding."""
     output = io.StringIO(newline="")
     csv.writer(output).writerows(rows)
     return output.getvalue().encode("cp932")

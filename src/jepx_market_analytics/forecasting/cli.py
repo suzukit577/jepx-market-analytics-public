@@ -1,4 +1,4 @@
-"""翌日価格予測の設定検証と比較実行をCLIへ登録する"""
+"""Register CLI commands to validate and compare day-ahead price forecasts."""
 
 from __future__ import annotations
 
@@ -18,52 +18,52 @@ type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 def register_commands(commands: Subparsers) -> None:
-    """予測設定の検証と実行コマンドを登録する"""
+    """Register forecast validation and execution commands."""
     validate = commands.add_parser(
         "validate-forecast",
-        help="翌日価格予測の入力版、期間、モデル条件を検証する",
+        help="Validate day-ahead price forecast inputs, dates and models",
     )
     validate.add_argument("config", type=Path)
     validate.set_defaults(handler=_validate)
 
     run = commands.add_parser(
         "run-forecast",
-        help="翌日価格を同じ時間順条件で予測しモデルを比較する",
+        help="Compare day-ahead forecasts on identical chronological splits",
     )
     run.add_argument("config", type=Path)
     run.set_defaults(handler=_run)
 
     validate_rolling = commands.add_parser(
         "validate-rolling-forecast",
-        help="複数起点の予測分割、モデル範囲、推論条件を検証する",
+        help="Validate multi-origin splits, model coverage and inference settings",
     )
     validate_rolling.add_argument("config", type=Path)
     validate_rolling.set_defaults(handler=_validate_rolling)
 
     run_rolling = commands.add_parser(
         "run-rolling-forecast",
-        help="主要予測モデルを複数の時間順起点で比較する",
+        help="Compare key forecast models across chronological origins",
     )
     run_rolling.add_argument("config", type=Path)
     run_rolling.set_defaults(handler=_run_rolling)
 
     validate_fundamental_study = commands.add_parser(
         "validate-fundamental-study",
-        help="外生特徴の複数起点、モデル選択、推論条件を検証する",
+        help="Validate origins, model selection and inference settings for exogenous inputs",
     )
     validate_fundamental_study.add_argument("config", type=Path)
     validate_fundamental_study.set_defaults(handler=_validate_fundamental_study)
 
     run_fundamental_study = commands.add_parser(
         "run-fundamental-study",
-        help="外生特徴の情報価値を特徴群、モデル条件、局面別に分析する",
+        help="Analyze exogenous predictive value by feature group, model and regime",
     )
     run_fundamental_study.add_argument("config", type=Path)
     run_fundamental_study.set_defaults(handler=_run_fundamental_study)
 
     freeze = commands.add_parser(
         "freeze-forecast-spec",
-        help="前向き評価の設定、入力履歴、code、seed集合をlockへ固定する",
+        help="Lock prospective settings, input history, code and seeds",
     )
     freeze.add_argument("config", type=Path)
     freeze.add_argument("lock", type=Path)
@@ -72,7 +72,7 @@ def register_commands(commands: Subparsers) -> None:
 
     score = commands.add_parser(
         "score-forward-forecast",
-        help="凍結済みの未観測90日以上を1回だけ採点する",
+        help="Score a frozen period of at least 90 unseen days once",
     )
     score.add_argument("config", type=Path)
     score.add_argument("lock", type=Path)
@@ -80,15 +80,15 @@ def register_commands(commands: Subparsers) -> None:
 
 
 def _validate(args: argparse.Namespace) -> int:
-    """予測設定を検証し、DuckDBが存在する環境では入力版も照合する"""
+    """Validate forecast settings and check the input version if DuckDB exists."""
     config = load_forecast_config(args.config, verify_database=False)
     database_status = "not-present"
     if config.database.is_file():
-        # CIにはGit管理外のDuckDBを置かないため、存在する環境だけ入力版まで照合する
+        # CI lacks the untracked DuckDB file. Check its version wherever it is available.
         config = load_forecast_config(args.config, verify_database=True)
         database_status = "content-fingerprint-verified"
     logger.info(
-        "設定を確認しました: analysis=%s, period=%s/%s, area=%s, database=%s",
+        "Validated settings: analysis=%s, period=%s/%s, area=%s, database=%s",
         config.analysis_id,
         config.window.delivery_start,
         config.window.evaluation_end,
@@ -99,8 +99,9 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    """固定した公開DuckDBから全予測モデルの比較成果物を生成する"""
-    # 重いML依存は学習時だけ読み込み、データ取得や設定検証を巻き添えにしない
+    """Generate comparison artifacts for all forecasting models from the pinned public DuckDB."""
+    # Load heavy ML dependencies only for training so fetch and validation commands stay
+    # independent.
     from jepx_market_analytics.forecasting.pipeline import run_forecast_comparison
 
     run_forecast_comparison(args.config)
@@ -108,14 +109,14 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def _validate_rolling(args: argparse.Namespace) -> int:
-    """複数起点の設定を検査し、存在するDuckDBは入力版まで照合する"""
+    """Validate multiple origins and check available DuckDB input versions."""
     config = load_rolling_forecast_config(args.config, verify_database=False)
     database_status = "not-present"
     if config.database.is_file():
         config = load_rolling_forecast_config(args.config, verify_database=True)
         database_status = "content-fingerprint-verified"
     logger.info(
-        "設定を確認しました: analysis=%s, origins=%s, window=%s, database=%s",
+        "Validated settings: analysis=%s, origins=%s, window=%s, database=%s",
         config.analysis_id,
         config.window.origin_count,
         config.window.training_window,
@@ -125,7 +126,7 @@ def _validate_rolling(args: argparse.Namespace) -> int:
 
 
 def _run_rolling(args: argparse.Namespace) -> int:
-    """固定した公開DuckDBから複数起点の予測比較成果物を生成する"""
+    """Generate multi-origin comparisons from the pinned public DuckDB."""
     from jepx_market_analytics.forecasting.rolling_pipeline import (
         run_rolling_forecast_comparison,
     )
@@ -135,14 +136,14 @@ def _run_rolling(args: argparse.Namespace) -> int:
 
 
 def _validate_fundamental_study(args: argparse.Namespace) -> int:
-    """増分価値分析の設定と、存在するDuckDBの入力版を検査する"""
+    """Validate incremental value settings and check available DuckDB input versions."""
     config = load_fundamental_study_config(args.config, verify_database=False)
     database_status = "not-present"
     if config.database.is_file():
         config = load_fundamental_study_config(args.config, verify_database=True)
         database_status = "content-fingerprint-verified"
     logger.info(
-        "設定を確認しました: analysis=%s, origins=%s, recipes=%s, database=%s",
+        "Validated settings: analysis=%s, origins=%s, recipes=%s, database=%s",
         config.analysis_id,
         config.window.origin_count,
         len(config.study.recipes),
@@ -152,7 +153,7 @@ def _validate_fundamental_study(args: argparse.Namespace) -> int:
 
 
 def _run_fundamental_study(args: argparse.Namespace) -> int:
-    """拡張DuckDBから外生特徴の増分価値分析を生成する"""
+    """Measure the incremental value of exogenous features using the extended DuckDB."""
     from jepx_market_analytics.forecasting.fundamental_study_pipeline import (
         run_fundamental_predictive_value_study,
     )
@@ -162,12 +163,12 @@ def _run_fundamental_study(args: argparse.Namespace) -> int:
 
 
 def _freeze_forward(args: argparse.Namespace) -> int:
-    """前向き評価仕様をcleanなGit commitへ固定する"""
+    """Pin the prospective evaluation specification to a clean Git commit."""
     from jepx_market_analytics.forecasting.forward import freeze_forecast_spec
 
     lock = freeze_forecast_spec(args.config, args.lock, args.evaluation_start)
     logger.info(
-        "前向き評価仕様を固定しました: commit=%s, evaluation_start=%s",
+        "Locked prospective evaluation: commit=%s, evaluation_start=%s",
         lock.git_commit,
         lock.evaluation_start,
     )
@@ -175,7 +176,7 @@ def _freeze_forward(args: argparse.Namespace) -> int:
 
 
 def _score_forward(args: argparse.Namespace) -> int:
-    """凍結仕様との一致を検査して前向き評価を1回だけ実行する"""
+    """Verify the frozen specification and run prospective evaluation once."""
     from jepx_market_analytics.forecasting.forward import score_forward_forecast
 
     score_forward_forecast(args.config, args.lock)

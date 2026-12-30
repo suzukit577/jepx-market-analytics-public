@@ -1,4 +1,4 @@
-"""固定JEPXデータからローリングVaRの検証成果物を生成する"""
+"""Generate rolling VaR backtest artifacts from pinned JEPX data."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_risk_backtest(config_path: Path) -> Path:
-    """5方式を同じ固定長推定窓と実現損失で時間順に検証する"""
+    """Backtest five methods chronologically with identical fixed windows and realized losses."""
     started_at = datetime.now(UTC)
     config = load_risk_backtest_config(config_path)
     source = load_risk_backtest_source(config)
@@ -105,5 +105,5 @@ def run_risk_backtest(config_path: Path) -> Path:
         },
     )
     run.complete({"analysis_id": config.analysis_id, **provenance})
-    logger.info("ローリングリスク検証結果を保存しました: run_id=%s", run_id)
+    logger.info("Saved rolling risk validation: run_id=%s", run_id)
     return output

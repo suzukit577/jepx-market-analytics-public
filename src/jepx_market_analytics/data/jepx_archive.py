@@ -1,4 +1,4 @@
-"""JEPXが公開する市場系列と入札カーブの全履歴をRawへ固定する"""
+"""Pin the full JEPX market series and bid curve histories in raw storage."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class AnnualJepxDataset:
-    """年度CSVの取得指定とデータ定義を保持する"""
+    """Store fiscal-year CSV retrieval parameters and dataset definitions."""
 
     dataset_id: str
     first_fiscal_year: int
@@ -35,7 +35,7 @@ class AnnualJepxDataset:
 
 @dataclass(frozen=True)
 class DailyJepxDataset:
-    """日別CSVの取得指定と厳密な先頭列を保持する"""
+    """Store daily CSV retrieval parameters and required leading columns."""
 
     dataset_id: str
     source_page: str
@@ -161,7 +161,7 @@ def validate_csv_payload(
     minimum_columns: int,
     expected_columns: tuple[str, ...] | None = None,
 ) -> tuple[tuple[str, ...], int]:
-    """HTMLや空応答を拒否し、CSVのheaderとデータ行数を返す"""
+    """Reject HTML and empty responses and return the CSV header and data row count."""
     if not payload or payload.lstrip().lower().startswith((b"<html", b"<!doctype")):
         raise DataError("Official CSV response is empty or HTML.")
     try:
@@ -179,7 +179,7 @@ def validate_csv_payload(
 
 
 def _annual_request(dataset: AnnualJepxDataset, fiscal_year: int) -> Request:
-    """公式ダウンロードフォームと同じ年度CSV要求を作る"""
+    """Construct a fiscal-year CSV request matching the official download form."""
     filename = f"{dataset.dataset_id}_{fiscal_year}.csv"
     return Request(
         DOWNLOAD_URL,
@@ -194,7 +194,7 @@ def _annual_request(dataset: AnnualJepxDataset, fiscal_year: int) -> Request:
 
 
 def acquire_annual_jepx(config: JepxArchiveConfig) -> int:
-    """9系列について公式公開開始年度から設定年度までの全CSVを保存する"""
+    """Save all nine CSV series from their first publication years through the configured year."""
     completed = 0
     for dataset in ANNUAL_DATASETS:
         for fiscal_year in range(dataset.first_fiscal_year, config.annual_end_fiscal_year + 1):
@@ -240,7 +240,7 @@ def acquire_annual_jepx(config: JepxArchiveConfig) -> int:
             )
             completed += 1
             logger.info(
-                "JEPX年度CSVを保存しました: dataset=%s, year=%d",
+                "Saved JEPX fiscal-year CSV: dataset=%s, year=%d",
                 dataset.dataset_id,
                 fiscal_year,
             )
@@ -248,12 +248,12 @@ def acquire_annual_jepx(config: JepxArchiveConfig) -> int:
 
 
 def _dates(start: date, end: date) -> list[date]:
-    """両端を含む日付列を返す"""
+    """Return dates including both endpoints."""
     return [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
 
 
 def _daily_request(dataset: DailyJepxDataset, delivery_date: date) -> Request:
-    """公式画面が表示に使う日別CSV要求を作る"""
+    """Build the daily CSV request used by the official page."""
     filename = f"{dataset.dataset_id}_{delivery_date:%Y%m%d}.csv"
     query = urlencode({"dir": dataset.dataset_id, "file": filename})
     return Request(
@@ -267,7 +267,7 @@ def _daily_request(dataset: DailyJepxDataset, delivery_date: date) -> Request:
 
 
 def acquire_daily_jepx(config: JepxArchiveConfig) -> int:
-    """公開開始日から設定日までの入札カーブと分断エリアを日別に保存する"""
+    """Save daily bid curves and area splits from first publication through the configured date."""
     completed = 0
     dates = _dates(config.daily_start, config.daily_end)
     for dataset in DAILY_DATASETS:
@@ -317,7 +317,7 @@ def acquire_daily_jepx(config: JepxArchiveConfig) -> int:
             completed += 1
             if index == 1 or index % 50 == 0 or index == len(dates):
                 logger.info(
-                    "JEPX日別CSV取得進捗: dataset=%s, completed=%d/%d",
+                    "JEPX daily CSV download: dataset=%s, completed=%d/%d",
                     dataset.dataset_id,
                     index,
                     len(dates),

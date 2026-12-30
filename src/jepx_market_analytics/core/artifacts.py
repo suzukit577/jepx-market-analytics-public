@@ -1,4 +1,4 @@
-"""実行成果物を書き出し、端末固有の情報を除いて実行環境を記録する"""
+"""Write run artifacts and record the execution environment without machine-specific details."""
 
 from __future__ import annotations
 
@@ -18,14 +18,14 @@ from uuid import uuid4
 
 
 def _json_default(value: object) -> str:
-    """日付や時刻をJSONへ保存できる文字列に変換する"""
+    """Convert dates and times to JSON-compatible strings."""
     if isinstance(value, date):
         return value.isoformat()
     raise TypeError(f"Unsupported JSON value: {type(value).__name__}")
 
 
 def write_json(path: Path, value: object, *, compact: bool = False) -> None:
-    """非有限数を拒否し、決定論的なJSONを書き出す"""
+    """Write deterministic JSON and reject nonfinite numbers."""
     formatting = {"separators": (",", ":")} if compact else {"indent": 2}
     path.write_text(
         json.dumps(
@@ -41,7 +41,7 @@ def write_json(path: Path, value: object, *, compact: bool = False) -> None:
 
 
 def write_rows(path: Path, rows: Sequence[object]) -> None:
-    """同じ型のデータクラスを、ISO日付を使ったCSVとして書き出す"""
+    """Write records of one dataclass type to CSV with ISO dates."""
     if not rows:
         raise ValueError("Artifact rows must not be empty.")
     row_type = type(rows[0])
@@ -53,7 +53,8 @@ def write_rows(path: Path, rows: Sequence[object]) -> None:
         for row in rows:
             if type(row) is not row_type or isinstance(row, type) or not is_dataclass(row):
                 raise TypeError("Artifact rows must share one dataclass type.")
-            # typeshedはis_dataclassによる型の絞り込みを表現できないため、検査後に型を指定する
+            # Specify the type after checking because typeshed cannot express this is_dataclass
+            # narrowing.
             record = asdict(cast(Any, row))
             writer.writerow(
                 {
@@ -64,13 +65,13 @@ def write_rows(path: Path, rows: Sequence[object]) -> None:
 
 
 def sha256_tree(path: Path) -> str:
-    """相対ファイル名とバイト列から、再現可能なディレクトリ識別子を作る"""
+    """Derive a reproducible directory ID from relative filenames and bytes."""
     digest = hashlib.sha256()
     files = sorted(item for item in path.rglob("*") if item.is_file())
     if not files:
         raise ValueError(f"Cannot hash empty artifact directory {path.name}.")
     for item in files:
-        # ファイル名もハッシュへ含め、内容が同じでも配置が異なる場合の衝突を防ぐ
+        # Hash filenames as well as contents to distinguish different directory layouts.
         digest.update(item.relative_to(path).as_posix().encode("utf-8"))
         digest.update(b"\0")
         digest.update(item.read_bytes())
@@ -79,7 +80,7 @@ def sha256_tree(path: Path) -> str:
 
 
 def sha256_file(path: Path) -> str:
-    """大きな成果物もメモリーへ全て載せず、SHA-256を計算する"""
+    """Compute SHA-256 incrementally for large artifacts."""
     digest = hashlib.sha256()
     with path.open("rb") as source:
         while block := source.read(1024 * 1024):
@@ -88,7 +89,7 @@ def sha256_file(path: Path) -> str:
 
 
 def artifact_hashes(output: Path) -> dict[str, str]:
-    """run.jsonを除く直下の成果物を、ファイル名とSHA-256へ対応付ける"""
+    """Map immediate child artifacts except run.json to filenames and SHA-256 digests."""
     return {
         path.name: sha256_file(path)
         for path in sorted(output.iterdir())
@@ -98,7 +99,7 @@ def artifact_hashes(output: Path) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class ArtifactRun:
-    """開始時刻と保存先を固定した、1回の分析または構築runを表す"""
+    """Represent an analysis or build run with a fixed start time and destination."""
 
     run_id: str
     output: Path
@@ -109,14 +110,17 @@ class ArtifactRun:
         config_path: Path,
         extra_configs: Mapping[str, Path] | None = None,
     ) -> dict[str, str]:
-        """設定、依存lock、実行環境を同じ命名規則で保存しSHA-256を返す"""
+        """
+        Save the configuration, dependency lock and environment under consistent names and return
+        SHA-256 digests.
+        """
         resolved_config = config_path.resolve()
         if not resolved_config.is_file():
             raise ValueError(f"Run configuration does not exist: {config_path.name}.")
         repository = repository_root()
         lock = repository / "uv.lock"
         if not lock.is_file():
-            # 循環importを避け、実行時だけ共通の設定例外を参照する
+            # Import the shared configuration exception at runtime to avoid circular imports.
             from jepx_market_analytics.core.config import ConfigError
 
             raise ConfigError("Repository uv.lock is required for artifact provenance.")
@@ -144,7 +148,7 @@ class ArtifactRun:
         *,
         completed_at: datetime | None = None,
     ) -> None:
-        """全成果物をハッシュ化し、最後に完了manifestを書き出す"""
+        """Hash all artifacts before writing the completion manifest."""
         reserved = {
             "run_id",
             "started_at",
@@ -177,7 +181,7 @@ def begin_artifact_run(
     *,
     started_at: datetime | None = None,
 ) -> ArtifactRun:
-    """衝突しないrun IDを発行し、新規成果物ディレクトリを作る"""
+    """Allocate a unique run ID and create its artifact directory."""
     if not identifier.strip():
         raise ValueError("Artifact run identifier must not be empty.")
     started = started_at or datetime.now(UTC)
@@ -188,7 +192,10 @@ def begin_artifact_run(
 
 
 def repository_root(start: Path | None = None) -> Path:
-    """`pyproject.toml`を持つGit作業ツリーのrootを端末パスへ依存せず探す"""
+    """
+    Locate the Git working tree containing `pyproject.toml` without relying on machine-specific
+    paths.
+    """
     origin = (start or Path(__file__)).resolve()
     directory = origin if origin.is_dir() else origin.parent
     for candidate in (directory, *directory.parents):
@@ -198,16 +205,16 @@ def repository_root(start: Path | None = None) -> Path:
 
 
 def code_reference(repository: Path | None = None) -> dict[str, str | bool | None]:
-    """現在のGit commitと追跡対象を含む作業ツリーの変更有無を返す"""
+    """Return the current Git commit and the working tree's modification status."""
     try:
         root = (repository or repository_root()).resolve()
-        commit = subprocess.run(  # nosec B603 # 固定したgit引数だけを実行する
+        commit = subprocess.run(  # nosec B603 # Only fixed Git arguments are executed.
             ("git", "-C", str(root), "rev-parse", "HEAD"),
             check=False,
             capture_output=True,
             text=True,
         )
-        status = subprocess.run(  # nosec B603 # 固定したgit引数だけを実行する
+        status = subprocess.run(  # nosec B603 # Only fixed Git arguments are executed.
             ("git", "-C", str(root), "status", "--porcelain", "--untracked-files=normal"),
             check=False,
             capture_output=True,
@@ -224,7 +231,7 @@ def code_reference(repository: Path | None = None) -> dict[str, str | bool | Non
 
 
 def environment_snapshot(repository: Path | None = None) -> dict[str, object]:
-    """個人のパスを除き、実行に必要なパッケージと入力ハッシュを記録する"""
+    """Record required packages and input hashes without personal paths."""
     distributions = (
         "jepx-market-analytics",
         "duckdb",

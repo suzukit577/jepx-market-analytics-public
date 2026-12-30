@@ -1,4 +1,4 @@
-"""価格感応度の時刻結合と品質指標を検査する"""
+"""Test timestamp alignment and quality metrics for price sensitivities."""
 
 from dataclasses import replace
 

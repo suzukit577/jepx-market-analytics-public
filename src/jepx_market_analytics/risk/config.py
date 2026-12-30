@@ -1,4 +1,4 @@
-"""公開市場因子からVaRとExpected Shortfallを計算する設定を読み込む"""
+"""Load VaR and expected shortfall settings for public market factors."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from jepx_market_analytics.data.config import JepxSourceConfig, load_jepx_source
 
 
 class RiskWindow(ConfigSection):
-    """市場因子変化を推定する閉区間と差分間隔を表す"""
+    """Define the inclusive estimation period and differencing interval for factor changes."""
 
     delivery_start: IsoDate
     delivery_end: IsoDate
@@ -33,17 +33,17 @@ class RiskWindow(ConfigSection):
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
-        """空の推定期間と、日内コマがずれる差分設定を拒否する"""
+        """Reject empty estimation periods and differences between mismatched intraday slots."""
         if self.delivery_start >= self.delivery_end:
             raise ValueError("delivery_start must precede delivery_end.")
-        # 同じ受渡コマ同士の差分に限定し、日内季節性を価格変化へ混ぜない
+        # Difference matching delivery slots to exclude intraday seasonality from price changes.
         if self.lag_intervals % 48:
             raise ValueError("lag_intervals must be a multiple of the 48 daily intervals.")
         return self
 
 
 class ExposureSettings(ConfigSection):
-    """市場因子名とMWh単位の線形エクスポージャー係数を保持する"""
+    """Pair market factor names with linear exposure coefficients in MWh."""
 
     name: str = Field(min_length=1)
     factor_ids: list[str] = Field(min_length=1)
@@ -51,7 +51,7 @@ class ExposureSettings(ConfigSection):
 
     @model_validator(mode="after")
     def validate_shape(self) -> Self:
-        """因子と数量係数を一対一に対応させ、重複列を拒否する"""
+        """Require one volume coefficient per factor and reject duplicate columns."""
         if len(self.factor_ids) != len(self.weights_mwh):
             raise ValueError("factor_ids and weights_mwh must have equal length.")
         if len(set(self.factor_ids)) != len(self.factor_ids):
@@ -65,7 +65,7 @@ class ExposureSettings(ConfigSection):
 
 
 class RiskMethods(ConfigSection):
-    """比較する信頼水準とモンテカルロ法の再現条件を表す"""
+    """Set confidence levels and reproducibility parameters for Monte Carlo simulation."""
 
     confidence_levels: list[Probability] = Field(min_length=1)
     monte_carlo_simulations: PositiveInt
@@ -73,19 +73,19 @@ class RiskMethods(ConfigSection):
 
     @model_validator(mode="after")
     def validate_methods(self) -> Self:
-        """信頼水準を昇順かつ一意にし、裾に残る標本数の下限を確保する"""
+        """Order distinct confidence levels and enforce the minimum tail sample size."""
         if self.confidence_levels != sorted(set(self.confidence_levels)):
             raise ValueError("confidence_levels must be sorted and unique.")
         if any(level <= 0.5 for level in self.confidence_levels):
             raise ValueError("confidence_levels must be greater than 0.5.")
-        # 99%水準でも複数の裾標本を残せる最低限の経路数を要求する
+        # Require enough paths to retain multiple tail observations even at 99%.
         if self.monte_carlo_simulations < 1_000:
             raise ValueError("monte_carlo_simulations must be at least 1,000.")
         return self
 
 
 class RiskConfig(ConfigSection):
-    """固定した入力、エクスポージャー、比較方法、成果物の保存先をまとめる"""
+    """Combine pinned inputs, exposure, methods and artifact destinations."""
 
     analysis_id: Literal["risk-baseline-v1"]
     jepx_source_config: ConfigPath
@@ -97,7 +97,7 @@ class RiskConfig(ConfigSection):
 
 
 def load_risk_config(path: Path) -> RiskConfig:
-    """TOMLを厳密に検査し、設定ファイルを基準に相対パスを解決する"""
+    """Validate TOML strictly and resolve paths relative to the configuration file."""
     config_path, config = load_toml_model(path, RiskConfig, label="risk")
     base = config_path.parent
     config.jepx_source_config = (base / config.jepx_source_config).resolve()
@@ -106,9 +106,9 @@ def load_risk_config(path: Path) -> RiskConfig:
 
 
 def load_risk_source(config: RiskConfig) -> JepxSourceConfig:
-    """入力設定のハッシュを照合し、取得期間が分析期間を含むことを確認する"""
+    """Check the input configuration hash and coverage of the analysis period."""
     source_path = config.jepx_source_config
-    # 取得設定自体も入力版の一部なので、参照先CSVだけでなく設定ファイルも固定する
+    # Pin acquisition settings as part of the input version alongside the referenced CSVs.
     if hashlib.sha256(source_path.read_bytes()).hexdigest() != config.source_config_sha256:
         raise ConfigError(f"SHA-256 mismatch for source config {source_path.name}.")
     source = load_jepx_source_config(source_path)

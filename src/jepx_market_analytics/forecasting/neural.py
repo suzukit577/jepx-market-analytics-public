@@ -1,4 +1,4 @@
-"""PyTorchによるMLPの分位点予測を実装する"""
+"""Implement MLP quantile forecasting in PyTorch."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ from jepx_market_analytics.forecasting.neural_training import (
 
 
 class QuantileMlp(nn.Module):
-    """各コマを独立標本として扱う小型の分位点MLPを表す"""
+    """Treat each slot as an independent sample in a small quantile MLP."""
 
     def __init__(self, input_size: int, hidden_size: int, output_size: int) -> None:
-        """過学習を抑えるため2つの隠れ層と少量のdropoutで構成する"""
+        """Use two hidden layers and light dropout to limit overfitting."""
         super().__init__()
         self.network = nn.Sequential(
             nn.Linear(input_size, hidden_size),
@@ -37,7 +37,7 @@ class QuantileMlp(nn.Module):
         )
 
     def forward(self, features: Tensor) -> Tensor:
-        """標準化済みの表形式特徴から複数分位点を同時に返す"""
+        """Predict multiple quantiles jointly from standardized tabular features."""
         return cast(Tensor, self.network(features))
 
 
@@ -57,7 +57,7 @@ def fit_mlp(
     dropped_constant_feature_names: tuple[str, ...] = (),
     out_of_training_range_feature_names: tuple[str, ...] = (),
 ) -> ModelForecast:
-    """表形式特徴を使うMLPを学習し、評価期間の分位点を返す"""
+    """Train a tabular MLP and return evaluation quantiles."""
     started = perf_counter()
     training_x, validation_x, evaluation_x = standardize_features(
         training_features,
@@ -67,7 +67,7 @@ def fit_mlp(
     training_y, validation_y, target_mean, target_scale = standardize_targets(
         training_targets, validation_targets
     )
-    # 初期重みも固定しなければ、学習中の乱数だけを固定しても結果を再現できない
+    # Fix initial weights as well as training randomness for reproducibility.
     torch.manual_seed(settings.random_seed)
     model = QuantileMlp(training_x.shape[1], settings.hidden_size, len(quantile_levels))
     trained, best_epoch = train_quantile_network(
@@ -135,7 +135,10 @@ def fit_mlp_ensemble(
     dropped_constant_feature_names: tuple[str, ...] = (),
     out_of_training_range_feature_names: tuple[str, ...] = (),
 ) -> ModelForecast:
-    """複数seedのMLP予測を平均し、初期値による点予測の標準偏差も返す"""
+    """
+    Average MLP forecasts across seeds and return the standard deviation of point forecasts across
+    initializations.
+    """
     if len(random_seeds) < 3 or tuple(sorted(set(random_seeds))) != random_seeds:
         raise ValueError("MLP ensemble seeds must be unique, sorted, and contain at least three.")
     forecasts = tuple(

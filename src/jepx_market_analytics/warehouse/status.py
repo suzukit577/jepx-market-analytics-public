@@ -1,4 +1,4 @@
-"""日常参照用の市場DuckDBを変更せずに調べる"""
+"""Inspect the working market DuckDB without modifying it."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.warehouse.publisher import load_market_catalog
 
 @dataclass(frozen=True)
 class MarketSourceStatus:
-    """日常参照用DuckDBのBronze層にある入力データ1件を表す"""
+    """Describe one Bronze input in the working DuckDB."""
 
     provider: str
     dataset: str
@@ -25,7 +25,7 @@ class MarketSourceStatus:
 
 @dataclass(frozen=True)
 class MarketWarehouseStatus:
-    """検査済みデータベース、その入力版、層ごとの件数を表す"""
+    """Store the verified database, input versions and row counts by layer."""
 
     run_id: str
     database: Path
@@ -39,7 +39,7 @@ class MarketWarehouseStatus:
 
 
 def _row_counts(database: Path) -> dict[str, int]:
-    """DuckDBの内容を把握するため、存在する主要relationの件数を読む"""
+    """Count rows in existing core relations to summarize DuckDB contents."""
     relations = (
         ("source_snapshots", "bronze", "source_snapshot"),
         ("market_intervals", "silver", "market_interval"),
@@ -58,7 +58,7 @@ def _row_counts(database: Path) -> dict[str, int]:
     )
     counts: dict[str, int] = {}
     try:
-        # 状態表示だけで内容が変わらないよう、DuckDBも読み取り専用で開く
+        # Open DuckDB read-only to prevent changes during status checks.
         with duckdb.connect(str(database), read_only=True) as connection:
             for name, schema, relation in relations:
                 query_relation_exists = """
@@ -69,9 +69,9 @@ def _row_counts(database: Path) -> dict[str, int]:
                 """
                 exists = connection.execute(query_relation_exists, [schema, relation]).fetchone()
                 if exists is None or int(exists[0]) == 0:
-                    # 任意のローカル入力を外した公開経路でも状態表示を使えるようにする
+                    # Support status checks for public builds without optional local data.
                     continue
-                # relation一覧はこのモジュールの固定値であり、外部入力を識別子へ連結しない
+                # Use fixed relation names from this module without appending external identifiers.
                 qualified_relation_sql_literal = f'"{schema}"."{relation}"'
                 query_count = " ".join(
                     ("SELECT count(*) FROM", f"{qualified_relation_sql_literal};")
@@ -86,7 +86,7 @@ def _row_counts(database: Path) -> dict[str, int]:
 
 
 def _source_statuses(database: Path) -> tuple[MarketSourceStatus, ...]:
-    """Bronze層に保存した入力データの版を返す"""
+    """Return input versions recorded in Bronze."""
     query_sources = """
         SELECT
             provider
@@ -124,7 +124,7 @@ def _source_statuses(database: Path) -> tuple[MarketSourceStatus, ...]:
 
 
 def load_market_warehouse_status(warehouse_dir: Path) -> MarketWarehouseStatus:
-    """入力版とテーブル件数を返す前に、日常参照用コピーを検査する"""
+    """Check the working copy before returning input versions and row counts."""
     catalog = load_market_catalog(warehouse_dir)
     return MarketWarehouseStatus(
         run_id=catalog.run_id,
@@ -140,7 +140,7 @@ def load_market_warehouse_status(warehouse_dir: Path) -> MarketWarehouseStatus:
 
 
 def format_market_warehouse_status(status: MarketWarehouseStatus) -> str:
-    """データ識別子、入力版、層ごとの件数を読みやすいテキストへ整形する"""
+    """Format data IDs, input versions and counts by layer for readers."""
     lines = [
         "Current market warehouse",
         f"run_id: {status.run_id}",

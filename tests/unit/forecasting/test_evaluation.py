@@ -1,4 +1,4 @@
-"""点予測、分位点予測、交差率の評価規則を検査する"""
+"""Verify scoring for point forecasts, quantiles and crossing rates."""
 
 import numpy as np
 
@@ -7,7 +7,7 @@ from jepx_market_analytics.forecasting.evaluation import evaluate_forecast
 
 
 def test_quantile_crossing_is_reported_separately_from_interval_coverage() -> None:
-    """上下分位点が逆転した標本を記録し、区間幅は負にしない"""
+    """Record reversed quantiles and prevent negative interval widths."""
     actual = np.ones((1, 48), dtype=np.float64)
     point = np.ones((1, 48), dtype=np.float64)
     quantiles = np.empty((1, 48, 3), dtype=np.float64)

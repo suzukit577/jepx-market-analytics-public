@@ -1,4 +1,4 @@
-"""公開DuckDBからTDAで共通利用する完全な日次エリア価格を読み込む"""
+"""Read complete daily area prices for TDA from public DuckDB."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.core.areas import AREA_IDS
 
 @dataclass(frozen=True)
 class TopologyMarketData:
-    """完全な48コマ×9エリアの日と、除外した不完全日を保持する"""
+    """Keep complete days with 48 slots across nine areas and track excluded days."""
 
     dates: tuple[date, ...]
     area_prices: NDArray[np.float64]
@@ -23,7 +23,7 @@ class TopologyMarketData:
     skipped_dates: tuple[date, ...]
 
     def prices_for(self, area_id: str) -> NDArray[np.float64]:
-        """指定エリアの日付×48コマ価格を返す"""
+        """Return one area’s prices by date across 48 slots."""
         if area_id == "system":
             return self.system_price
         try:
@@ -38,7 +38,9 @@ def load_topology_market_data(
     delivery_start: date,
     delivery_end: date,
 ) -> TopologyMarketData:
-    """不完全日を補間せず除外し、残る日を同じエリア順の配列へそろえる"""
+    """
+    Exclude incomplete days without interpolation and align remaining arrays in a fixed area order.
+    """
     query = """
         SELECT
             area.delivery_date
@@ -59,7 +61,7 @@ def load_topology_market_data(
         ;
     """
     try:
-        # 分析処理からウェアハウスを書き換えられないよう、接続自体を読み取り専用にする
+        # Open the warehouse read-only to prevent writes during analysis.
         with duckdb.connect(str(database), read_only=True) as connection:
             rows = connection.execute(query, (delivery_start, delivery_end)).fetchall()
     except duckdb.Error as exc:
@@ -100,7 +102,7 @@ def load_topology_market_data(
             or set(daily) != expected
             or set(system_daily) != set(range(1, 49))
         ):
-            # 欠損値を作った規則をPHへ混ぜないため、一部だけ欠けた日は日単位で除外する
+            # Drop entire incomplete days to keep imputation assumptions out of PH.
             skipped.append(current_date)
             continue
         values = np.asarray(

@@ -1,4 +1,4 @@
-"""OCCTO連系線潮流実績を5分単位の検査済みデータへ変換する"""
+"""Validate and normalize five-minute OCCTO interconnector flows."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.data.interconnector_contracts import (
 
 
 def _number(value: str, line: int, column: str) -> float:
-    """有限かつ設備値として十分広い範囲のMW値だけを受理する"""
+    """Accept only finite MW values within a broad range for equipment ratings."""
     try:
         number = float(value)
     except ValueError as exc:
@@ -28,12 +28,12 @@ def _number(value: str, line: int, column: str) -> float:
 
 
 def _optional_number(value: str, line: int, column: str) -> float | None:
-    """公表元の空欄を欠測として残し、存在する値は通常の数値契約で検査する"""
+    """Preserve blank fields as missing and validate reported numbers normally."""
     return None if value == "" else _number(value, line, column)
 
 
 def _interval(day_text: str, time_text: str, line: int) -> tuple[datetime, int]:
-    """終了時刻表記00:05〜24:00を5分区間の開始時刻へ変換する"""
+    """Convert end times from 00:05 through 24:00 to five-minute interval starts."""
     try:
         day = datetime.strptime(day_text, "%Y/%m/%d").date()
         hour_text, minute_text = time_text.split(":", maxsplit=1)
@@ -56,7 +56,9 @@ def parse_interconnector_csv(
     encoding: str = "cp932",
     expected_codes: set[str] | None = None,
 ) -> InterconnectorFlowTable:
-    """列、名称、期間、重複、日別288点、数値と容量の符号を検査する"""
+    """
+    Check columns, names, period, duplicates, 288 daily points, numeric values and capacity signs.
+    """
     try:
         text = payload.decode(encoding, errors="strict")
     except UnicodeError as exc:
@@ -92,7 +94,7 @@ def parse_interconnector_csv(
             group_slots.setdefault((name, day), set()).add(slot)
             source_rows += 1
             if all(value == "" for value in row[3:]):
-                # 制度移行などで画面が返す空行は、観測値としてSilver層へ持ち込まない
+                # Exclude blank rows such as those around rule changes from Silver observations.
                 empty_rows += 1
                 continue
             before_actual = [
@@ -139,10 +141,10 @@ def parse_interconnector_csv(
         raise DataError("OCCTO CSV does not cover every requested date.")
     if not group_slots:
         raise DataError("OCCTO CSV contains no interconnector groups.")
-    # 提供元では制度移行の前後だけでなく、散発的に5分行そのものが欠ける
-    # 埋めた値を実績と誤認しないよう、欠測を許容して件数を品質指標へ残す
-    # 制度改定で公表対象となる設備コード自体が増減するため、当該ファイルで
-    # 一度でも公表された設備だけを、その月の5分グリッドの母集団とする
+    # The provider occasionally omits five-minute rows even outside rule transitions.
+    # Keep gaps visible in quality counts to avoid mistaking imputed values for observations.
+    # Published facility codes can change with market rules. Build each monthly
+    # five-minute grid only for facilities appearing at least once in that file.
     expected_names = {name for name, _ in group_slots}
     incomplete_groups = 0
     missing_grid_rows = 0

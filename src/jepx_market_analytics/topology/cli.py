@@ -1,4 +1,4 @@
-"""TDA分析の設定検証と成果物生成コマンドをCLIへ登録する"""
+"""Register TDA validation and artifact generation commands."""
 
 from __future__ import annotations
 
@@ -14,32 +14,35 @@ type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 def register_commands(commands: Subparsers) -> None:
-    """TDA設定の検証と4用途の分析実行コマンドを登録する"""
+    """Register TDA configuration checks and commands for four applications."""
     validate = commands.add_parser(
         "validate-topology",
-        help="日次曲線、予測特徴、レジーム、市場構造のTDA設定を検証する",
+        help=(
+            "Validate TDA settings for daily curves, predictive features, "
+            "regimes and market structure"
+        ),
     )
     validate.add_argument("config", type=Path)
     validate.set_defaults(handler=_validate)
 
     run = commands.add_parser(
         "run-topology",
-        help="公開DuckDBから4用途のTDA成果物を生成する",
+        help="Generate four sets of TDA results from public DuckDB",
     )
     run.add_argument("config", type=Path)
     run.set_defaults(handler=_run)
 
 
 def _validate(args: argparse.Namespace) -> int:
-    """設定を検査し、DuckDBが存在する環境では入力版まで照合する"""
+    """Validate settings and check the input version when DuckDB is present."""
     config = load_topology_config(args.config, verify_database=False)
     database_status = "not-present"
     if config.database.is_file():
-        # CIにはDBを置かないため、ローカルに存在するときだけハッシュまで検証する
+        # CI omits the database. Verify its hash when present locally.
         config = load_topology_config(args.config, verify_database=True)
         database_status = "content-fingerprint-verified"
     logger.info(
-        "設定を確認しました: analysis=%s, period=%s/%s, area=%s, database=%s",
+        "Validated settings: analysis=%s, period=%s/%s, area=%s, database=%s",
         config.analysis_id,
         config.window.delivery_start,
         config.window.delivery_end,
@@ -50,6 +53,6 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    """固定した公開DuckDBからTDA成果物を生成する"""
+    """Generate TDA outputs from the pinned public DuckDB."""
     run_topology_analysis(args.config)
     return 0

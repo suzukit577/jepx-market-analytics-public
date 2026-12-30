@@ -1,4 +1,4 @@
-"""外部データの取得版を指定する設定を、分析処理から独立して読み込む"""
+"""Read external data version settings independently of the analysis."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from jepx_market_analytics.core.config import (
 
 
 class JepxDataConfig(ConfigSection):
-    """年度別に固定したJEPXスポット市場CSVの読み込み条件を表す"""
+    """Define how to read a pinned JEPX spot market CSV for one fiscal year."""
 
     raw_dir: ConfigPath
     file_template: Literal["spot_summary_{fiscal_year}.csv"]
@@ -30,7 +30,9 @@ class JepxDataConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_years(self) -> Self:
-        """連続する年度範囲、正しいハッシュ、明示した途中年度末を要求する"""
+        """
+        Require consecutive fiscal years, valid hashes and an explicit endpoint for a partial year.
+        """
         if self.fiscal_years != list(range(self.fiscal_years[0], self.fiscal_years[-1] + 1)):
             raise ValueError("fiscal_years must be ordered, unique, and consecutive.")
         if set(self.expected_sha256) != {str(year) for year in self.fiscal_years}:
@@ -45,14 +47,14 @@ class JepxDataConfig(ConfigSection):
 
 
 class JepxSourceConfig(ConfigSection):
-    """識別子と年度別CSVで固定したJEPXデータの一版を表す"""
+    """Identify a JEPX snapshot by ID and fiscal-year CSVs."""
 
     source_id: str
     data: JepxDataConfig
 
 
 class HjksSnapshotConfig(ConfigSection):
-    """発電停止CSVの固定版と、実際に取得した時刻を表す"""
+    """Pair a pinned outage CSV with its actual retrieval time."""
 
     raw_file: ConfigPath
     expected_sha256: Sha256
@@ -60,14 +62,14 @@ class HjksSnapshotConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_timestamp(self) -> Self:
-        """取得時刻を一意に特定するため、UTCオフセットを要求する"""
+        """Require a UTC offset to identify the retrieval instant unambiguously."""
         if self.downloaded_at.utcoffset() is None:
             raise ValueError("downloaded_at must include a UTC offset.")
         return self
 
 
 class AreaEnergySourceConfig(ConfigSection):
-    """利用権限を別途確認したエリア需給ZIPのローカル入力契約を表す"""
+    """Describe local area balance ZIPs whose use requires separate authorization."""
 
     source_id: str
     provider: str = Field(min_length=1)
@@ -80,7 +82,7 @@ class AreaEnergySourceConfig(ConfigSection):
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
-        """URLを作る前に、実在する年月と対応するファイル名を要求する"""
+        """Validate the year, month and matching filename before building the URL."""
         try:
             datetime.strptime(self.year_month, "%Y%m")
         except ValueError as exc:
@@ -92,20 +94,20 @@ class AreaEnergySourceConfig(ConfigSection):
 
 
 def load_jepx_source_config(path: Path) -> JepxSourceConfig:
-    """JEPXの入力設定を読み、設定ファイル基準で相対パスを解決する"""
+    """Load JEPX settings and resolve paths relative to the configuration file."""
     config_path, config = load_toml_model(
         path,
         JepxSourceConfig,
         label="JEPX source",
         select=lambda raw: {"source_id": raw.get("source_id"), "data": raw.get("data")},
     )
-    # 元データの場所は、設定ファイルと一緒に移動しても意味が変わらないように解決する
+    # Resolve input paths relative to the configuration so the files can move together.
     config.data.raw_dir = (config_path.parent / config.data.raw_dir).resolve()
     return config
 
 
 def load_area_energy_source_config(path: Path) -> AreaEnergySourceConfig:
-    """ローカル限定のエリア需給入力を厳密に読み、相対パスを解決する"""
+    """Strictly load local area balance settings and resolve relative paths."""
     config_path, config = load_toml_model(path, AreaEnergySourceConfig, label="area-energy source")
     config.raw_file = (config_path.parent / config.raw_file).resolve()
     return config

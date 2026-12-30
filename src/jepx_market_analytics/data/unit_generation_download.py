@@ -1,4 +1,4 @@
-"""OCCTOユニット別発電実績の公開画面からCSVを取得する"""
+"""Download unit generation CSVs from the OCCTO public site."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ REQUEST_TIMEOUT_SECONDS = 180
 
 @dataclass(frozen=True)
 class UnitGenerationDownload:
-    """検索件数と、同じセッションから返されたCSVバイト列を保持する"""
+    """Keep the search count and CSV bytes from the same session."""
 
     payload: bytes
     matched_units: int
@@ -30,10 +30,10 @@ class UnitGenerationDownload:
 
 
 class UnitGenerationClient:
-    """免責同意、検索、CSV取得を1つの短命なセッションで実行する"""
+    """Handle disclaimer acceptance, search and download in one short-lived session."""
 
     def __init__(self, request_delay_seconds: float = 1.0) -> None:
-        """公開サーバーへ連続要求を送らないため最小待機時間を保持する"""
+        """Keep a minimum delay between requests to the public server."""
         if request_delay_seconds < 1.0:
             raise ValueError("OCCTO unit-generation requests require at least one second delay.")
         self._opener = build_opener(HTTPCookieProcessor(CookieJar()))
@@ -41,9 +41,9 @@ class UnitGenerationClient:
         self._last_request_at = 0.0
 
     def _read(self, request: Request) -> tuple[bytes, dict[str, str | None]]:
-        """要求間隔を守り、一時的な通信失敗を再試行して本文とheaderを返す"""
+        """Space requests, retry transient network failures and return the body and headers."""
         for attempt in range(3):
-            # wall clockの補正に影響されず要求間隔を測るため、単調時計を使う
+            # Measure request intervals with a monotonic clock to avoid wall clock adjustments.
             remaining = self._request_delay_seconds - (time.monotonic() - self._last_request_at)
             if remaining > 0.0:
                 time.sleep(remaining)
@@ -73,15 +73,15 @@ class UnitGenerationClient:
 
     @staticmethod
     def _request(path: str, *, data: bytes | None = None, accept: str = "text/html") -> Request:
-        """取得者識別と形式を全要求で共通化する"""
+        """Use common client identification and format headers for every request."""
         headers = public_data_headers(accept)
         if data is not None:
             headers["Content-Type"] = "application/x-www-form-urlencoded"
         return Request(ROOT + path, data=data, headers=headers, method="POST" if data else "GET")
 
     def open(self) -> None:
-        """免責画面を読み、明示同意を送って検索画面のセッションを確立する"""
-        # 検索とCSV取得は同じcookie sessionを要求するため、画面遷移の順序を省略しない
+        """Read and accept the disclaimer explicitly to establish a search session."""
+        # Preserve page order because search and CSV retrieval share a cookie session.
         self._read(self._request("/disclaimer-agree"))
         self._read(
             self._request("/disclaimer-agree/next", data=urlencode({"agreed": "0"}).encode())
@@ -95,7 +95,7 @@ class UnitGenerationClient:
         area_codes: tuple[str, ...],
         fuel_codes: tuple[str, ...],
     ) -> UnitGenerationDownload:
-        """31日以内の地域・燃種選択を検索し、その結果全件をCSVで取得する"""
+        """Search up to 31 days by area and fuel and download all results as CSV."""
         if start > end or (end - start).days > 30:
             raise ValueError("OCCTO unit-generation request must stay within 31 days.")
         if not area_codes or set(area_codes) - set(AREA_CODES):
@@ -129,7 +129,7 @@ class UnitGenerationClient:
             self._request("/info/hks/downloadCsv", accept="text/csv,application/octet-stream")
         )
         disposition = headers.get("Content-Disposition") or ""
-        # HTTP 200の画面応答をCSVとして保存しないよう、添付応答だけを受理する
+        # Accept only attachments to avoid saving an HTTP 200 page as CSV.
         if "attachment" not in disposition.lower():
             raise DataError("OCCTO unit-generation screen did not return a CSV attachment.")
         return UnitGenerationDownload(payload, matched_units, headers)

@@ -1,4 +1,4 @@
-"""データ源に依存しない時刻、入力識別子、検証エラーを定義する"""
+"""Define provider-independent timestamps, input identifiers and validation errors."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ JST = ZoneInfo("Asia/Tokyo")
 
 
 class DataError(ValueError):
-    """外部入力が固定したデータ契約に違反していることを表す"""
+    """Report an external input that violates the pinned data contract."""
 
 
 @dataclass(frozen=True)
 class SourceRecord:
-    """分析に使った入力バイト列を識別し、行数と対応付ける"""
+    """Identify the input bytes used in analysis and record their row count."""
 
     fiscal_year: int
     filename: str
@@ -25,8 +25,8 @@ class SourceRecord:
 
 
 def verify_hash(payload: bytes, expected: str, filename: str) -> str:
-    """設定したSHA-256と一致する場合だけ、入力データのハッシュを返す"""
-    # 解析前のバイト列を照合し、文字コード変換や正規化で版の違いを隠さない
+    """Return the input hash only if it matches the configured SHA-256 digest."""
+    # Check raw bytes before decoding or normalization can hide version differences.
     actual = hashlib.sha256(payload).hexdigest()
     if actual != expected:
         raise DataError(f"{filename}: SHA-256 differs from the pinned configuration ({actual}).")

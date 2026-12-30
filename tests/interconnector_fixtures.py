@@ -1,4 +1,4 @@
-"""市場DuckDBの統合テストで使うOCCTO連系線入力版を作る"""
+"""Prepare an OCCTO flow snapshot for market DuckDB integration tests."""
 
 import hashlib
 import json
@@ -12,7 +12,7 @@ from tests.interconnector_helpers import make_interconnector_csv
 
 @pytest.fixture
 def interconnector_source_config_path(jepx_source_config_path: Path) -> Path:
-    """分析期間末日の合成5分値と、月次固定設定を同じprojectへ置く"""
+    """Pair synthetic five-minute readings on the final analysis day with monthly pins."""
     project = jepx_source_config_path.parents[2]
     raw = project / "data" / "raw" / "occto" / "interconnector_flow"
     raw.mkdir(parents=True)

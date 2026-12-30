@@ -1,4 +1,4 @@
-"""市場warehouseの層間契約を公開前に検査する"""
+"""Validate cross-layer market warehouse contracts before publication."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ _REQUIRED_RELATIONS = (
 
 
 def _scalar(connection: duckdb.DuckDBPyConnection, query: str) -> int:
-    """1つの整数を返す検査SQLを実行し、空結果を異常として扱う"""
+    """Execute an integer check query and reject an empty result."""
     row = connection.execute(query).fetchone()
     if row is None or row[0] is None:
         raise ValueError("Warehouse validation query returned no scalar value.")
@@ -38,7 +38,7 @@ def _scalar(connection: duckdb.DuckDBPyConnection, query: str) -> int:
 
 
 def _relation_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseCheck]:
-    """必須relationの存在とtable／view種別を検査する"""
+    """Check for required relations and distinguish tables from views."""
     query = """
         SELECT
             table_type
@@ -50,7 +50,8 @@ def _relation_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseChe
         ;
     """
     checks = []
-    # 同名relationでもtableとviewでは更新責任が違うため、種別まで契約に含める
+    # Include relation type because tables and views with identical names have different update
+    # responsibilities.
     for schema, name, expected_kind in _REQUIRED_RELATIONS:
         row = connection.execute(query, (schema, name)).fetchone()
         observed = "missing" if row is None else str(row[0])
@@ -66,7 +67,7 @@ def _relation_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseChe
 
 
 def _content_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseCheck]:
-    """層をまたぐ系譜、粒度、件数と参照定義の整合を検査する"""
+    """Verify lineage, granularity, counts and reference consistency across layers."""
     query_snapshot_count = "SELECT count(*) FROM bronze.source_snapshot;"
     query_market_count = "SELECT count(*) FROM silver.market_interval;"
     query_sensitivity_count = "SELECT count(*) FROM silver.price_sensitivity_interval;"
@@ -202,7 +203,7 @@ def _content_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseChec
         ;
     """
 
-    # 各検査を独立した件数に落とし、失敗理由を1項目ずつ公開できる形にする
+    # Count failures independently so each check has a specific diagnostic.
     snapshots = _scalar(connection, query_snapshot_count)
     market = _scalar(connection, query_market_count)
     sensitivity = _scalar(connection, query_sensitivity_count)
@@ -228,7 +229,7 @@ def _content_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseChec
             "area_price_row_count",
             f"{market * 9}",
             area_prices,
-            # 各市場コマには全国9エリアが必ず揃うというGoldの粒度契約を検査する
+            # Check that each Gold market slot includes all nine areas.
             area_prices == market * 9,
         ),
         WarehouseCheck(
@@ -283,11 +284,11 @@ def _content_checks(connection: duckdb.DuckDBPyConnection) -> list[WarehouseChec
 
 
 def inspect_market_warehouse(path: Path) -> WarehouseValidationReport:
-    """構築済みDuckDBを変更せず、公開に必要なcore contractを検査する"""
+    """Check required publication contracts without modifying the built DuckDB."""
     try:
         with duckdb.connect(str(path), read_only=True) as connection:
             relation_checks = _relation_checks(connection)
-            # 必須relationが欠ける場合は、後続SQLの分かりにくいBinder Errorを避ける
+            # Report missing relations before subsequent SQL produces a binder error.
             if any(not check.passed for check in relation_checks):
                 checks = tuple(relation_checks)
             else:

@@ -1,4 +1,4 @@
-"""価格曲線シナリオのローリング検証を表形式の成果物へ変換する"""
+"""Tabulate rolling validation results for price curve scenarios."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from jepx_market_analytics.risk.path_backtest_models import (
 
 @dataclass(frozen=True)
 class PathBacktestRow:
-    """1つの評価日、モデル、信頼水準に対する損失検証結果を表す"""
+    """Store loss validation for one date, model and confidence level."""
 
     delivery_date: date
     model: str
@@ -42,7 +42,7 @@ class PathBacktestRow:
 
 @dataclass(frozen=True)
 class PathIntervalRow:
-    """1つの評価日、モデル、信頼水準、コマに対する予測区間を表す"""
+    """Represent a prediction interval for one date, model, confidence level and slot."""
 
     delivery_date: date
     model: str
@@ -58,7 +58,7 @@ def flatten_path_backtest(
     backtest: RollingPathBacktest,
     realized_prices: dict[date, tuple[float, ...]],
 ) -> tuple[tuple[PathBacktestRow, ...], tuple[PathIntervalRow, ...]]:
-    """型付き結果を日次損失行と48コマの区間行へ展開する"""
+    """Expand typed results into daily loss rows and 48 slot interval rows."""
     backtest_rows: list[PathBacktestRow] = []
     interval_rows: list[PathIntervalRow] = []
     for origin in backtest.origins:
@@ -120,5 +120,5 @@ def flatten_path_backtest(
 def path_backtest_summary(
     summaries: tuple[PathModelBacktestSummary, ...],
 ) -> list[dict[str, object]]:
-    """入れ子の検定結果を含むモデル別集計をJSON互換の辞書へ変換する"""
+    """Convert per-model aggregates and nested test results to JSON-compatible dictionaries."""
     return [asdict(summary) for summary in summaries]

@@ -1,4 +1,4 @@
-"""ファンダメンタルズ増分価値分析の情報境界と比較契約を検査する"""
+"""Verify information boundaries and comparisons for incremental fundamentals analysis."""
 
 from __future__ import annotations
 
@@ -33,12 +33,12 @@ from jepx_market_analytics.forecasting.rolling_contracts import RollingOriginSpl
 
 
 def _dates(day_count: int) -> tuple[date, ...]:
-    """合成標本の日付を欠落なしの日次系列として返す"""
+    """Return consecutive daily dates for synthetic samples."""
     return tuple(date(2024, 1, 1) + timedelta(days=index) for index in range(day_count))
 
 
 def _dataset(day_count: int = 70) -> tuple[ForecastDataset, DailyFundamentalsData]:
-    """群別特徴とoracleの境界を検査できる決定論的な合成入力を作る"""
+    """Generate deterministic inputs for feature group and oracle boundary checks."""
     dates = _dates(day_count)
     day = np.arange(day_count, dtype=np.float64)[:, np.newaxis, np.newaxis]
     slot = np.arange(48, dtype=np.float64)[np.newaxis, :, np.newaxis]
@@ -74,7 +74,10 @@ def _dataset(day_count: int = 70) -> tuple[ForecastDataset, DailyFundamentalsDat
 
 
 def test_feature_recipes_separate_availability_representation_and_oracle() -> None:
-    """前週proxy、群別実績、派生表現、非運用oracleを混同しない"""
+    """
+    Distinguish prior-week proxies, group observations, derived features and nonoperational oracle
+    inputs.
+    """
     dataset, fundamentals = _dataset()
     names: list[FeatureRecipeName] = [
         "market",
@@ -106,7 +109,7 @@ def test_feature_recipes_separate_availability_representation_and_oracle() -> No
 
 
 def test_inner_splits_remain_inside_outer_training_period() -> None:
-    """候補選択の採点日が外側検証・評価期間へ漏れない"""
+    """Keep candidate scoring dates outside outer validation and evaluation periods."""
     config = load_fundamental_study_config(
         Path("configs/forecast-fundamental-study-v1.toml"),
         verify_database=False,
@@ -126,7 +129,7 @@ def test_inner_splits_remain_inside_outer_training_period() -> None:
 
 
 def test_ridge_selection_uses_inner_scores_before_outer_evaluation() -> None:
-    """Ridgeの正則化係数を複数内側起点で選び、外側期間を一度だけ予測する"""
+    """Select Ridge regularization over multiple inner origins and predict the outer period once."""
     dataset, fundamentals = _dataset()
     recipe = build_fundamental_recipes(dataset, fundamentals, ["market"])[0]
     config = load_fundamental_study_config(
@@ -176,7 +179,7 @@ def test_ridge_selection_uses_inner_scores_before_outer_evaluation() -> None:
 
 
 def test_optuna_search_is_seeded_and_includes_manual_candidates() -> None:
-    """Optuna試行を直列再現し、既存の手動候補も比較対象に残す"""
+    """Reproduce serial Optuna trials and retain the manual candidate for comparison."""
     config = load_fundamental_study_config(
         Path("configs/forecast-fundamental-study-optuna-v1.toml"),
         verify_database=False,
@@ -188,7 +191,7 @@ def test_optuna_search_is_seeded_and_includes_manual_candidates() -> None:
     selection = FundamentalStudySelection.model_validate(selection_raw)
 
     def evaluate(candidate: object) -> tuple[float, ...]:
-        """既知の最小条件を持つ決定論的な内側損失を返す"""
+        """Return deterministic inner losses with a known optimum."""
         assert isinstance(candidate, LightgbmCandidate)
         score = abs(candidate.num_leaves - 31) + abs(candidate.reg_lambda - 1.0)
         return float(score), float(score + 0.1)
@@ -207,7 +210,10 @@ def test_optuna_search_is_seeded_and_includes_manual_candidates() -> None:
 
 
 def test_paired_loss_comparison_reports_direction_and_relative_change() -> None:
-    """同日の改善が信頼区間、相対差、判定ラベルへ同じ符号で反映される"""
+    """
+    Check that same-day improvement signs agree across intervals, relative differences and decision
+    labels.
+    """
     config = load_fundamental_study_config(
         Path("configs/forecast-fundamental-study-v1.toml"),
         verify_database=False,
@@ -235,7 +241,7 @@ def test_paired_loss_comparison_reports_direction_and_relative_change() -> None:
 
 
 def test_distribution_shift_keeps_missing_feature_diagnostics() -> None:
-    """モデルから落ちる欠測列も削除せず、利用不能の理由を成果物へ残す"""
+    """Keep excluded columns in diagnostics and explain why they are unavailable."""
     features = np.arange(8 * 48 * 2, dtype=np.float64).reshape(8, 48, 2)
     features[0, 0, 1] = np.nan
     recipe = FundamentalFeatureRecipe(

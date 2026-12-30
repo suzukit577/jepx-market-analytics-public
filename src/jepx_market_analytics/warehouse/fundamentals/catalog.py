@@ -1,4 +1,4 @@
-"""ファンダメンタルズ拡張DuckDBをGitHubで確認できるカタログへ変換する"""
+"""Build a GitHub catalog for the extended fundamentals DuckDB."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ RELATIONS = (
 
 
 def _period_column(spec: RelationSpec) -> str:
-    """relationの粒度に対応する期間列を返す"""
+    """Return period columns matching the relation's granularity."""
     if spec.name == "weather_observation_hour":
         return "observed_at"
     if spec.name in {"fuel_import_month", "monthly_fuel_market"}:
@@ -38,7 +38,7 @@ def _period_column(spec: RelationSpec) -> str:
 
 
 def load_fundamentals_profiles(database: Path) -> tuple[RelationProfile, ...]:
-    """拡張relationの件数、期間、実列定義を読み取り専用で取得する"""
+    """Read row counts, coverage and actual columns for extended relations in read-only mode."""
     profiles = []
     query_columns = """
         SELECT
@@ -57,9 +57,10 @@ def load_fundamentals_profiles(database: Path) -> tuple[RelationProfile, ...]:
         for spec in RELATIONS:
             period_column_sql_literal = _period_column(spec)
             qualified_name_sql_literal = spec.qualified_name
-            # 識別子はこのmoduleの固定relation定義だけから選び、外部入力を補間しない
+            # Select identifiers only from fixed relation definitions in this module. Never
+            # interpolate external input.
             query_profile = (
-                "SELECT count(*), "  # nosec B608 # 固定relationだけを使用 # noqa: UP031
+                "SELECT count(*), "  # nosec B608 # Use fixed relations only. # noqa: UP031
                 "CAST(min(%s) AS VARCHAR), "
                 "CAST(max(%s) AS VARCHAR) "
                 "FROM %s;"
@@ -70,7 +71,7 @@ def load_fundamentals_profiles(database: Path) -> tuple[RelationProfile, ...]:
                 )
             )
             profile_row = connection.execute(query_profile).fetchone()
-            # relation定義の欠落を空のカタログとして隠さず、生成時点で明示的に停止する
+            # Fail on missing definitions to avoid generating a misleading empty catalog.
             if profile_row is None:
                 raise ValueError(f"Failed to profile relation: {spec.qualified_name}")
             count, start, end = profile_row
@@ -85,7 +86,7 @@ def load_fundamentals_profiles(database: Path) -> tuple[RelationProfile, ...]:
 
 
 def render_fundamentals_catalog(database: Path, profiles: tuple[RelationProfile, ...]) -> str:
-    """個別設備値を転載せず、relationの構造と範囲だけをMarkdownへ出す"""
+    """Report relation structure and coverage in Markdown without reproducing facility values."""
     lines = [
         "# 公開ファンダメンタルズ・データカタログ",
         "",
@@ -132,7 +133,7 @@ def render_fundamentals_catalog(database: Path, profiles: tuple[RelationProfile,
 
 
 def build_fundamentals_catalog(database: Path, output: Path) -> Path:
-    """固定した拡張DuckDBからGitHub表示用Markdownを生成する"""
+    """Generate GitHub Markdown from the pinned extended DuckDB."""
     profiles = load_fundamentals_profiles(database)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render_fundamentals_catalog(database, profiles), encoding="utf-8")

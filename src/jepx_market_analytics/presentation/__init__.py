@@ -1,4 +1,4 @@
-"""固定した分析結果から公開用の静的ダッシュボードを生成する"""
+"""Generate the public static dashboard from pinned analysis results."""
 
 from jepx_market_analytics.presentation.builder import build_dashboard
 

@@ -1,4 +1,4 @@
-"""分析目的ごとに固定した公式公開データの取得順を調整する"""
+"""Coordinate retrieval of public sources pinned by analytical purpose."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from jepx_market_analytics.data.public_archive_config import PublicArchiveConfig
 
 
 def acquire_public_archive(config: PublicArchiveConfig, group: str) -> dict[str, int]:
-    """指定groupまたは全groupの取得を実行し、確認済みファイル数を返す"""
+    """Fetch one group or all groups and return the number of verified files."""
     results: dict[str, int] = {}
     if group in {"all", "jepx-annual"}:
         results["jepx-annual"] = acquire_annual_jepx(config.jepx)

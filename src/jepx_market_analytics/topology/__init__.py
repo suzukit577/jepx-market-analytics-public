@@ -1,1 +1,1 @@
-"""JEPX価格曲線と市場構造を位相的データ解析で評価する"""
+"""Analyze JEPX price curves and market structure with topological data analysis."""

@@ -1,4 +1,4 @@
-"""ファンダメンタルズ予測の損失差、局面別誤差、分布移動を計算する"""
+"""Compute loss differences, regime errors and distribution shifts for fundamentals forecasts."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from jepx_market_analytics.forecasting.fundamental_study_config import (
 
 
 def _model_and_recipe(model_name: str) -> tuple[str, str]:
-    """予測名からモデル方式と特徴レシピを分離する"""
+    """Split the forecast name into model method and feature recipe."""
     model, separator, recipe = model_name.partition("__")
     if not separator:
         raise ValueError(f"Fundamental forecast name has no recipe: {model_name}")
@@ -36,7 +36,9 @@ def _model_and_recipe(model_name: str) -> tuple[str, str]:
 def summarize_origin_metrics(
     origins: tuple[FundamentalOriginEvaluation, ...],
 ) -> tuple[FundamentalOriginMetric, ...]:
-    """各外側起点の全コマ誤差と学習時スパイク閾値超の誤差を集計する"""
+    """
+    Aggregate errors over all slots and above the training spike threshold at each outer origin.
+    """
     rows: list[FundamentalOriginMetric] = []
     for origin in origins:
         spike_threshold = float(np.quantile(origin.training_actual, 0.99))
@@ -67,7 +69,7 @@ def summarize_origin_metrics(
 def daily_loss_rows(
     origins: tuple[FundamentalOriginEvaluation, ...],
 ) -> tuple[FundamentalDailyLoss, ...]:
-    """モデル間の同日比較を保つ日次MAEとRMSEをlong形式へ変換する"""
+    """Reshape daily MAE and RMSE to long format preserving same-day comparisons."""
     rows: list[FundamentalDailyLoss] = []
     for origin in origins:
         for tuned in origin.forecasts:
@@ -94,7 +96,9 @@ def compare_feature_losses(
     daily_losses: tuple[FundamentalDailyLoss, ...],
     inference: FundamentalStudyInference,
 ) -> tuple[FeatureLossComparison, ...]:
-    """モデルごとに各特徴条件を市場基準と対標本bootstrapで比較する"""
+    """
+    Compare each feature set with the market baseline per model using paired bootstrap samples.
+    """
     grouped: dict[tuple[str, str], list[FundamentalDailyLoss]] = defaultdict(list)
     for row in daily_losses:
         grouped[(row.model_name, row.recipe_name)].append(row)
@@ -163,7 +167,7 @@ def compare_feature_losses(
 
 
 def _season(current: date) -> str:
-    """暦月を電力需要の読みやすい4季節へまとめる"""
+    """Group months into four seasons for interpreting electricity demand."""
     if current.month in (12, 1, 2):
         return "winter"
     if current.month in (3, 4, 5):
@@ -181,7 +185,7 @@ def _slice_row(
     value: str,
     error: NDArray[np.float64],
 ) -> ForecastSliceMetric:
-    """1つの局面maskへ対応する有限な誤差指標を作る"""
+    """Compute finite error metrics for one regime mask."""
     return ForecastSliceMetric(
         origin_index=origin_index,
         model_name=model_name,
@@ -197,7 +201,7 @@ def _slice_row(
 def slice_metric_rows(
     origins: tuple[FundamentalOriginEvaluation, ...],
 ) -> tuple[ForecastSliceMetric, ...]:
-    """時間帯、季節、曜日区分、価格局面ごとに外側評価誤差を分解する"""
+    """Break down outer errors by time band, season, day type and price regime."""
     rows: list[ForecastSliceMetric] = []
     slot_groups = {
         "overnight": slice(0, 12),
@@ -262,7 +266,7 @@ def distribution_shift_rows(
     training_mask: NDArray[np.bool_],
     evaluation_mask: NDArray[np.bool_],
 ) -> tuple[FeatureDistributionShift, ...]:
-    """欠測を含む特徴の利用可否と、有限値の学習・評価分布差を記述する"""
+    """Describe feature availability and training-to-evaluation shifts among finite observations."""
     training = recipe.features[training_mask].reshape(-1, recipe.features.shape[2])
     evaluation = recipe.features[evaluation_mask].reshape(-1, recipe.features.shape[2])
     rows: list[FeatureDistributionShift] = []
@@ -329,7 +333,9 @@ def distribution_shift_rows(
 def model_feature_diagnostic_rows(
     origins: tuple[FundamentalOriginEvaluation, ...],
 ) -> tuple[ModelFeatureDiagnostic, ...]:
-    """各モデルが外側起点で採用・除外・外挿した特徴名を保存用に整える"""
+    """
+    Prepare selected, excluded and extrapolated feature names for storage by model and outer origin.
+    """
     rows: list[ModelFeatureDiagnostic] = []
     for origin in origins:
         for tuned in origin.forecasts:

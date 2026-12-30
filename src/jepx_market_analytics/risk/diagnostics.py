@@ -1,4 +1,4 @@
-"""VaR超過が季節、時間帯、市場分断へ集中するかを集計する"""
+"""Check whether VaR exceedances concentrate in particular seasons, time bands or split markets."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from jepx_market_analytics.risk.measures import TailRiskMethod
 
 
 def season_name(month: int) -> str:
-    """暦月を気象庁の季節区分と同じ三か月単位へ分ける"""
+    """Group calendar months into three-month seasons following JMA conventions."""
     if month in (12, 1, 2):
         return "winter"
     if month in (3, 4, 5):
@@ -26,7 +26,7 @@ def season_name(month: int) -> str:
 
 
 def _time_block(hour: int) -> str:
-    """48コマを6時間単位の四区分へまとめる"""
+    """Group 48 slots into four six-hour bands."""
     if hour < 6:
         return "00-06"
     if hour < 12:
@@ -37,8 +37,9 @@ def _time_block(hour: int) -> str:
 
 
 def _market_groups(row: MarketInterval, tolerance: float) -> Iterable[tuple[str, str]]:
-    """1つの実現時点に対応する事前指定の市場区分を返す"""
-    # 個別エリアを後から選別せず、どこか1つでもsystem priceと乖離すれば分断とみなす
+    """Return prespecified market categories for a realized timestamp."""
+    # Classify separation if any area's price differs from the system price, without post hoc
+    # selection.
     separated = any(
         abs(row.area_price(area) - row.system_price_yen_per_kwh) > tolerance for area in AREA_IDS
     )
@@ -52,10 +53,10 @@ def summarize_conditions(
     market: MarketTable,
     basis_tolerance_yen_per_kwh: float,
 ) -> tuple[ConditionBacktestSummary, ...]:
-    """各方式のVaR超過率を季節、時間帯、エリア価格分離別に集計する"""
+    """Summarize VaR exceedance rates by method, season, time band and area price separation."""
     if basis_tolerance_yen_per_kwh <= 0.0:
         raise ValueError("Basis tolerance must be positive.")
-    # join漏れを黙って標本減少にしないよう、時刻対応は完全一致で検査する
+    # Require exact timestamp matches to prevent silent sample loss in joins.
     market_by_time = {row.delivery_start: row for row in market.intervals}
     grouped: dict[tuple[TailRiskMethod, float, str, str], list[bool]] = defaultdict(list)
     for outcome in outcomes:
@@ -66,7 +67,7 @@ def summarize_conditions(
             key = (outcome.method, outcome.confidence_level, dimension, group)
             grouped[key].append(outcome.is_exceedance)
     summaries = []
-    # 出力順を固定し、同じ入力から安定したJSONとGit差分を得る
+    # Fix output order for reproducible JSON and stable Git diffs.
     for key in sorted(grouped, key=lambda item: (item[1], item[0], item[2], item[3])):
         method, confidence_level, dimension, group = key
         indicators = grouped[key]

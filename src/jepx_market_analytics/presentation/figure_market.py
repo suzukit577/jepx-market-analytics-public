@@ -1,4 +1,4 @@
-"""集約前の30分価格と長期推移を公開文書用の固定図へ変換する"""
+"""Plot unaggregated half-hour prices and long-term trends for publication."""
 
 from __future__ import annotations
 
@@ -30,17 +30,17 @@ def build_market_eda_figure(
     market_eda_path: Path,
     output_path: Path,
 ) -> Path:
-    """最後の完全な1日48コマと月平均価格を2パネルのSVGへまとめる"""
+    """Combine the last complete day of 48 slots and monthly means in two SVG panels."""
     dashboard = DashboardResult.model_validate_json(
         dashboard_result_path.read_text(encoding="utf-8")
     )
     observed = load_market_eda_observed_result(market_eda_path)
     dashboard_period = (dashboard.period.start, dashboard.period.end)
-    # 2つの固定結果を混ぜる図なので、対象と受渡期間のずれを描画前に止める
+    # Check target and delivery period alignment before combining two snapshots.
     if observed.target_area != "tokyo" or observed.delivery_period != dashboard_period:
         raise ValueError("Market figure inputs must cover Tokyo and the same delivery period.")
     rows = observed.observed_day_price.rows
-    # 各コマの中央時刻へ置くと、0時と24時を日境界として読める
+    # Place observations at slot midpoints to mark midnight at both day boundaries.
     hours = np.asarray([(row.slot - 0.5) / 2 for row in rows], dtype=np.float64)
     target_prices = np.asarray([row.target_price_yen_per_kwh for row in rows], dtype=np.float64)
     system_prices = np.asarray([row.system_price_yen_per_kwh for row in rows], dtype=np.float64)
@@ -88,7 +88,7 @@ def build_market_eda_figure(
         set_panel_title(monthly, "b", "30分値から算出した月平均")
         monthly.set_xlabel("受渡月")
         monthly.set_ylabel("システムプライス（円/kWh）")
-        # 狭い右パネルでは年単位の目盛に絞り、年月ラベルの重なりを避ける
+        # Use yearly ticks to avoid overlapping dates in the narrow right panel.
         tick_positions = [*month_positions[::12]]
         monthly.set_xticks(
             tick_positions,

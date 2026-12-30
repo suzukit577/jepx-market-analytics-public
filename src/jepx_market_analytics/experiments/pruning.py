@@ -1,4 +1,4 @@
-"""公開文書から参照されない古い完了runの削除計画を安全に作る"""
+"""Plan removal of old completed runs that public documents no longer reference."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class PruneCandidate:
-    """削除候補のrun IDとディスク使用量を表す"""
+    """Represent a candidate run ID and disk usage."""
 
     run_id: str
     bytes: int
@@ -17,7 +17,7 @@ class PruneCandidate:
 
 @dataclass(frozen=True)
 class PrunePlan:
-    """参照済み・各種別の最新・削除候補へ分類した結果を表す"""
+    """Classify runs as referenced, latest by type or eligible for deletion."""
 
     referenced: tuple[str, ...]
     latest: tuple[str, ...]
@@ -25,17 +25,17 @@ class PrunePlan:
 
     @property
     def reclaimable_bytes(self) -> int:
-        """候補を全て削除した場合に解放できるバイト数を返す"""
+        """Return bytes recoverable by deleting all candidates."""
         return sum(candidate.bytes for candidate in self.candidates)
 
 
 def _directory_bytes(path: Path) -> int:
-    """symlinkをたどらずrunディレクトリ内の通常ファイル容量を合計する"""
+    """Sum regular file sizes within a run without following symlinks."""
     return sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
 
 
 def _analysis_id(run_id: str) -> str:
-    """末尾のUTC時刻と8桁IDを外してrun種別を返す"""
+    """Strip the trailing UTC timestamp and eight-character ID to recover the run type."""
     parts = run_id.rsplit("-", maxsplit=2)
     if len(parts) != 3 or not parts[1].endswith("Z") or len(parts[2]) != 8:
         raise ValueError(f"Artifact directory does not follow the run ID contract: {run_id}.")
@@ -43,7 +43,7 @@ def _analysis_id(run_id: str) -> str:
 
 
 def referenced_run_ids(document_root: Path, run_ids: set[str]) -> set[str]:
-    """READMEとMarkdown・JSON・CSVの固定結果に現れるrun IDだけを抽出する"""
+    """Extract run IDs referenced by the README and pinned Markdown, JSON and CSV results."""
     roots = [document_root / "README.md", document_root / "docs"]
     referenced: set[str] = set()
     for root in roots:
@@ -57,7 +57,7 @@ def referenced_run_ids(document_root: Path, run_ids: set[str]) -> set[str]:
 
 
 def plan_prune_runs(artifact_root: Path, document_root: Path) -> PrunePlan:
-    """参照runと各分析の最新runを保持する保守的な削除計画を返す"""
+    """Keep referenced runs and the latest run for each analysis in a conservative cleanup plan."""
     root = artifact_root.resolve()
     if not root.is_dir():
         raise ValueError("Artifact root must be an existing directory.")
@@ -80,7 +80,9 @@ def plan_prune_runs(artifact_root: Path, document_root: Path) -> PrunePlan:
 
 
 def apply_prune_plan(artifact_root: Path, plan: PrunePlan) -> None:
-    """再検査した直下の完了runだけを削除し、想定外のpathを拒否する"""
+    """
+    Delete only revalidated, completed runs directly under the root and reject unexpected paths.
+    """
     root = artifact_root.resolve()
     for candidate in plan.candidates:
         target = root / candidate.run_id

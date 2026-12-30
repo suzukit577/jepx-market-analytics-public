@@ -1,4 +1,4 @@
-"""固定したJEPXデータから3方式のリスク計測結果を生成する"""
+"""Generate risk results for three methods from pinned JEPX inputs."""
 
 from __future__ import annotations
 
@@ -26,7 +26,10 @@ logger = logging.getLogger(__name__)
 
 
 def run_risk_analysis(config_path: Path) -> Path:
-    """ヒストリカル法、分散共分散法、正規モンテカルロ法を同じ条件で比べる"""
+    """
+    Compare historical, variance-covariance and Gaussian Monte Carlo estimates under common
+    conditions.
+    """
     started_at = datetime.now(UTC)
     config = load_risk_config(config_path)
     source = load_risk_source(config)
@@ -90,5 +93,5 @@ def run_risk_analysis(config_path: Path) -> Path:
         },
     )
     run.complete({"analysis_id": config.analysis_id, **provenance})
-    logger.info("リスク計測結果を保存しました: run_id=%s, path=%s", run_id, output)
+    logger.info("Saved risk estimates: run_id=%s, path=%s", run_id, output)
     return output

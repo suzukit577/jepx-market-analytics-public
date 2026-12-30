@@ -1,4 +1,4 @@
-"""ファンダメンタルズ増分価値分析の予測と出力行を定義する"""
+"""Define forecasts and output records for incremental value analysis."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from jepx_market_analytics.forecasting.rolling_contracts import RollingOriginSpl
 
 @dataclass(frozen=True)
 class SelectionTrial:
-    """1つの外側起点、特徴条件、モデル候補の内側評価を保持する"""
+    """Store inner scores for one outer origin, feature set and model candidate."""
 
     origin_index: int
     recipe_name: str
@@ -28,7 +28,7 @@ class SelectionTrial:
 
 @dataclass(frozen=True)
 class TunedForecast:
-    """選択条件と最終予測を1つの外側評価結果として保持する"""
+    """Pair selected settings with final forecasts for one outer evaluation."""
 
     forecast: ModelForecast
     recipe_name: str
@@ -41,7 +41,9 @@ class TunedForecast:
 
 @dataclass(frozen=True)
 class FundamentalOriginEvaluation:
-    """1つの外側起点に属する実績と全特徴・モデル条件の予測を保持する"""
+    """
+    Store observations and predictions for all model and feature combinations at one outer origin.
+    """
 
     split: RollingOriginSplit
     evaluation_dates: tuple[date, ...]
@@ -52,7 +54,7 @@ class FundamentalOriginEvaluation:
 
 @dataclass(frozen=True)
 class FundamentalOriginMetric:
-    """外側起点、特徴条件、モデルに対応する集計誤差を保持する"""
+    """Store aggregate errors by outer origin, feature set and model."""
 
     origin_index: int
     evaluation_start: date
@@ -69,7 +71,7 @@ class FundamentalOriginMetric:
 
 @dataclass(frozen=True)
 class FundamentalDailyLoss:
-    """同じ受渡日の対標本比較に使う日次予測損失を保持する"""
+    """Store daily forecast losses paired by delivery date."""
 
     origin_index: int
     delivery_date: date
@@ -82,7 +84,7 @@ class FundamentalDailyLoss:
 
 @dataclass(frozen=True)
 class FeatureLossComparison:
-    """市場基準に対する特徴条件の日次MAE差と信頼区間を保持する"""
+    """Store daily MAE differences and confidence intervals against the market baseline."""
 
     model_name: str
     reference_recipe: str
@@ -104,7 +106,7 @@ class FeatureLossComparison:
 
 @dataclass(frozen=True)
 class ForecastSliceMetric:
-    """時間帯、季節、曜日区分、価格局面別の誤差を保持する"""
+    """Store errors by time band, season, day type and price regime."""
 
     origin_index: int
     model_name: str
@@ -118,7 +120,7 @@ class ForecastSliceMetric:
 
 @dataclass(frozen=True)
 class FeatureDistributionShift:
-    """学習から評価への特徴分布移動を列単位で保持する"""
+    """Measure training-to-evaluation distribution shifts by feature."""
 
     origin_index: int
     recipe_name: str
@@ -142,7 +144,7 @@ class FeatureDistributionShift:
 
 @dataclass(frozen=True)
 class ModelFeatureDiagnostic:
-    """外側起点でモデルへ入った列と除外・外挿診断を保持する"""
+    """Track selected columns, exclusions and extrapolation at an outer origin."""
 
     origin_index: int
     model_name: str

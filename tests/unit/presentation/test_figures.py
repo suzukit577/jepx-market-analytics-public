@@ -1,4 +1,4 @@
-"""公開文書用の固定分析図と入力契約を検査する"""
+"""Check pinned publication figures and input contracts."""
 
 from pathlib import Path
 from unittest.mock import patch
@@ -18,8 +18,8 @@ PRICE_SENSITIVITY = ROOT / "docs" / "results" / "price-sensitivity-v1.json"
 
 
 def test_publication_figures_are_generated_from_fixed_results(tmp_path: Path) -> None:
-    """固定結果から公開可能な14個の自己完結SVGを生成する"""
-    # CVE-2026-137940 に関わる ImageMath の二項演算は公開図の生成に使わない
+    """Generate 14 self-contained SVGs from pinned results."""
+    # Avoid ImageMath binary operations associated with CVE-2026-137940 in published figures.
     with patch("PIL._imagingmath.binop", side_effect=AssertionError) as binary:
         outputs = build_publication_figures(
             DASHBOARD,
@@ -100,7 +100,7 @@ def test_publication_figures_are_generated_from_fixed_results(tmp_path: Path) ->
 
     interconnector_svg = svgs["interconnector-market-state-v1.svg"]
     assert all(value in interconnector_svg for value in ("68.5%", "6.0%", "3.39", "0.17"))
-    # 狭いパネルでは題を折り返すため、意味を担う2要素を個別に確認する
+    # Check both meaningful title components separately because narrow panels wrap.
     assert all(value in interconnector_svg for value in ("1,000", "MW価格応答"))
 
     fundamentals_svg = svgs["fundamentals-eda-v1.svg"]

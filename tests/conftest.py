@@ -1,4 +1,4 @@
-"""公開データと同じ形式で、外部接続に依存しないテスト用データを作る"""
+"""Build offline fixtures matching public data formats."""
 
 import csv
 import hashlib
@@ -25,7 +25,7 @@ pytest_plugins = (
 
 @pytest.fixture(scope="session")
 def annual_csv() -> bytes:
-    """市場観測値を使わず、閏日を含む完全年度を生成する"""
+    """Generate a complete fiscal year including leap day without market observations."""
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(SOURCE_COLUMNS)
@@ -34,7 +34,7 @@ def annual_csv() -> bytes:
     while day < end:
         day_index = (day - date(2023, 4, 1)).days
         for code in range(1, 49):
-            # 決定論的なtrendとcycleで、元市場データなしに時系列契約を検査する
+            # Test series contracts with synthetic trends and cycles, using no market records.
             price = 8 + day_index * 0.004 + 2 * math.sin(2 * math.pi * (code - 1) / 48)
             price += 0.3 * day.weekday()
             values = ["1.00"] * 17
@@ -46,25 +46,25 @@ def annual_csv() -> bytes:
 
 @pytest.fixture(scope="session")
 def price_sensitivity_csv(annual_csv: bytes) -> bytes:
-    """市場CSVと同じ時刻軸を持つ価格感応度CSVを生成する"""
+    """Align a synthetic sensitivity CSV with market timestamps."""
     return make_price_sensitivity_csv(annual_csv)
 
 
 @pytest.fixture(scope="session")
 def outage_csv() -> bytes:
-    """公表改訂行1件を含む3つのlogical停止を生成する"""
+    """Generate three distinct outages including one published revision."""
     return make_outage_csv()
 
 
 @pytest.fixture(scope="session")
 def area_energy_zip() -> bytes:
-    """閏月の各日について実績・予測・BG計画を生成する"""
+    """Generate actual, forecast and BG plan data for each day of a leap February."""
     return make_area_energy_zip()
 
 
 @pytest.fixture
 def jepx_source_config_path(tmp_path: Path, annual_csv: bytes) -> Path:
-    """1年度の合成CSVを固定するJEPX入力設定を作る"""
+    """Pin one synthetic fiscal-year CSV in JEPX settings."""
     project = tmp_path / "project"
     config = project / "configs" / "sources" / "jepx-test.toml"
     config.parent.mkdir(parents=True)
@@ -99,7 +99,7 @@ def price_sensitivity_source_config_path(
     jepx_source_config_path: Path,
     price_sensitivity_csv: bytes,
 ) -> Path:
-    """1年度の合成価格感応度CSVと固定設定を同じテストprojectへ置く"""
+    """Pair a synthetic fiscal year of price sensitivity data and its pins in one test project."""
     config = jepx_source_config_path.with_name("jepx-price-sensitivity-test.toml")
     raw = jepx_source_config_path.parents[2] / "data" / "raw" / "jepx" / "price_sensitivity"
     raw.mkdir(parents=True)
@@ -130,11 +130,11 @@ def price_sensitivity_source_config_path(
 
 @pytest.fixture
 def partial_jepx_config(annual_csv: bytes, tmp_path: Path) -> JepxDataConfig:
-    """年度末まで追記されたCSVから、初日だけを固定する設定を作る"""
+    """Pin only the first day in a CSV extended through fiscal year-end."""
     raw_dir = tmp_path / "raw"
     raw_dir.mkdir()
     (raw_dir / "spot_summary_2023.csv").write_bytes(annual_csv)
-    # ヘッダーと初日48コマは、年度途中の取得時点で存在した元バイト列に相当する
+    # The header and first 48 slots represent the original midyear download.
     snapshot = b"".join(annual_csv.splitlines(keepends=True)[:49])
     return JepxDataConfig(
         raw_dir=raw_dir,
@@ -148,7 +148,7 @@ def partial_jepx_config(annual_csv: bytes, tmp_path: Path) -> JepxDataConfig:
 
 @pytest.fixture
 def price_table() -> PriceTable:
-    """同コマlagと母集団統計が既知の12日分を作る"""
+    """Create 12 days with known same-slot lags and population statistics."""
     days = {}
     for index in range(12):
         day = date(2024, 1, 1) + timedelta(days=index)

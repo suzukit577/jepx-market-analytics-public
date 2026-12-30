@@ -1,4 +1,4 @@
-"""翌日価格曲線の確率予測スコアを既知の分布で検証する"""
+"""Test probabilistic day-ahead curve scores on known distributions."""
 
 import numpy as np
 import pytest
@@ -12,7 +12,7 @@ from jepx_market_analytics.risk.path_scoring import (
 
 
 def test_scores_are_zero_for_a_degenerate_correct_ensemble() -> None:
-    """全経路が実現曲線と一致する予測分布のスコアを0にする"""
+    """Score zero when every simulated path matches the observed curve."""
     realized = np.linspace(10.0, 20.0, 48)
     paths = np.repeat(realized[np.newaxis, :], 100, axis=0)
 
@@ -22,13 +22,16 @@ def test_scores_are_zero_for_a_degenerate_correct_ensemble() -> None:
 
 
 def test_marginal_and_energy_scores_detect_shift_missed_by_variogram() -> None:
-    """コマ共通の2円移動はCRPS・Energy Scoreに表れ、variogramには表れない"""
+    """
+    Check that a uniform two-yen shift affects CRPS and energy score but leaves the variogram
+    unchanged.
+    """
     realized = np.linspace(10.0, 20.0, 48)
     paths = np.repeat((realized + 2.0)[np.newaxis, :], 100, axis=0)
 
     assert mean_pointwise_crps(paths, realized) == pytest.approx(2.0)
     assert energy_score(paths, realized) == pytest.approx(2.0)
-    # コマ共通の平行移動はvariogramに表れず、周辺分布スコアの代わりにはならない
+    # A uniform shift leaves the variogram unchanged, so marginal scores remain necessary.
     assert variogram_score(paths, realized) == pytest.approx(0.0)
 
 

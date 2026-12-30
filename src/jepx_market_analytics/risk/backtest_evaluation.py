@@ -1,4 +1,4 @@
-"""ローリングVaR予測を実現損失へ対応付け、検定結果を集計する"""
+"""Align rolling VaR forecasts with realized losses and summarize tests."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def _applicable_losses(
     forecast: DailyRiskForecast,
     daily: list[RealizedLoss],
 ) -> list[RealizedLoss]:
-    """日次共通予測または指定時間帯の予測へ対応する実現損失を返す"""
+    """Select realized losses for a daily forecast or a specified time band."""
     start = forecast.time_block_start_hour
     end = forecast.time_block_end_hour
     if start is None and end is None:
@@ -41,7 +41,7 @@ def _applicable_losses(
 
 
 def build_backtest_outcomes(backtest: RollingBacktest) -> tuple[BacktestOutcome, ...]:
-    """各予測値を対象コマへ対応付け、厳密なVaR超過を判定する"""
+    """Match forecasts to slots and test for strict VaR exceedance."""
     realized_by_date: dict[date, list[RealizedLoss]] = defaultdict(list)
     for realized in backtest.realized_losses:
         realized_by_date[realized.delivery_start.date()].append(realized)
@@ -59,7 +59,7 @@ def build_backtest_outcomes(backtest: RollingBacktest) -> tuple[BacktestOutcome,
                     realized_loss_yen=realized.loss_yen,
                     var_yen=forecast.var_yen,
                     expected_shortfall_yen=forecast.expected_shortfall_yen,
-                    # VaRと同値の損失は分位点の定義上、右側超過へ数えない
+                    # Only losses strictly above VaR count as right-tail exceedances.
                     is_exceedance=realized.loss_yen > forecast.var_yen,
                 )
             )
@@ -67,7 +67,7 @@ def build_backtest_outcomes(backtest: RollingBacktest) -> tuple[BacktestOutcome,
 
 
 def _exceedance_episode_lengths(rows: list[BacktestOutcome]) -> tuple[int, ...]:
-    """30分間隔で連続するVaR超過をepisodeとして長さを返す"""
+    """Return lengths of consecutive half-hourly VaR exceedance episodes."""
     lengths: list[int] = []
     current_length = 0
     previous_start = None
@@ -77,7 +77,7 @@ def _exceedance_episode_lengths(rows: list[BacktestOutcome]) -> tuple[int, ...]:
             and row.delivery_start - previous_start == timedelta(minutes=30)
         )
         if row.is_exceedance:
-            # 欠測をまたぐ超過は同じ市場状態の持続とみなせないため、別episodeに分ける
+            # Start a new episode across gaps because persistence is unobserved.
             if current_length and not is_next_interval:
                 lengths.append(current_length)
                 current_length = 0
@@ -94,7 +94,7 @@ def _exceedance_episode_lengths(rows: list[BacktestOutcome]) -> tuple[int, ...]:
 def _forecast_groups(
     forecasts: tuple[DailyRiskForecast, ...],
 ) -> dict[tuple[TailRiskMethod, float], list[DailyRiskForecast]]:
-    """予測値を方式と信頼水準の組へまとめる"""
+    """Group forecasts by method and confidence level."""
     grouped: dict[tuple[TailRiskMethod, float], list[DailyRiskForecast]] = defaultdict(list)
     for forecast in forecasts:
         grouped[(forecast.method, forecast.confidence_level)].append(forecast)
@@ -105,7 +105,10 @@ def summarize_backtest(
     backtest: RollingBacktest,
     outcomes: tuple[BacktestOutcome, ...],
 ) -> tuple[MethodBacktestSummary, ...]:
-    """5方式の超過頻度、独立性、条件付きカバレッジを同じ期間で比べる"""
+    """
+    Compare exceedance frequency, independence and conditional coverage for five methods over one
+    period.
+    """
     outcome_groups: dict[tuple[TailRiskMethod, float], list[BacktestOutcome]] = defaultdict(list)
     for outcome in outcomes:
         outcome_groups[(outcome.method, outcome.confidence_level)].append(outcome)
@@ -120,7 +123,7 @@ def summarize_backtest(
         exceedance_rows = [row for row in rows if row.is_exceedance]
         episode_lengths = _exceedance_episode_lengths(rows)
         if exceedance_rows:
-            # ESは超過時の平均損失との差として残し、超過頻度とは分けて評価する
+            # Assess ES against mean loss on exceedances separately from exceedance frequency.
             mean_exceedance_loss = float(
                 np.mean([row.realized_loss_yen for row in exceedance_rows])
             )
@@ -155,7 +158,8 @@ def summarize_backtest(
                 mean_exceedance_episode_length_intervals=mean_episode_length,
                 max_exceedance_episode_length_intervals=max_episode_length,
                 multi_interval_exceedance_share=multi_interval_share,
-                # 時間帯別方式も各実現コマと同じ重みになるよう、対応付け後の閾値を平均する
+                # Average aligned thresholds so each realized slot carries equal weight across time
+                # bands.
                 mean_var_yen=float(np.mean([row.var_yen for row in rows])),
                 mean_expected_shortfall_yen=float(
                     np.mean([row.expected_shortfall_yen for row in rows])

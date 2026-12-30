@@ -1,4 +1,4 @@
-"""取得済みのHJKS停止CSVを検査し、分析用の形式へそろえる"""
+"""Validate downloaded HJKS outage CSVs and normalize them for analysis."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ OUTAGE_TYPES = {"計画停止", "計画外停止", "出力低下"}
 
 @dataclass(frozen=True)
 class OutageEvent:
-    """公表後の改訂も含めたHJKS CSVの1行を表す"""
+    """Represent one HJKS record, including subsequent revisions."""
 
     source_row_number: int
     area_id: str
@@ -66,13 +66,13 @@ class OutageEvent:
 
     @property
     def impact_mw(self) -> float:
-        """停止では全認可出力、それ以外では公表された低下量を返す"""
+        """Return full authorized output for shutdowns and the reported reduction otherwise."""
         return self.reduction_mw if self.reduction_mw is not None else self.capacity_mw
 
 
 @dataclass(frozen=True)
 class OutageSnapshot:
-    """ハッシュと取得時刻で識別できるHJKSの取得結果を表す"""
+    """Identify an HJKS download by hash and retrieval time."""
 
     filename: str
     sha256: str
@@ -82,7 +82,7 @@ class OutageSnapshot:
 
 
 def _timestamp(value: str, line: int, column: str) -> datetime:
-    """HJKSの分単位時刻を、タイムゾーン付きの日本標準時として解析する"""
+    """Parse minute-resolution HJKS timestamps as timezone-aware JST."""
     try:
         return datetime.strptime(value, "%Y/%m/%d %H:%M").replace(tzinfo=JST)
     except ValueError as exc:
@@ -90,7 +90,7 @@ def _timestamp(value: str, line: int, column: str) -> datetime:
 
 
 def _optional_date(value: str, line: int) -> date | None:
-    """日末時刻を補わず、任意の復旧予定日を解析する"""
+    """Parse an optional restoration date without assuming an end-of-day time."""
     if not value:
         return None
     try:
@@ -100,7 +100,7 @@ def _optional_date(value: str, line: int) -> date | None:
 
 
 def _mw(value: str, line: int, column: str, *, allow_zero: bool) -> float:
-    """ゼロを許す公表項目について、kWから有限のMWへ変換する"""
+    """Convert reported kW to finite MW, allowing zero."""
     try:
         result = float(value) / 1_000.0
     except ValueError as exc:
@@ -112,14 +112,14 @@ def _mw(value: str, line: int, column: str, *, allow_zero: bool) -> float:
 
 
 def parse_outage_csv(payload: bytes) -> tuple[OutageEvent, ...]:
-    """公表された改訂行を残したまま、確認済みのCP932形式を解析する"""
+    """Parse the verified CP932 format and retain published revisions."""
     try:
         reader = csv.reader(io.StringIO(payload.decode("cp932", errors="strict")), strict=True)
         if tuple(next(reader, ())) != OUTAGE_COLUMNS:
             raise DataError("HJKS CSV must have the audited 15-column schema.")
         events = []
         for index, source_row in enumerate(reader, start=2):
-            # 現在の出力にはデータ行末だけ空セルが付くため、既知の差として取り除く
+            # Strip the known extra trailing empty cell on data rows only.
             if len(source_row) != 16 or source_row[-1] != "":
                 raise DataError(f"HJKS line {index}: unexpected trailing-column schema.")
             row = source_row[:-1]
@@ -161,7 +161,7 @@ def parse_outage_csv(payload: bytes) -> tuple[OutageEvent, ...]:
 
 
 def load_outage_snapshot(config: HjksSnapshotConfig) -> OutageSnapshot:
-    """現在の公表値で置き換えず、設定で指定した取得版を読み込む"""
+    """Load the configured snapshot even if newer values are available."""
     try:
         payload = config.raw_file.read_bytes()
     except OSError as exc:

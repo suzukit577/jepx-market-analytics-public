@@ -1,4 +1,4 @@
-"""未来の実現値を使わないローリングVaR予測を検証する"""
+"""Test rolling VaR forecasts without future observations."""
 
 from datetime import date, datetime, time, timedelta
 
@@ -17,7 +17,7 @@ from jepx_market_analytics.risk.rolling import build_rolling_backtest
 
 
 def _changes(last_day_value: float) -> FactorChanges:
-    """4日目だけ値を変えられる、4日分の完全な30分系列を作る"""
+    """Create four complete days of half-hour values with an adjustable fourth day."""
     start = date(2024, 1, 1)
     observed_at = []
     values = []
@@ -31,7 +31,7 @@ def _changes(last_day_value: float) -> FactorChanges:
 
 
 def _run(changes: FactorChanges):  # type: ignore[no-untyped-def]
-    """共通条件で4日目を評価する"""
+    """Evaluate day four under common settings."""
     return build_rolling_backtest(
         changes=changes,
         exposure=LinearExposure("test", ("test_factor",), (1.0,)),
@@ -48,7 +48,7 @@ def _run(changes: FactorChanges):  # type: ignore[no-untyped-def]
 
 
 def test_rolling_forecasts_exclude_evaluation_day() -> None:
-    """評価日の極端な実現値を変えても、その日の予測値が変わらない"""
+    """Extreme changes to evaluation day observations leave its forecast unchanged."""
     ordinary = _run(_changes(3.0))
     stressed = _run(_changes(100.0))
     assert ordinary.forecasts == stressed.forecasts
@@ -57,7 +57,7 @@ def test_rolling_forecasts_exclude_evaluation_day() -> None:
 
 
 def test_rolling_backtest_compares_five_methods_on_same_outcomes() -> None:
-    """5方式を同じ48個の実現損失へ対応付けて検定する"""
+    """Test five methods against the same 48 realized losses."""
     backtest = _run(_changes(100.0))
     outcomes = build_backtest_outcomes(backtest)
     summaries = summarize_backtest(backtest, outcomes)
@@ -83,7 +83,7 @@ def test_rolling_backtest_compares_five_methods_on_same_outcomes() -> None:
 
 
 def test_exceedance_episode_does_not_cross_missing_intervals() -> None:
-    """連続する2コマと、欠測後の超過を別episodeとして数える"""
+    """Count two consecutive exceedances separately from a later exceedance across a gap."""
     start = datetime(2024, 1, 1, tzinfo=JST)
     rows = [
         BacktestOutcome(
@@ -101,7 +101,7 @@ def test_exceedance_episode_does_not_cross_missing_intervals() -> None:
 
 
 def test_conditioned_forecasts_use_known_season_and_time_blocks() -> None:
-    """条件付き方式が各時間帯の過去標本だけを使い、12コマずつ評価する"""
+    """Check conditional forecasts use only past matching bands and evaluate 12 slots at a time."""
     backtest = _run(_changes(100.0))
     forecasts = [
         forecast for forecast in backtest.forecasts if forecast.method == "season_time_historical"

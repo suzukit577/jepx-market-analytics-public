@@ -1,4 +1,4 @@
-"""市場因子の共分散を保った正規モンテカルロ法を実行する"""
+"""Run Gaussian Monte Carlo simulation preserving market factor covariance."""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ def gaussian_monte_carlo_losses(
     simulations: int,
     random_seed: int,
 ) -> FloatVector:
-    """推定した多変量正規分布から因子変化を生成し、円建て損失へ変換する"""
+    """Draw factor changes from the fitted multivariate normal and convert them to yen losses."""
     if simulations < 1_000:
-        raise ValueError("裾リスクの計算には1,000回以上のシミュレーションが必要です。")
+        raise ValueError("Tail risk estimation requires at least 1,000 simulations.")
     mean = np.mean(changes.values_yen_per_kwh, axis=0)
     covariance = np.cov(changes.values_yen_per_kwh, rowvar=False, ddof=1)
     generator = np.random.default_rng(random_seed)
-    # 乱数シードを設定に固定し、計算方法の差へ乱数系列の差を混ぜない
+    # Fix the seed in configuration so random streams cannot confound method comparisons.
     scenarios = generator.multivariate_normal(
         mean=mean,
         cov=covariance,
