@@ -35,6 +35,19 @@ Ridge with its own errors reduced MAE by 0.255 JPY/kWh (paired 95% interval for 
 
 The direction varied by period. Ridge reduced mean quantile loss by 3,043 yen in January–March 2026 and increased it by 21,303 yen in July–September. The final calendar quarter contains only 3 days. No method earns a general recommendation from these observations.
 
+## A controlled check on dependence
+
+Take 100 equally likely 48-slot paths. Each slot has a price of 8 or 12 JPY/kWh with equal probability. The reference and point forecast are 10. The observed price is 11 throughout. For 1 MWh per slot, the observed daily increase is 48 × 1,000 × (11 − 10) = 48,000 yen.
+
+| Pairing within each path | Slot MAE and CRPS (JPY/kWh) | Daily 95% threshold (yen) | Exceeded | 95% quantile loss (yen) |
+| --- | ---: | ---: | --- | ---: |
+| All prices rise or fall together | 1 and 1 | 96,000 | No | 2,400 |
+| Reverse the scenario order in alternating slots | 1 and 1 | 0 | Yes | 45,600 |
+
+The second construction gives every day 24 high and 24 low prices. It preserves each slot's distribution. Only the dependence changes. To find where the warning changes, let $k$ paths stay high all day, $k$ stay low and the rest alternate in opposite pairs. Across all 51 choices of $k$ from 0 to 50, the 95th smallest increase stays at zero through the first six cases (0 to 5). At $k=5$ the largest five increases already average 96,000 yen. At $k=6$ the 95th increase reaches 96,000 yen too. The threshold and the mean of the upper tail answer different questions.
+
+This counterexample does not explain the cause of the historical exceedances. Run `uv run --locked pytest tests/unit/studies/test_forecast_risk.py -k equal_slot` to check both sets of paths with the study's daily scorer. The experiment uses synthetic prices and leaves the registered study unchanged.
+
 ## Reproduction and limits
 
 After [building the pinned public warehouse](../guides/operations.md), run `make forecast-risk`. Compare the resulting `artifacts/forecast-risk-v1-*/summary.json` with the [published summary](forecast-risk-v1.json). Each run also saves daily scores, settings, dependency versions and a manifest locally. The [configuration](../../configs/forecast-risk-v1.toml) pins the input fingerprint and date ranges. The [forecast](../design/forecast-methodology.md#tokyo-forecasts-and-purchase-costs), [risk](../design/risk-methodology.md#tokyo-forecasts-and-purchase-costs) and [evaluation](../design/evaluation-design.md#tokyo-forecasts-and-purchase-costs) protocols define the calculation. The energy score uses all ordered pairs of the 365 curves because neighboring calibration days are dependent. This design differs from the rolling v3 simulations.
