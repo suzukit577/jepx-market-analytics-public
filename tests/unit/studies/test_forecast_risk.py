@@ -171,3 +171,50 @@ def test_complete_archive_replays_all_90_days_once(
     assert run.scheduled_run(CONFIG, lock, archive) == "Scored result"
     assert "already scored" in run.scheduled_run(CONFIG, lock, archive)
     assert downloads == ["spot_summary_2026.csv"] * 91
+
+
+def test_equal_slot_distributions_can_reverse_daily_cost_warnings() -> None:
+    """Keep every slot's prices fixed and change only which shocks occur together."""
+    previous = np.full(48, 10.0)
+    realized = previous + 1.0
+    signs = np.repeat([-1.0, 1.0], 50)[:, None]
+    together = previous + signs * 2.0
+    offset = together.copy()
+    offset[:, 1::2] = together[::-1, 1::2]
+    np.testing.assert_array_equal(np.sort(together, axis=0), np.sort(offset, axis=0))
+
+    forecasts = {
+        "synchronous": Forecast(previous, together),
+        "offsetting": Forecast(previous, offset),
+    }
+    joint, balanced = score_day(date(2026, 1, 1), forecasts, previous, realized)
+    for result in (joint, balanced):
+        assert result.mae == result.crps == 1.0
+        assert result.realized_yen == 48_000
+    # At 1 MWh per slot, 48 equal shocks of 2 JPY/kWh add 96,000 yen.
+    assert joint.var95_yen == joint.es95_yen == 96_000
+    assert balanced.var95_yen == balanced.es95_yen == 0
+    assert not joint.excess95 and balanced.excess95
+    assert joint.pinball95_yen == 2_400
+    assert balanced.pinball95_yen == 45_600
+    assert joint.variogram == 0 < balanced.variogram
+
+
+def test_equal_slot_marginals_separate_the_threshold_from_the_tail_mean() -> None:
+    """Replace one alternating pair at a time with one all-high day and one all-low day."""
+    previous = np.full(48, 10.0)
+    alternating = np.tile([8.0, 12.0], 24)
+    paths = np.tile(np.stack([alternating, alternating[::-1]]), (50, 1))
+    for k in range(51):
+        if k:
+            paths[2 * k - 2] = 8.0
+            paths[2 * k - 1] = 12.0
+        np.testing.assert_array_equal((paths == 12.0).sum(axis=0), np.full(48, 50))
+        (result,) = score_day(
+            date(2026, 1, 1), {"mixed": Forecast(previous, paths)}, previous, previous + 1.0
+        )
+        # k days have a positive increase. Rank 95 enters that group at k = 6.
+        assert result.var95_yen == (96_000 if k >= 6 else 0)
+        assert result.es95_yen == min(k, 5) * 96_000 / 5
+        assert result.excess95 == (k < 6)
+        assert result.mae == result.crps == 1.0
